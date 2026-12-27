@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the denser shoreline, tower details, road markings, traffic shadows, bridge sidewalks and water reflections. Verified all six launch points, keyboard flight and lesson navigation locally. Production build and all 11 tests passed.
-- Local preview ready at http://localhost:3001/training. Next, review the district on the intended mobile hardware before publishing.
+- Completed the mapped neighbourhood and extracted 708 named businesses from the same OpenStreetMap snapshot.
+- In progress, correct the bridge spans, integrate additional buildings and shop signs, and add a Mavic 3 Pro flight view. Next, verify on localhost.
 
 ## Hyderabad Flight Lab — completed
 
