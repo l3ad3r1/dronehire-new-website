@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed district renderers and packaged map, elevation and Sentinel-2 samples with a reproducible importer.
-- In progress, build the flight scene. Next, connect controls and preview the district on localhost.
+- Completed the 3D Madhapur scene, cable bridge, local surface data and street activity. Eleven simulator and map tests passed.
+- In progress, integrate the camera and user controls. Next, verify the training route in the browser.
 
 ## Hyderabad Flight Lab — completed
 

@@ -18,7 +18,7 @@
     function design(limit, build) {
       const vertices = [], normals = [], colours = [], indices = [];
       function part(color, x, y, z, w, h, d, pitch = 0, shape = box, roll = 0) {
-        const tint = new T.Color(color);
+        const tint = new T.Color(color).convertSRGBToLinear();
         transform.position.set(x, y, z);
         transform.rotation.set(pitch, 0, roll);
         transform.scale.set(w, h, d);

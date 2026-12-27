@@ -73,6 +73,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
     }
     const map = new THREE.CanvasTexture(canvas);
     // Preserve small leaf clusters as their silhouettes shrink in the distance.
+    map.encoding = THREE.sRGBEncoding;
     map.minFilter = THREE.LinearMipmapLinearFilter;
     return map;
   }
