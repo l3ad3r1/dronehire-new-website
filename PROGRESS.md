@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the building, street traffic and vegetation renderers. Geometry and movement smoke checks passed.
-- In progress, package the district and relief data. Next, integrate the scene and verify it in the browser.
+- Completed district renderers and packaged map, elevation and Sentinel-2 samples with a reproducible importer.
+- In progress, build the flight scene. Next, connect controls and preview the district on localhost.
 
 ## Hyderabad Flight Lab — completed
 
