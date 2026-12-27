@@ -2,8 +2,9 @@
 
 ## Hyderabad Flight Lab — in progress
 
-- Completed the mission engine for the training pad, Durgam Cheruvu bridge and HITEC City survey, with scoring and five passing mission tests.
-- In progress: integrate the procedural Hyderabad scene, weather and collision handling into Flight Lab.
+- Completed the mission engine for the training pad, Durgam Cheruvu bridge and HITEC City survey.
+- Completed the procedural Hyderabad scene with skyline, bridge, lake, roads and obstacle bounds. Eight flight, mission and world tests pass.
+- In progress: finish Flight Lab weather, collision handling and interface integration.
 - Next: verify the rendered simulator and production build, then commit the integration.
 
 ## Last completed
