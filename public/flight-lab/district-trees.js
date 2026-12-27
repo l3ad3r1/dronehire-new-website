@@ -1,0 +1,168 @@
+/* Generated foliage and exposed granite for the district flight scene. */
+function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
+  'use strict';
+  let seed = 74171;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const tau = 2 * Math.PI;
+  const group = new THREE.Group();
+  group.name = 'Hyderabad vegetation and granite';
+  scene.add(group);
+
+  // Each atlas holds a tree in elevation and its crown as seen from above.
+  function treeMap(palm) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    function stroke(x, y, endX, endY, width, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+    }
+    stroke(128, 256, 128, palm ? 49 : 113, 7, '#685744');
+    stroke(130, 256, 130, palm ? 49 : 113, 2, '#917f65');
+    const greens = ['#344626', '#405c30', '#507039', '#628543', '#75964b', '#95ac5d', '#aec16a'];
+    for (const top of [false, true]) {
+      if (palm) {
+        for (let branch = 0; branch < 14; branch++) {
+          const angle = branch * 2.4;
+          const dx = 105 * Math.cos(angle);
+          const dy = top ? 105 * Math.sin(angle) : -25 + 35 * Math.sin(angle);
+          const color = greens[1 + (branch % 5)];
+          for (let j = 0; j < 48; j++) {
+            const t = j / 48;
+            const x = 128 + dx * t;
+            const y = (top ? 384 : 49) + dy * t + (top ? 0 : 59 * t * t);
+            const length = (10 + random() * 12) * Math.sin(Math.PI * t);
+            const side = j % 2 ? 1 : -1;
+            stroke(x, y, x + dx * .05 + side * length * Math.sin(angle),
+              y + (top ? -side * Math.cos(angle) * length : length), 2.4, color);
+          }
+        }
+        continue;
+      }
+      const clusters = [];
+      for (let i = 0; i < 38; i++) {
+        const angle = i * 2.4;
+        const r = Math.sqrt(random());
+        const x = 128 + Math.cos(angle) * r * 91;
+        const y = (top ? 384 : 88) + Math.sin(angle) * r * (top ? 90 : 54);
+        if (!top) stroke(128, 140 + random() * 41, x, y, 2 + random() * 3, '#5d503b');
+        clusters.push({ x, y, light: top ? 1 - r : (148 - y) / 130 });
+      }
+      clusters.sort((a, b) => a.light - b.light);
+      for (const cluster of clusters) {
+        const radius = 18 + 12 * random();
+        for (let i = 0; i < 350; i++) {
+          const angle = tau * random();
+          const r = radius * Math.sqrt(random());
+          const x = cluster.x + Math.cos(angle) * r;
+          const y = cluster.y + Math.sin(angle) * r;
+          const light = 2.8 * cluster.light + (cluster.y - y) / radius + 2.5 * random();
+          ctx.fillStyle = greens[Math.max(0, Math.min(6, Math.floor(light + .5)))];
+          const size = 2 + 5 * random();
+          ctx.fillRect(x, y, size, size * .77);
+        }
+      }
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    // Preserve small leaf clusters as their silhouettes shrink in the distance.
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    return map;
+  }
+
+  // Crossed vertical silhouettes meet a shallow four-sided canopy for overhead views.
+  function treeGeometry(palm) {
+    const position = [], uv = [], index = [];
+    for (let i = 0; i < 3; i++) {
+      const x = .5 * Math.cos(i * Math.PI / 3);
+      const z = .5 * Math.sin(i * Math.PI / 3);
+      position.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z);
+      uv.push(0, .5, 1, .5, 1, 1, 0, 1);
+      const n = 4 * i;
+      index.push(n, n+1, n+2, n, n+2, n+3);
+    }
+    const h = palm ? .68 : .53;
+    position.push(-.5,h,-.5, .5,h,-.5, .5,h,.5, -.5,h,.5, 0,.92,0);
+    uv.push(0,.49, 1,.49, 1,0, 0,0, .5,.25);
+    index.push(12,13,16, 13,14,16, 14,15,16, 15,12,16);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    return geometry;
+  }
+
+  const trees = [[], [], []], stones = [];
+  let treeCount = 0;
+  const step = 9;
+  const cells = Math.ceil(2 * extent / step);
+  // Shuffle the grid so the instance budget is spread across the entire map.
+  const order = new Uint32Array(cells * cells);
+  for (let i = 0; i < order.length; i++) {
+    const j = Math.floor(random() * (i + 1));
+    order[i] = order[j];
+    order[j] = i;
+  }
+  for (const cell of order) {
+    const x = ((cell % cells) + .15 + random() * .7) * step - extent;
+    const z = (Math.floor(cell / cells) + .15 + random() * .7) * step - extent;
+    if (Math.abs(x) > extent - 6 || Math.abs(z) > extent - 6) continue;
+    const kind = cover(x, z);
+    if (kind === 'road' || kind === 'water' || kind === 'building') continue;
+    if ((kind === 'rock' || kind === 'scrub') && stones.length < 3800 &&
+        random() < (kind === 'rock' ? .37 : .024)) {
+      const size = 1 + 3.8 * random();
+      for (let i = 0; i < 3 && stones.length < 3800; i++) {
+        const sx = x + i * size * .64, sz = z + i * size * .32;
+        if (cover(sx, sz) !== kind) continue;
+        const r = size * (1 - i * .27);
+        stones.push([sx, ground(sx, sz), sz, r, r * (.55 + random() * .7), r * .76]);
+        if (shade) shade(sx, sz, r);
+      }
+      continue;
+    }
+    if (treeCount >= 26500) continue;
+    let density = .017;
+    if (kind === 'park') density = .86;
+    else if (kind === 'scrub') density = .36;
+    else if (kind === 'rock') density = .065;
+    else if (cover(x+5,z) === 'road' || cover(x-5,z) === 'road' ||
+             cover(x,z+5) === 'road' || cover(x,z-5) === 'road') density = .56;
+    if (random() >= density) continue;
+    const choice = random();
+    const type = choice < .07 && kind !== 'scrub' ? 2 : choice < .56 ? 1 : 0;
+    const height = type === 2 ? 10 + random() * 7 :
+      (kind === 'scrub' ? 2 : 5) + random() * (kind === 'park' ? 10 : 6);
+    const width = height * (type === 2 ? .47 : .69 + random() * .56);
+    trees[type].push([x, ground(x,z)-.28, z, width, height, width]);
+    if (shade) shade(x, z, width * .46);
+    treeCount++;
+  }
+  function batch(items, geometry, material, stone) {
+    const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+    const transform = new THREE.Object3D();
+    const color = new THREE.Color();
+    items.forEach(([x,y,z,w,h,d], i) => {
+      transform.position.set(x,y,z);
+      transform.scale.set(w,h,d);
+      transform.rotation.y = random() * tau;
+      transform.updateMatrix();
+      mesh.setMatrixAt(i, transform.matrix);
+      if (stone) color.setHex(random() < .5 ? 0xb09e8a : 0xa38e82);
+      else color.setHex(random() < .5 ? 0xdffff2 : 0xfff2ca);
+      mesh.setColorAt(i, color.multiplyScalar(.75 + random() * .32));
+    });
+    group.add(mesh);
+  }
+  trees.forEach((items, i) => batch(items, treeGeometry(i === 2),
+    new THREE.MeshBasicMaterial({ map: treeMap(i === 2), alphaTest: .39, side: THREE.DoubleSide }), false));
+  batch(stones, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial(), true);
+  return group;
+}

@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Madhapur free flight
+
+- Completed the building, street traffic and vegetation renderers. Geometry and movement smoke checks passed.
+- In progress, package the district and relief data. Next, integrate the scene and verify it in the browser.
+
 ## Hyderabad Flight Lab — completed
 
 - Completed the mission engine for the training pad, Durgam Cheruvu bridge and HITEC City survey.
