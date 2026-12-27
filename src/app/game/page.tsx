@@ -105,10 +105,10 @@ export default function TrainingPage() {
             DRONE<br /><span className="text-primary">TRAINING</span>
           </h1>
           <p className="text-lg text-white/60 max-w-xl mx-auto leading-relaxed mb-3">
-            Learn Mode 2 flight controls in a forgiving 3D training field before touching a real aircraft.
+            Explore a stylized Hyderabad flight range and learn Mode 2 controls before touching a real aircraft.
           </p>
           <p className="font-mono text-sm text-white/40 max-w-lg mx-auto leading-relaxed mb-10">
-            Five guided lessons teach takeoff, hover, orientation, navigation and landing — with live telemetry on every flight.
+            Practice five guided skills or fly scored HITEC City surveys and Durgam Cheruvu bridge inspections in daylight, sunset or monsoon rain.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button

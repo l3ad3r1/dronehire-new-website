@@ -44,3 +44,24 @@ dialog{border:0;border-top:4px solid #ff5500;box-shadow:0 25px 100px #0006;paddi
 .embedded main{max-width:1280px;padding:0 24px;margin:0 auto}
 .embedded .controls{display:none}
 @media(max-width:520px){.embedded main{padding:0 15px}.embedded aside{display:block}.embedded aside h2,.embedded .intro,.embedded #lessonList,.embedded .coach,.embedded .free{display:block;grid-column:auto;grid-row:auto}.embedded .coach{margin-top:22px}.embedded .free{margin-top:10px}}
+.mission-panel{margin-top:18px;padding:16px;border:1px solid #dedede;background:#fff}
+.mission-panel label{display:block;margin-bottom:10px}
+.mission-panel select{width:100%;padding:10px;border:1px solid #d7d7d7;background:#fafafa;color:#121212;font:500 11px 'JetBrains Mono',monospace}
+.mission-panel p{font-size:12px;line-height:1.5;color:#555;margin:10px 0}
+.mission-panel #missionStatus{font-family:'JetBrains Mono',monospace;color:#333}
+.mission-panel button{padding:10px 14px;background:#ff5500;color:#fff;border:0;font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;cursor:pointer}
+.mission-panel button:disabled{opacity:.45;cursor:default}
+.mission-panel [hidden]{display:none}
+.mission-panel{grid-column:1 / -1;margin:0 0 18px}
+.mission-active aside{display:block}
+.mission-active aside .lesson-header,.mission-active aside h2,.mission-active aside .intro,.mission-active #lessonList,.mission-active .coach,.mission-active .free{display:none}
+#landmarkLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#landmarkLabels span{position:absolute;display:none;transform:translate(-50%,-100%);padding:4px 7px;background:#121212c9;color:#fff;border-left:2px solid #ff5500;font:500 8px 'JetBrains Mono',monospace;white-space:nowrap;letter-spacing:.03em}
+@media(pointer:coarse){
+  #viewport .joystick{position:absolute;z-index:4;bottom:18px;width:84px;height:84px;background:#eef1ede6}
+  #viewport #leftStick{left:18px}#viewport #rightStick{right:18px}
+  #viewport .joystick:after{position:absolute;bottom:-12px;left:0;right:0;text-align:center;font:700 7px 'JetBrains Mono',monospace;color:#121212}
+  #viewport #leftStick:after{content:'ALTITUDE / TURN'}#viewport #rightStick:after{content:'MOVE'}
+  #viewport #notice{bottom:120px}
+}
+@media(max-width:520px){.toolbar-right select{max-width:88px}.toolbar-right{gap:5px}.mission-panel{margin-top:12px}}

@@ -23,6 +23,23 @@ The practice field has a 65 m radius and a 30 m ceiling. Those are simulator exe
 
 ## Scope
 
+### Hyderabad edition
+
+The range includes an original, compressed interpretation of the Knowledge City skyline,
+Durgam Cheruvu and its cable bridge. The landmarks are procedural approximations and do
+not represent surveyed geography or approved airspace. Choose a mission from the
+Hyderabad Missions selector to practice a pad circuit, bridge inspection or city survey.
+Follow the orange marker and minimap target, hover within the indicated altitude and
+distance, then capture each observation. Return to the pad for a smooth landing.
+The score reflects completed steps and capture accuracy. Reset flight restarts the mission.
+
+The weather selector offers daylight, sunset and monsoon rain. Wind is an independent
+simulation toggle. Buildings, bridge pylons and the bridge deck have simplified collision
+bounds. Cables and vegetation are visual scenery and do not have collision bounds.
+
+Run the flight and mission tests from the repository root with
+`node --test public/flight-lab/*.test.cjs`.
+
 The interface follows the DroneHire website design system: Syncopate display type, Inter body type, JetBrains Mono telemetry, the #FF5500 signal orange, off-white canvas, and black flight-deck surfaces.
 
 Independent Mavic-style educational simulator, not affiliated with DJI. It uses a stylized folding-arm quadcopter and simplified GPS-assisted flight dynamics. It does not simulate exact Mavic performance, real battery endurance, obstacle sensing, radio transmission, or terrain collisions outside the practice area. Keyboard and touch input are supported; physical controllers are not integrated.
@@ -35,6 +52,9 @@ Mode 2 reference: [DJI remote controller documentation](https://developer.dji.co
 - `style.css` — responsive layout
 - `app.js` — 3D field, controls, and exercises
 - `physics.js` — flight model
+- `hyderabad-world.js` — procedural scenery and obstacle bounds
+- `hyderabad-missions.js` — mission steps, validation and scoring
+- `atmosphere.js` — lighting, fog and rain
 - `vendor/three.min.js` — bundled Three.js r128, MIT license included
 
 Validated: grounded input lock, takeoff, braking, nose-relative movement, automatic return and landing, manual descent, flight boundaries, and depleted-battery landing. Browser checks cover first-lesson completion, pause/resume, camera switching, reset, and responsive page width.
