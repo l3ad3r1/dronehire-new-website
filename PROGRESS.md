@@ -1,5 +1,11 @@
 # DroneHirePlatform — Progress
 
+## Hyderabad Flight Lab — in progress
+
+- Completed the mission engine for the training pad, Durgam Cheruvu bridge and HITEC City survey, with scoring and five passing mission tests.
+- In progress: integrate the procedural Hyderabad scene, weather and collision handling into Flight Lab.
+- Next: verify the rendered simulator and production build, then commit the integration.
+
 ## Last completed
 All audit bugs from Dronehire.md fixed across two rounds (commits `17525d4` and `0fcb2c4`):
 - Payment copy unified to milestone model across STATS bar, Process step 3, FAQ #3
