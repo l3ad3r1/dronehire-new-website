@@ -102,7 +102,12 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
 
   const trees = [[], [], []], stones = [];
   let treeCount = 0;
-  const step = 9;
+  const step = 8;
+  function plant(x, z, type, height, width) {
+    trees[type].push([x, ground(x,z)-.28, z, width, height, width]);
+    if (shade) shade(x, z, width * .46);
+    treeCount++;
+  }
   const cells = Math.ceil(2 * extent / step);
   // Shuffle the grid so the instance budget is spread across the entire map.
   const order = new Uint32Array(cells * cells);
@@ -117,41 +122,68 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
     if (Math.abs(x) > extent - 6 || Math.abs(z) > extent - 6) continue;
     const kind = cover(x, z);
     if (kind === 'road' || kind === 'water' || kind === 'building') continue;
-    if ((kind === 'rock' || kind === 'scrub') && stones.length < 3800 &&
-        random() < (kind === 'rock' ? .37 : .024)) {
-      const size = 1 + 3.8 * random();
-      for (let i = 0; i < 3 && stones.length < 3800; i++) {
-        const sx = x + i * size * .64, sz = z + i * size * .32;
-        if (cover(sx, sz) !== kind) continue;
-        const r = size * (1 - i * .27);
-        stones.push([sx, ground(sx, sz), sz, r, r * (.55 + random() * .7), r * .76]);
+    const wild = kind === 'rock' || kind === 'scrub' || kind === 'park';
+    const shore = Math.abs(x - 430) < 720 && Math.abs(z - 660) < 860 &&
+      (cover(x+38,z) === 'water' || cover(x-38,z) === 'water' ||
+       cover(x,z+38) === 'water' || cover(x,z-38) === 'water');
+    if ((kind === 'rock' || kind === 'scrub' || shore) && stones.length < 16000 &&
+        random() < (kind === 'rock' ? .47 : shore ? .27 : .055)) {
+      const size = 1.5 + 5.5 * random();
+      const angle = random() * tau;
+      for (let i = 0; i < 4 && stones.length < 16000; i++) {
+        const sx = x + Math.cos(angle + i * 2.4) * i * size * .49;
+        const sz = z + Math.sin(angle + i * 2.4) * i * size * .49;
+        if (Math.max(Math.abs(sx), Math.abs(sz)) >= extent || cover(sx, sz) !== kind) continue;
+        const r = size * (1 - i * .21);
+        stones.push([sx, ground(sx, sz), sz, r, r * (.5 + random() * .69), r * .87]);
         if (shade) shade(sx, sz, r);
       }
       continue;
     }
-    if (treeCount >= 26500) continue;
-    let density = .017;
-    if (kind === 'park') density = .86;
-    else if (kind === 'scrub') density = .36;
-    else if (kind === 'rock') density = .065;
+    if (treeCount >= 106000) continue;
+    let density = .053;
+    if (kind === 'park' || shore) density = .98;
+    else if (kind === 'scrub') density = .76;
+    else if (kind === 'rock') density = .39;
     else if (cover(x+5,z) === 'road' || cover(x-5,z) === 'road' ||
-             cover(x,z+5) === 'road' || cover(x,z-5) === 'road') density = .56;
+             cover(x,z+5) === 'road' || cover(x,z-5) === 'road') density = .78;
     if (random() >= density) continue;
     const choice = random();
     const type = choice < .07 && kind !== 'scrub' ? 2 : choice < .56 ? 1 : 0;
     const height = type === 2 ? 10 + random() * 7 :
-      (kind === 'scrub' ? 2 : 5) + random() * (kind === 'park' ? 10 : 6);
+      (kind === 'scrub' ? 4 : 6) + random() * (kind === 'park' ? 10 : 7);
     const width = height * (type === 2 ? .47 : .69 + random() * .56);
-    trees[type].push([x, ground(x,z)-.28, z, width, height, width]);
-    if (shade) shade(x, z, width * .46);
-    treeCount++;
+    plant(x, z, type, height, width);
+    // Short, spreading shrubs fill gaps below the mature canopy.
+    const neighbours = shore ? 4 : wild ? 2 : 0;
+    for (let i = 0; i < neighbours && treeCount < 106000; i++) {
+      if (!shore && random() < .28) continue;
+      const angle = random() * tau;
+      const sx = x + 5 * Math.cos(angle), sz = z + 5 * Math.sin(angle);
+      if (cover(sx, sz) !== kind) continue;
+      const h = 1.7 + random() * 4;
+      plant(sx, sz, i % 2, h, h * (1.14 + random() * .6));
+    }
   }
   function batch(items, geometry, material, stone) {
+    // Three r128 disables frustum culling for instanced meshes by default.
+    // Give each tile its own bounding sphere in the instances' coordinate space.
+    const tiles = new Map();
+    for (const item of items) {
+      const key = Math.floor(item[0] / 640) + 16 * Math.floor(item[2] / 640);
+      if (!tiles.has(key)) tiles.set(key, []);
+      tiles.get(key).push(item);
+    }
+    for (const tile of tiles.values()) addTile(tile, geometry.clone(), material, stone);
+  }
+  function addTile(items, geometry, material, stone) {
     const mesh = new THREE.InstancedMesh(geometry, material, items.length);
     const transform = new THREE.Object3D();
     const color = new THREE.Color();
+    const bounds = new THREE.Box3();
     items.forEach(([x,y,z,w,h,d], i) => {
       transform.position.set(x,y,z);
+      bounds.expandByPoint(transform.position);
       transform.scale.set(w,h,d);
       transform.rotation.y = random() * tau;
       transform.updateMatrix();
@@ -160,6 +192,8 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
       else color.setHex(random() < .5 ? 0xdffff2 : 0xfff2ca);
       mesh.setColorAt(i, color.multiplyScalar(.75 + random() * .32));
     });
+    geometry.boundingSphere = bounds.expandByScalar(20).getBoundingSphere(new THREE.Sphere());
+    mesh.frustumCulled = true;
     group.add(mesh);
   }
   trees.forEach((items, i) => batch(items, treeGeometry(i === 2),

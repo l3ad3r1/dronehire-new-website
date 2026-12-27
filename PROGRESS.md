@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed six camera starts, flight controls, moving map and telemetry at /training. Kept lessons accessible at /training/lessons.
-- In progress, improve shoreline, deck traffic and city detail after first browser review. Next, run final browser and build checks.
+- Completed the denser shoreline, tower details, road markings, traffic shadows, bridge sidewalks and water reflections. Verified all six launch points, keyboard flight and lesson navigation locally. Production build and all 11 tests passed.
+- Local preview ready at http://localhost:3001/training. Next, review the district on the intended mobile hardware before publishing.
 
 ## Hyderabad Flight Lab — completed
 

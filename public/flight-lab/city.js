@@ -3,11 +3,11 @@ const el=id=>document.getElementById(id);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const locations=[
   // x, z, camera height above lake, heading, gimbal angle
-  [592,855,94,-34,-16],
-  [600,540,34,-104,-6],
-  [94,629,116,-56,-16],
+  [585,805,77,-39,-13],
+  [598,546,30,-104,-3],
+  [135,728,144,-53,-19],
   [351,372,85,-69,-15],
-  [-881,-23,100,-49,-17],
+  [-970,-75,94,-47,-17],
   [-420,-530,111,-54,-12]
 ];
 
@@ -134,7 +134,7 @@ async function start(){
     camera.position.set(x,y,z);
     camera.rotation.set(pitch,-yaw,-.026*turn,'YXZ');
     sky.position.copy(camera.position);
-    world.update(dt,x,z);
+    world.update(dt,x,z,renderer,camera);
     renderer.render(scene,camera);
     if(now-hudTime>90){
       hudTime=now;

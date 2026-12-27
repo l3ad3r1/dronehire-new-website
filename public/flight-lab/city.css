@@ -72,3 +72,11 @@ footer a:hover{text-decoration:underline}
   #rightStick{right:30px}
   #notice{top:42%}
 }
+
+/* Keep telemetry clear of development and device navigation controls. */
+#readout{bottom:64px}
+@media(min-width:611px) and (max-width:830px){
+  #guide{gap:9px;width:256px;font-size:11px}
+}
+@media(max-width:395px){#bearing{font-size:11px;padding:8px 10px}}
+@media(pointer:coarse){#readout{bottom:auto}}

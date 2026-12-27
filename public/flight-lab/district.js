@@ -60,8 +60,11 @@ function createDistrict(T, scene, data, relief, surface) {
     const a=clamp((x+extent)/gridStep,0,relief.length-1.001);
     const b=clamp((z+extent)/gridStep,0,relief.length-1.001);
     const i=a|0,j=b|0;
-    const sample=row=>mix(row[i],row[i+1],a-i);
-    return mix(sample(relief[j]),sample(relief[j+1]),b-j)/10;
+
+    // Match the two actual triangles of the terrain cell, including the diagonal.
+    const u=a-i,v=b-j,top=relief[j],bottom=relief[j+1];
+    return (u+v<1 ? top[i]*(1-u-v)+top[i+1]*u+bottom[i]*v :
+      bottom[i+1]*(u+v-1)+bottom[i]*(1-u)+top[i+1]*(1-v))/10;
   }
   const buildings=data.buildings.map(([kind,name,measured,points],index)=>{
     const bounds=new T.Box2().setFromPoints(points.map(([x,z])=>new T.Vector2(x,z)));
@@ -78,14 +81,27 @@ function createDistrict(T, scene, data, relief, surface) {
     mask.fillStyle='rgb(6,0,0)'; mask.fill(p);
     return {kind,name,points,base,height,bounds,p};
   });
+  // Taper flyovers only where the elevated way actually ends.
+  const ends=new Map();
+  for (const [,,,bridge,,points] of data.roads) if(bridge){
+    for(const p of [points[0],points.at(-1)]) ends.set(String(p),(ends.get(String(p))||0)+1);
+  }
   const roads=data.roads.map(([kind,width,oneway,bridge,name,points])=>{
     const cable=bridge && name==='Durgam Cheruvu Bridge';
+    const approach=!bridge && name==='Durgam Cheruvu Bridge' && points.some(([x])=>x>210 && x<222);
     // Subdivide the way for the road users and bridge ribbons.
     const track=[];
     function add(x,z) {
       let y=ground(x,z);
-      if (cable) y=x<610?22:Math.max(22+(x-610)*.015, y+Math.min(6,Math.max(0,(2170-x)/10)));
-      else if(bridge) y+=5;
+      if (approach) y=mix(y,22,clamp((x-125)/80,0,1));
+      else if (cable) {
+        const deck=Math.max(22+(x-610)*.015,y+6);
+        y=mix(22,deck,clamp((x-610)/120,0,1));
+        y=mix(y,ground(x,z),clamp((x-2070)/100,0,1));
+      } else if(bridge) {
+        const run=p=>ends.get(String(p))===1?Math.hypot(x-p[0],z-p[1]):100;
+        y+=5*clamp(Math.min(run(points[0]),run(points.at(-1)))/60,0,1);
+      }
       track.push([x,y+.12,z]);
     }
     for(let i=1;i<points.length;i++){
@@ -93,7 +109,7 @@ function createDistrict(T, scene, data, relief, surface) {
       for(let j=0;j<n;j++) add(mix(x,u,j/n),mix(z,v,j/n));
     }
     add(...points[points.length-1]);
-    return {points:track,kind,width,oneway,bridge,name,p:path(points,false)};
+    return {points:track,kind,width,oneway,bridge:bridge||approach,name,p:path(points,false)};
   }).filter(r=>r.points.length>1);
   function stroke(c,p,width,color){
     c.strokeStyle=color; c.lineWidth=width; c.stroke(p);
@@ -109,22 +125,30 @@ function createDistrict(T, scene, data, relief, surface) {
   // Bake afternoon shadows once so they stay sharp without a district-sized shadow map.
   ctx.fillStyle='rgba(23,34,47,.34)';
   for(const b of buildings) {
-    const p=new Path2D(b.p);
+    const p=new Path2D();
     const dx=b.height*.54, dz=b.height*.26;
-    p.addPath(b.p,new DOMMatrix().translate(dx,dz));
+
     const pts=b.points;
+    const area=pts.reduce((s,[x,z],i)=>s+x*pts[(i+1)%pts.length][1]-z*pts[(i+1)%pts.length][0],0);
     for(let i=0;i<pts.length;i++){
       const [x,z]=pts[i], [u,v]=pts[(i+1)%pts.length];
+      if(((u-x)*dz-(v-z)*dx)*area>=0) continue;
       p.moveTo(x,z);p.lineTo(u,v);p.lineTo(u+dx,v+dz);p.lineTo(x+dx,z+dz);p.closePath();
     }
     ctx.fill(p);
+    stroke(ctx,b.p,2,'#1c252c4d');
   }
+  mask.fillStyle='rgb(4,0,0)';
+  mask.fill(lake.p);
+  stroke(mask,lake.p,6,'rgb(4,0,0)');
   const cells=mask.getImageData(0,0,2048,2048).data;
   function cover(x,z) {
     const u=x+extent,v=z+extent;
     if(u<0||u>=size||v<0||v>=size) return 'road';
     const key=cells[4*((u*2048/size|0)+(v*2048/size|0)*2048)];
-    return layers[key || types[(u/10|0)+(v/10|0)*500]];
+    const terrain = types[(u/10|0)+(v/10|0)*500];
+    if (!key && !terrain && Math.hypot(x-410,z-704)<690) return 'scrub';
+    return layers[key || terrain];
   }
   ctx.fillStyle='rgba(14,31,24,.38)';
   createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
@@ -137,13 +161,25 @@ function createDistrict(T, scene, data, relief, surface) {
   terrain.computeVertexNormals();
   const tex=new T.CanvasTexture(canvas);
   tex.anisotropy=4;tex.encoding=T.sRGBEncoding;
-  const floor=new T.Mesh(terrain,new T.MeshLambertMaterial({map:tex}));
+  const soil=new T.MeshLambertMaterial({map:tex});
+  // Fine-scale grain breaks up smooth transitions between satellite samples.
+  soil.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 p=vUv*5000.;
+      vec2 h=fract(vec2(dot(floor(p*2.),vec2(.1031,.11369)),dot(floor(p*.25),vec2(.13787,.09943))));
+      h=fract(h*(h.yx+19.19)*131.7);
+      diffuseColor.rgb*=.80+.23*h.x+.14*h.y;
+    `);
+  };
+  const floor=new T.Mesh(terrain,soil);
   scene.add(floor);
   createDistrictBuildings(T,scene,buildings);
   createViaducts(T,scene,roads);
+  createStreetDetails(T,scene,roads,ground);
   createCableBridge(T,scene);
   const traffic=createStreetLife(T,scene,roads);
-  const lakeSurface=createLake(T,scene,lake.points);
+  const reflect=createLake(T,scene,lake.points);
   // Grid of solid footprints for low altitude avoidance.
   const obstacles=new Map();
   const key=(x,z)=>Math.floor(x/50)+Math.floor(z/50)*256;
@@ -160,12 +196,16 @@ function createDistrict(T, scene, data, relief, surface) {
     for(const b of obstacles.get(key(x,z))||[]) {
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
-    if(x>210&&x<616&&Math.abs(z-(637-(x-217)*.2545))<15) h=Math.max(h,22);
+    const deckOffset=Math.abs(z-(637-(x-217)*.2545));
+    if(x>210&&x<616&&deckOffset<15) {
+      h=Math.max(h,22);
+      if(deckOffset<2.4 && Math.min(Math.abs(x-298),Math.abs(x-525))<5) h=Math.max(h,50);
+    }
     return h;
   }
-  return {ground,clearance,roads,water,update(dt,x,z){
+  return {ground,clearance,roads,water,update(dt,x,z,renderer,camera){
     traffic.update(dt,x,z);
-    lakeSurface.uniforms.time.value+=dt;
+    reflect(dt,renderer,camera);
   }};
 }
 
@@ -200,7 +240,7 @@ function createViaducts(T,scene,roads){
         if(half>=4.8 && i%2)strip(sign*1.60,sign*1.77,.03,paint);
       }
       dist+=length;
-      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]<610)){
+      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]>216&&a[0]<610)){
         dist=0;piers.push(a);
       }
     }
@@ -218,12 +258,18 @@ function createLake(T,scene,points){
   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
   const geo=new T.ShapeGeometry(shape);
   geo.rotateX(-Math.PI/2);
+  const target=new T.WebGLRenderTarget(512,384);
+  target.texture.encoding=T.sRGBEncoding;
+  const mirror=new T.PerspectiveCamera();
+  const projected=new T.Matrix4();
   const material=new T.ShaderMaterial({
-    uniforms:{time:{value:0}},side:T.DoubleSide,
+    uniforms:{time:{value:0},mirrorMap:{value:target.texture},projected:{value:projected}},side:T.DoubleSide,
     vertexShader:`varying vec3 v;
       void main(){ v=position+vec3(0.,.28,0.); gl_Position=projectionMatrix*viewMatrix*vec4(v,1.); }`,
     fragmentShader:`varying vec3 v;
       uniform float time;
+      uniform sampler2D mirrorMap;
+      uniform mat4 projected;
       float hash(vec2 p){return fract(sin(dot(p,vec2(72.19,41.7)))*15478.37);}
       float noise(vec2 p){
         vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -235,19 +281,42 @@ function createLake(T,scene,points){
         float r=noise(u+time*.46)+.45*noise(u*2.45-time*.65)+.25*noise(u*5.+time*.21);
         float fresnel=pow(1.-abs(ray.y),3.);
         vec3 color=mix(vec3(.11,.35,.36),vec3(.57,.71,.76),fresnel*.94);
-        color+=.08*(r-.8)+.06*noise(v.xz*.022);
+        vec4 screen=projected*vec4(v,1.);
+        vec2 sampleUV=.5+.5*screen.xy/screen.w;
+        vec2 wave=vec2(noise(u*.54+time*.38)-.5,r-.85)*vec2(.008,.021);
+        vec3 reflected=texture2D(mirrorMap,sampleUV+wave).rgb;
+        color=mix(color,reflected*vec3(.8,.94,1.),.36+.36*fresnel);
+        color+=.068*(r-.8)+.052*noise(v.xz*.022);
         color+=vec3(1.,.94,.75)*smoothstep(1.29,1.64,r)*.32;
         float bridge=abs(v.z-(637.-(v.x-217.)*.2545)-8.-r*3.);
         color*=.70+.30*smoothstep(10.,17.,bridge);
         gl_FragColor=vec4(color,1.);
       }`
   });
-  scene.add(new T.Mesh(geo,material));
-  return material;
+  const lake=new T.Mesh(geo,material);
+  scene.add(lake);
+  let elapsed=1;
+  return (dt,renderer,camera)=>{
+    elapsed+=dt;
+    material.uniforms.time.value+=dt;
+    if(elapsed<.15 || Math.hypot(camera.position.x-400,camera.position.z-680)>1750)return;
+    elapsed=0;
+    // Project the other side of the water plane. Reuse the last camera matrix
+    // between captures so the reflection stays attached to the bridge.
+    mirror.copy(camera);
+    mirror.position.y=.56-camera.position.y;
+    mirror.rotation.set(-camera.rotation.x,camera.rotation.y,-camera.rotation.z,'YXZ');
+    lake.visible=false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene,mirror);
+    projected.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
+    renderer.setRenderTarget(null);
+    lake.visible=true;
+  };
 }
 
 function createSky(T,scene) {
-  scene.fog=new T.FogExp2(0xcfd6d5,.00083);
+  scene.fog=new T.FogExp2(0xcfd6d5,.00093);
   scene.add(new T.HemisphereLight(0xe9f3ff,0xc2b196,.78));
   const sun=new T.DirectionalLight(0xfff1d9,.86);
   sun.position.set(-.54,1,-.26);
@@ -276,4 +345,64 @@ function createSky(T,scene) {
   }));
   scene.add(sky);
   return sky;
+}
+
+function createStreetDetails(T,scene,roads,ground){
+  // Keep lane edges and the alternating kerb paint sharp even at street height.
+  const tiles=new Map(),lights=[];
+  const paint=[0xf3eddd,0x272a2d,0xffca60].map(c=>new T.Color(c).convertSRGBToLinear());
+  for(const {points,width,bridge,oneway,kind} of roads) {
+    if(bridge || width<5.8 || !/^(primary|trunk|tertiary|secondary|motorway)/.test(kind))continue;
+    let travel=0;
+    for(let i=1;i<points.length;i++){
+      const [x,,z]=points[i-1], [u,,v]=points[i];
+      const len=Math.hypot(u-x,v-z);
+      if(len<.1)continue;
+      const dx=(u-x)/len,dz=(v-z)/len;
+      const key=Math.floor(x/500)+Math.floor(z/500)*32;
+      if(!tiles.has(key))tiles.set(key,{pos:[],colors:[],index:[]});
+      const {pos,colors,index}=tiles.get(key);
+      function strip(from,to,left,right,color){
+        const first=pos.length/3;
+        for(const s of [from,to])for(const t of [left,right]){
+          const a=x+dx*s+dz*t,b=z+dz*s-dx*t;
+          pos.push(a,ground(a,b)+.058,b);colors.push(color.r,color.g,color.b);
+        }
+        index.push(first,first+1,first+2,first+1,first+3,first+2);
+      }
+      const w=width*.5;
+      for(const sign of [-1,1]){
+        strip(0,len,sign*(w-.35),sign*(w-.18),paint[0]);
+        for(let n=0;n<len;n+=2)strip(n,Math.min(n+2,len),sign*w,sign*(w+.38),paint[Math.floor((travel+n)/2)%2]);
+      }
+      const count=width>=9?3:2;
+      for(let j=1;j<count;j++){
+        const d=width*(j/count-.5);
+        strip(0,len*.49,d-.09,d+.09,paint[0]);
+      }
+      if(Math.floor((travel+len)/33)>Math.floor(travel/33)){
+        const p=w+1.06;
+        const a=x+p*dz,b=z-p*dx;
+        lights.push([a,ground(a,b),b,Math.atan2(dx,dz)]);
+      }
+      travel+=len;
+    }
+  }
+  const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  for(const {pos,colors,index} of tiles.values()){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geo.setIndex(index);geo.computeBoundingSphere();
+    scene.add(new T.Mesh(geo,material));
+  }
+  const pose=new T.Object3D();
+  const steel=new T.MeshLambertMaterial({color:0x414344});
+  const posts=new T.InstancedMesh(new T.CylinderGeometry(.065,.123,8,6),steel,lights.length);
+  const arms=new T.InstancedMesh(new T.BoxGeometry(2.4,.13,.2),steel,lights.length);
+  lights.forEach(([x,y,z,a],i)=>{
+    pose.position.set(x,y+4,z);pose.rotation.set(0,a,0);pose.updateMatrix();posts.setMatrixAt(i,pose.matrix);
+    pose.position.set(x-1.12*Math.cos(a),y+8,z+1.12*Math.sin(a));pose.updateMatrix();arms.setMatrixAt(i,pose.matrix);
+  });
+  scene.add(posts,arms);
 }

@@ -116,14 +116,72 @@
     function surface(b, ring, triangles, top, color) {
       const first = b.points.length / 3;
       for (const p of ring) vertex(b, p.x, top, p.y, p.x / 12, p.y / 12, color, 1);
-      for (const [a, c, d] of triangles) b.indices.push(first + a, first + d, first + c);
+      // Almost collinear survey points can invert at GPU (float32) precision.
+      for (const [a, c, d] of triangles) {
+        const p = ring[a], q = ring[c], r = ring[d];
+        const x = Math.fround(p.x), y = Math.fround(p.y);
+        const area = (Math.fround(q.x)-x)*(Math.fround(r.y)-y) - (Math.fround(q.y)-y)*(Math.fround(r.x)-x);
+        if (area > 0) b.indices.push(first + a, first + d, first + c);
+      }
     }
     const palette = colors => colors.map(c => new T.Color(c).convertSRGBToLinear());
     const plaster = palette([0xfffef8, 0xffedd4, 0xf3d1be, 0xe3e5de, 0xeae3cb, 0xdbe5e9, 0xe9bcc1]);
-    const glazing = palette([0xd5ebff, 0xd6fff6, 0xbed0de, 0xfffcef, 0xb8dff8]);
+    const glazing = palette([0xd5ebff, 0xa8ffdb, 0x82929d, 0xfffcef, 0x8cceed,
+      0xeec489, 0xffdbb8, 0xbdecbe, 0xa6a8c8, 0xf8f8df]);
+    glazing[5].r *= 2;
+    glazing[6].r *= 1.65;
     const concrete = palette([0xd3ccc1, 0xe5dfd5, 0xb3b4b1, 0xf4ede2, 0xb8b0a9]);
     const [blue, yellow, sandstone, copper, teal, silver] =
       palette([0x0064be, 0xffdb15, 0xffcb90, 0xca633f, 0x9ae8df, 0xffffff]);
+    const [slate, steel, bronze, stone] = palette([0x32434b, 0x869496, 0xa06a48, 0xd5b18c]);
+    const trims = [silver, slate, sandstone, steel, bronze, stone];
+    function towerWall(walls, roof, a, c, base, top, tint, trim, floors, length, pattern) {
+      const height = top - base;
+      if (pattern === 0 || pattern === 1) {
+        const bays = Math.max(1, Math.round(length / (pattern ? 22 : 12)));
+        for (let i = 0; i < bays; i++) {
+          const left = a.clone().lerp(c,i/bays);
+          const right = a.clone().lerp(c,(i+1)/bays);
+          const split = left.clone().lerp(right,pattern ? .82 : .92);
+          side(walls,left,split,base,top,tint,length/bays/30,floors/8,.47);
+          side(roof,split,right,base,top,trim,.125,height/12,.68);
+        }
+      } else {
+        const tiers = pattern === 2 ? Math.ceil(floors/2) : 3;
+        const band = Math.min(height/tiers*.2,pattern===2 ? .85 : 1.9);
+        for (let i = 0; i < tiers; i++) {
+          const lo = base + height*i/tiers, hi = base + height*(i+1)/tiers;
+          side(walls,a,c,lo,hi-band,tint,length/27,Math.max(1,Math.round(floors/tiers))/8,.62);
+          side(roof,a,c,hi-band,hi,trim,length/12,.1,.75);
+        }
+      }
+    }
+    function rooftopPlant(roof, center, direction, top, radius, id) {
+      const size = Math.min(radius*.7, 16);
+      const point = (x,z) => new T.Vector2(center.x + size*(x*direction.x-z*direction.y),
+        center.y + size*(x*direction.y+z*direction.x));
+      function block(x,z,w,d,lo,hi,wall,cap) {
+        const corners = [point(x-w,z-d),point(x-w,z+d),point(x+w,z+d),point(x+w,z-d)];
+        for (let j=0;j<4;j++) side(roof,corners[j],corners[(j+1)%4],top+lo,top+hi,wall,1,.25,.45);
+        surface(roof,corners,[[0,2,1],[0,3,2]],top+hi,cap);
+      }
+      if (size > 7 && id % 11 === 0) {
+        block(0,0,1,1,0,.25,steel,slate);
+        for (const x of [-.3,.3]) block(x,0,.09,.53,.25,.35,silver,silver);
+        block(0,0,.21,.08,.25,.35,silver,silver);
+        for (const sign of [-1,1]) {
+          block(0,sign*.9,.92,.025,.25,.34,yellow,yellow);
+          block(sign*.9,0,.025,.87,.25,.34,yellow,yellow);
+        }
+      } else {
+        block(-.61,0,.31,.91,0,2.35,steel,concrete[0]);
+        block(.38,0,.56,.95,0,.22,slate,steel);
+        for (const x of [.13,.62]) for (const z of [-.64,0,.64]) {
+          block(x,z,.19,.25,.22,1.34,concrete[3],slate);
+          block(x,z,.08,.12,1.34,1.49,steel,steel);
+        }
+      }
+    }
     // Landmark panels reuse the district's cladding and glazing batches.
     function landmarkWall(landmark, walls, roof, a, c, base, height, length) {
       const panel = (from, to, color, start = 0, end = 1) => {
@@ -213,15 +271,22 @@
         ? (id % 4 ? 'glass' : 'ribbon') : 'residential';
       const tints = style === 'glass' ? glazing : plaster;
       const walls = batch(cell, style), roof = batch(cell, 'roof');
-      const tint = tints[id % tints.length], roofTint = concrete[(id >>> 3) % concrete.length];
+      const tint = tints[(id >>> 5) % tints.length];
+      const large = area > 740 && height > 12;
+      const roofTint = large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length];
+      const trim = trims[(id >>> 9) % trims.length];
       const floorCount = Math.max(1, Math.round(height / (style === 'residential' ? 3.15 : 3.85)));
-      const crown = style === 'residential' ? 0 : Math.min(height * .05, .6 + (id % 5) * .42);
+      const crown = style === 'residential' ? 0 : Math.min(height * .12, .6 + (id % 5) * .95);
       for (let j = 0; j < ring.length; j++) {
         const a = ring[j], c = ring[(j + 1) % ring.length];
         const length = a.distanceTo(c);
         if (length < .02) continue;
         if (landmark) {
           landmarkWall(landmark, walls, roof, a, c, base, height, length);
+        } else if (style === 'glass' && large) {
+          towerWall(walls,roof,a,c,base,top-crown,tint,trim,floorCount,length,(id >>> 12) % 4);
+          side(roof,a,c,top-crown,top-.36,slate,length/12,crown/12,.55);
+          side(roof,a,c,top-.36,top,silver,length/12,.05,.89);
         } else {
           const bays = Math.max(1, Math.round(length / (style === 'glass' ? 1.7 : 3.5)));
           const finish = length < 1.2 || height < 2.3 ? roof : walls;
@@ -232,7 +297,7 @@
         side(roof, a, c, base - 5, base, roofTint, length / 12, .4, .25);
       }
       surface(roof, ring, triangles, top, roofTint);
-      if (area < 50 || height < 4 || (!office && id % 4 === 0)) continue;
+      if (area < 50 || height < 4 || (!office && !large && id % 4 === 0)) continue;
       // A service enclosure inside the widest roof triangle, aligned to its
       // longest edge. The inradius also keeps concave lots clear of overhangs.
       let best = 0, center, direction;
@@ -248,6 +313,10 @@
         }
       }
       if (best < 1.15) continue;
+      if (large && best > 4) {
+        rooftopPlant(roof, center, direction, top, best, id);
+        continue;
+      }
       if (style === 'residential' && (id >>> 4) % 3 === 0) {
         waterTank(roof, center, top, .68 + (id % 3) * .1, tanks[(id >>> 7) % 4]);
         continue;

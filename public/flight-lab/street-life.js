@@ -145,6 +145,25 @@
     });
     box.dispose(); wheel.dispose(); oval.dispose();
 
+    // One soft footprint per actor, aligned with the surface and shared across all designs.
+    const ink = new Uint8Array(32 * 32 * 4);
+    for (let i = 0; i < 1024; i++) {
+      const x = (i % 32 - 15.5) / 16, z = (Math.floor(i / 32) - 15.5) / 16;
+      ink[i * 4 + 1] = 255 * Math.max(0, 1 - x * x - z * z) ** 1.4;
+    }
+    const alphaMap = new T.DataTexture(ink, 32, 32, T.RGBAFormat);
+    alphaMap.magFilter = alphaMap.minFilter = T.LinearFilter;
+    alphaMap.needsUpdate = true;
+    const shadows = new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({ color: 0x080d15, transparent: true, opacity: .72,
+        alphaMap, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 480);
+    shadows.name = 'Contact shadows';
+    shadows.frustumCulled = false;
+    shadows.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    shadows.count = 0;
+    group.add(shadows);
+    batches.push(shadows);
+
     // Divide the road network into short visible spans. Distances keep their phase
     // across bends and while the drone crosses a tile boundary.
     const grid = new Map(), tile = 128;
@@ -158,9 +177,12 @@
       if (!path && !major && !/^(residential|unclassified|service|road)$/.test(kind)) continue;
       const walk = path || (!/^(motorway|trunk)/.test(kind) && width >= 4 && kind !== 'service');
       const oneWay = [true, 1, 'yes', '1', -1, '-1'].includes(road.oneway);
+      const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
       const lanes = [];
       for (const sign of [-1, 1]) {
-        if (walk) lanes.push({ sign, foot: true, offset: sign * (path ? .32 : width / 2 + .78),
+        // Both mapped carriageways run with the outer sidewalk on their left.
+        if (walk && (!cable || sign > 0)) lanes.push({ sign, foot: true,
+          offset: sign * (path ? .32 : width / 2 + (cable ? .3 : .78)), curb: road.bridge ? .12 : 0,
           speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
         if (path || width < 2.8) continue;
         if (oneWay && sign !== (Number(road.oneway) === -1 ? -1 : 1)) continue;
@@ -198,11 +220,11 @@
       }
     }
     let time = 0, lastX = Infinity, lastZ = Infinity, nearby = [];
-    function draw(mesh, x, y, z, yaw, pitch, scale = 1) {
+    function draw(mesh, x, y, z, yaw, pitch, scale = 1, depth = scale) {
       if (mesh.count === mesh.instanceMatrix.count) return;
       transform.position.set(x, y, z);
       transform.rotation.set(pitch, yaw, 0, 'YXZ');
-      transform.scale.setScalar(scale);
+      transform.scale.set(scale, scale, depth);
       transform.updateMatrix();
       mesh.setMatrixAt(mesh.count++, transform.matrix);
     }
@@ -235,18 +257,23 @@
             const az = edge.z + edge.uz * t + (edge.from.z + mix * (edge.to.z - edge.from.z)) * offset;
             const r2 = (ax - x) ** 2 + (az - z) ** 2;
             if (r2 > (foot ? 240 ** 2 : 350 ** 2)) continue;
-            const ay = edge.y + t * edge.grade + (foot ? .1 : .035);
+            const ay = edge.y + t * edge.grade + (foot ? lane.curb : 0) + .035;
             const yaw = edge.angle + (sign < 0 ? Math.PI : 0);
+            const pitch = -Math.atan(edge.grade) * sign;
             const n = (Math.imul(id, 2654435761) + Math.floor(lane.phase * 4294967296)) >>> 0;
             if (!foot) {
               const roll = n % 100;
               const vehicle = roll < 5 && edge.major && edge.width > 5 ? bus :
                 roll < 31 ? scooter : roll < 51 ? auto : cars[(n >>> 8) % cars.length];
-              draw(vehicle, ax, ay, az, yaw, -Math.atan(edge.grade) * sign);
+              draw(vehicle, ax, ay, az, yaw, pitch);
+              const w = vehicle === bus ? 4.6 : vehicle === scooter ? 1.5 : vehicle === auto ? 2.7 : 3.6;
+              const d = vehicle === bus ? 15 : vehicle === scooter ? 2.9 : vehicle === auto ? 4.3 : 7;
+              draw(shadows, ax, ay - .01, az, yaw, pitch, w, d);
               vehicles++;
               continue;
             }
             people++;
+            draw(shadows, ax, ay - .01, az, yaw, pitch, 1, 1.4);
             if (r2 > 130 ** 2) { draw(distantPerson, ax, ay, az, yaw, 0); continue; }
             const scale = .89 + (n % 14) / 100;
             const swing = Math.sin(time * lane.speed * 4.8 + n % 17) * .4;
