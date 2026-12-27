@@ -8,7 +8,9 @@ const locations=[
   [135,728,144,-53,-19],
   [351,372,85,-69,-15],
   [-970,-75,94,-47,-17],
-  [-420,-530,111,-54,-12]
+  [-420,-530,111,-54,-12],
+  [257,-495,20.8,-154,-11],
+  [692,-429,16.6,-174,-11]
 ];
 
 function makeRadar(world) {
@@ -49,13 +51,15 @@ async function start(){
   }
   resize();
   addEventListener('resize',resize);
-  const [data,relief,samples]=await Promise.all(['madhapur.json','relief.json','surface.bin'].map(async url=>{
+  const layers=['madhapur.json','relief.json','surface.bin','extra-buildings.json','shops.json'];
+  const [data,relief,samples,extra,shops]=await Promise.all(layers.map(async url=>{
     const res=await fetch(url);
     if(!res.ok)throw new Error('Missing '+url);
     return url.endsWith('bin')?new Uint8Array(await res.arrayBuffer()):res.json();
   }));
   const sky=createSky(T,scene);
-  const world=createDistrict(T,scene,data,relief,samples);
+  data.buildings.push(...extra);
+  const world=createDistrict(T,scene,data,relief,samples,shops);
   const radar=makeRadar(world);
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set(), left=[0,0],right=[0,0];

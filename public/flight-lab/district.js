@@ -1,5 +1,5 @@
 /* East is +x, south is +z. Y is height above the lake in metres. */
-function createDistrict(T, scene, data, relief, surface) {
+function createDistrict(T, scene, data, relief, surface, shops) {
   const extent = data.extent, size = extent * 2;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const mix = (a,b,t) => a + (b-a)*t;
@@ -181,6 +181,7 @@ function createDistrict(T, scene, data, relief, surface) {
   const floor=new T.Mesh(terrain,soil);
   scene.add(floor);
   createDistrictBuildings(T,scene,buildings);
+  createStorefronts(T,scene,buildings,roads,shops,ground);
   createViaducts(T,scene,roads);
   createStreetDetails(T,scene,roads,ground);
   createCableBridge(T,scene);

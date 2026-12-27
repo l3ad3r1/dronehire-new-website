@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the bridge alignment and 427.51 m span correction. Both pylons and abutments pass the centreline test.
-- In progress, integrate the additional buildings, business signs and Mavic flight views. Next, verify in the browser.
+- Completed bridge alignment, 1,193 additional building outlines, named street-facing shops and two low-altitude launch points. Map data tests passed.
+- In progress, add the Mavic flight cameras. Next, inspect both storefront starts, the corrected bridge and the drone on localhost.
 
 ## Hyderabad Flight Lab — completed
 

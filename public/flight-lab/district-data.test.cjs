@@ -77,3 +77,13 @@ test('the single median cable plane follows the mapped road between both abutmen
     assert.equal(bridge.clearance(...bridge.point(s,6)), 22);
   }
 });
+
+test('supplementary building and storefront layers use the same map grid', () => {
+  const extras = require('./extra-buildings.json');
+  const shops = require('./shops.json');
+  assert.ok(extras.length > 1000);
+  assert.ok(extras.every(([, , height, pts]) => height >= 0 && pts.length >= 3 &&
+    pts.every(([x,z]) => Math.max(Math.abs(x),Math.abs(z)) <= extent)));
+  assert.ok(shops.length > 500);
+  assert.ok(shops.every(([x,z,name,kind]) => Math.max(Math.abs(x),Math.abs(z)) <= extent && name && kind));
+});
