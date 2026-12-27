@@ -2,8 +2,30 @@
  * Local x follows the mapped road west to east, y=0 is the top of the carriageway. */
 (function (root) {
   'use strict';
+  // Average the carriageway endpoints at each abutment. Use the mapped
+  // bearing, with longitudinal chainage from IRC Fig. 6.35 in metres.
+  const x0 = (216.1 + 218.6) / 2, z0 = (630.5 + 643.8) / 2;
+  const angle = Math.atan2(z0 - (524.6 + 538.2) / 2, (629.5 + 634.3) / 2 - x0);
+  const ux = Math.cos(angle), uz = -Math.sin(angle);
+  const length = 97.66 + 233.85 + 96, half = length / 2;
+  const towers = [97.66, 97.66 + 233.85];
+  root.DurgamBridge = {
+    length, towers,
+    point(s, offset = 0) { return [x0 + s*ux - offset*uz, z0 + s*uz + offset*ux]; },
+    station(x, z) { return (x-x0)*ux + (z-z0)*uz; },
+    offset(x, z) { return (z-z0)*ux - (x-x0)*uz; },
+    clearance(x, z) {
+      const s = this.station(x,z), side = Math.abs(this.offset(x,z));
+      if (s < 0 || s > length || side > 12.75) return -Infinity;
+      if (side > 1.75) return 22;
+      const d = Math.min(...towers.map(t => Math.abs(t-s)));
+      if (d < 5) return 51;
+      // Outermost cable is the upper bound of the single median fan.
+      const reach = s < towers[0] || s > towers[1] ? 91.45 : 103.45;
+      return 23 + 24 * Math.max(0, 1 - d/reach);
+    }
+  };
   root.createCableBridge = function (T, scene) {
-    const length = Math.hypot(389, 99), half = length / 2, tower = 233.85 / 2;
     const ivory = 0xe7dfcf, white = 0xfff8eb, steel = 0x747e85, concrete = 0xafa99e;
     const blue = 0x355476, charcoal = 0x434b56;
     const box = new T.BoxGeometry(), tube = new T.CylinderGeometry(1, 1, 1, 8);
@@ -37,7 +59,7 @@
     }
 
     // Recessed soffit with ribs and haunches deepening under each pylon.
-    add(box, ivory, 0, -.39, 0, length, .75, 26);
+    add(box, ivory, 0, -.39, 0, length, .75, 25.5);
     add(box, concrete, 0, -1.02, 0, length, .68, 22);
     add(box, 0x9c988d, 0, -2.12, 0, length, 1.6, 17);
     add(box, concrete, 0, -3.65, 0, length, 1.7, 11.3);
@@ -51,7 +73,7 @@
       [-2.15,26.7],[2.15,26.7],[1.55,21],[1.18,12],[1.55,6],[2.55,1]], .055, 0);
 
     for (const side of [-1, 1]) {
-      const x = side * tower;
+      const x = towers[side < 0 ? 0 : 1] - half;
       add(haunch, concrete, x, 0, 0);
       add(pier, concrete, x, 0, 0);
       add(box, 0x878279, x, -22, 0, 11.75, 2.3, 13);
@@ -65,11 +87,10 @@
       for (let i = -3; i <= 3; i++) add(box, white, x + i * .92, 28.47, 0, .5, .62, 1.4);
       add(box, 0xdb4529, x, 28.94, 0, .38, .38, .38);
 
-      // The two fans share one vertical plane over the median. Fit the outer
-      // anchors to the shortened approach spans of the district road model.
+      // One central mast at each station, 13 stays in each direction.
       for (const direction of [-1, 1]) {
         for (let i = 0; i < 13; i++) {
-          const run = direction === side ? 19.45 + 5.05 * i : 19.45 + 7 * i;
+          const run = direction === side ? 19.45 + 6 * i : 19.45 + 7 * i;
           const rise = 12 + i, span = Math.hypot(run, rise);
           const angle = direction * Math.atan2(run, rise);
           add(tube, white, x + direction * run / 2, 1 + rise / 2, 0, .146, span, .146, angle);
@@ -83,17 +104,17 @@
         const u = i * length / 94;
         add(box, 0xc9c4b8, u, -2.55, side * 8.94, .39, .46, 7.78, 0, -side * .465);
       }
-      add(box, blue, 0, -.49, side * 13, length, .16, .09);
+      add(box, blue, 0, -.49, side * 12.75, length, .16, .09);
       for (let i = 0; i <= 180; i++) {
-        add(box, steel, -half + i * length / 180, .77, side * 12.89, .09, 1.54, .105);
+        add(box, steel, -half + i * length / 180, .77, side * 12.68, .09, 1.54, .105);
       }
       for (const h of [.47, .77, 1.07, 1.47]) {
-        add(box, h === 1.47 ? white : steel, 0, h, side * 12.89, length, .075, .1);
+        add(box, h === 1.47 ? white : steel, 0, h, side * 12.68, length, .075, .1);
       }
       for (let i = -7; i <= 7; i++) {
         const u = i * 27;
-        add(box, charcoal, u, .59, side * 12.58, .32, 1.15, .32);
-        add(tube, steel, u, 4.52, side * 12.58, .101, 8.64, .101);
+        add(box, charcoal, u, .59, side * 12.43, .32, 1.15, .32);
+        add(tube, steel, u, 4.52, side * 12.43, .101, 8.64, .101);
         add(tube, steel, u, 9.25, side * 11.33, .087, 2.78, .087, 0, -side * 1.22);
         add(box, charcoal, u, 9.72, side * 9.64, .52, .2, 1.28);
         add(box, 0xffedb7, u, 9.58, side * 9.64, .42, .1, .95);
@@ -107,8 +128,9 @@
     geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     const bridge = new T.Mesh(geometry, new T.MeshLambertMaterial({ vertexColors: true }));
     bridge.name = 'Durgam Cheruvu Cable Bridge';
-    bridge.rotation.y = Math.atan2(99, 389);
-    bridge.position.set(411.5, 22, 587.5);
+    bridge.rotation.y = angle;
+    const [cx,cz] = root.DurgamBridge.point(half);
+    bridge.position.set(cx, 22, cz);
     scene.add(bridge);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

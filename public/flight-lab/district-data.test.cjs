@@ -51,3 +51,29 @@ test('terrain and satellite rows run north to south with the lake below the urba
   assert.ok(elevation(-725, 325) > 15);
   assert.ok(brightness(300, 800) < brightness(-725, 325) / 2);
 });
+
+test('the single median cable plane follows the mapped road between both abutments', () => {
+  require('./district-bridge.js');
+  const bridge = globalThis.DurgamBridge;
+  const [west, east] = bridge.towers;
+  assert.equal(west, 97.66);
+  assert.ok(Math.abs(east-west-233.85)<.001);
+  assert.ok(Math.abs(bridge.length-east-96)<.001);
+  assert.ok(Math.abs(bridge.length-427.51)<.001);
+  const carriageways = roads.filter(r => r[3] && r[4] === 'Durgam Cheruvu Bridge');
+  assert.equal(carriageways.length, 2);
+  for (const s of [0,west,east,bridge.length]) {
+    const [x,z] = bridge.point(s);
+    const distances = carriageways.map(r => {
+      const segment = r[5].slice().sort((a,b)=>a[0]-b[0]);
+      const [[a,b],[c,d]] = segment;
+      return (z-b-(x-a)*(d-b)/(c-a))/Math.hypot(1,(d-b)/(c-a));
+    });
+    assert.ok(distances[0]*distances[1]<0);
+    assert.ok(Math.abs(distances[0]+distances[1])<1);
+  }
+  for (const s of bridge.towers) {
+    assert.equal(bridge.clearance(...bridge.point(s)), 51);
+    assert.equal(bridge.clearance(...bridge.point(s,6)), 22);
+  }
+});

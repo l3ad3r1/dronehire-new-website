@@ -95,8 +95,14 @@ function createDistrict(T, scene, data, relief, surface) {
       let y=ground(x,z);
       if (approach) y=mix(y,22,clamp((x-125)/80,0,1));
       else if (cable) {
-        const deck=Math.max(22+(x-610)*.015,y+6);
-        y=mix(22,deck,clamp((x-610)/120,0,1));
+        const s=DurgamBridge.station(x,z);
+        const end=s-DurgamBridge.length;
+        const side=Math.sign(DurgamBridge.offset(x,z));
+        const [ax,az]=DurgamBridge.point(s,side*6);
+        const alignment=clamp(1-end/20,0,1);
+        x=mix(x,ax,alignment); z=mix(z,az,alignment);
+        const deck=Math.max(22+end*.015,y+6);
+        y=mix(22,deck,clamp(end/120,0,1));
         y=mix(y,ground(x,z),clamp((x-2070)/100,0,1));
       } else if(bridge) {
         const run=p=>ends.get(String(p))===1?Math.hypot(x-p[0],z-p[1]):100;
@@ -196,12 +202,7 @@ function createDistrict(T, scene, data, relief, surface) {
     for(const b of obstacles.get(key(x,z))||[]) {
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
-    const deckOffset=Math.abs(z-(637-(x-217)*.2545));
-    if(x>210&&x<616&&deckOffset<15) {
-      h=Math.max(h,22);
-      if(deckOffset<2.4 && Math.min(Math.abs(x-298),Math.abs(x-525))<5) h=Math.max(h,50);
-    }
-    return h;
+    return Math.max(h,DurgamBridge.clearance(x,z));
   }
   return {ground,clearance,roads,water,update(dt,x,z,renderer,camera){
     traffic.update(dt,x,z);
@@ -240,7 +241,7 @@ function createViaducts(T,scene,roads){
         if(half>=4.8 && i%2)strip(sign*1.60,sign*1.77,.03,paint);
       }
       dist+=length;
-      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]>216&&a[0]<610)){
+      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]>215&&a[0]<635)){
         dist=0;piers.push(a);
       }
     }
@@ -288,7 +289,7 @@ function createLake(T,scene,points){
         color=mix(color,reflected*vec3(.8,.94,1.),.36+.36*fresnel);
         color+=.068*(r-.8)+.052*noise(v.xz*.022);
         color+=vec3(1.,.94,.75)*smoothstep(1.29,1.64,r)*.32;
-        float bridge=abs(v.z-(637.-(v.x-217.)*.2545)-8.-r*3.);
+        float bridge=abs(v.z-(637.15-(v.x-217.35)*.25521)-8.-r*3.);
         color*=.70+.30*smoothstep(10.,17.,bridge);
         gl_FragColor=vec4(color,1.);
       }`

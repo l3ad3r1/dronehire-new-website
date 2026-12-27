@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the mapped neighbourhood and extracted 708 named businesses from the same OpenStreetMap snapshot.
-- In progress, correct the bridge spans, integrate additional buildings and shop signs, and add a Mavic 3 Pro flight view. Next, verify on localhost.
+- Completed the bridge alignment and 427.51 m span correction. Both pylons and abutments pass the centreline test.
+- In progress, integrate the additional buildings, business signs and Mavic flight views. Next, verify in the browser.
 
 ## Hyderabad Flight Lab — completed
 
