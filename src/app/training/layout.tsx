@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Drone Training | DroneHire",
   description:
-    "Build confidence with DroneHire Flight Lab: a free, browser-based Mavic-style trainer for takeoff, hovering, orientation, navigation and landing.",
+    "Fly over Durgam Cheruvu and HITEC City in a browser-based drone simulator, or take guided flight lessons.",
   alternates: { canonical: "/training" },
 };
 

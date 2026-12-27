@@ -1,0 +1,74 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#fff;background:#172932;font:14px Arial,sans-serif;user-select:none}
+#view,#loading{position:absolute;inset:0;width:100%;height:100%;outline:none;touch-action:none}
+#view{cursor:grab}
+#view:active{cursor:grabbing}
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#172932;color:#d0dade}
+#loading .logo{font-size:24px}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:22px 26px 50px;background:linear-gradient(#10222e98,transparent);pointer-events:none}
+.logo{font-size:17px;font-weight:1000;letter-spacing:.055em;font-style:italic}
+.logo span{color:#ff8b43}
+small{display:block;font:10px/1.5 monospace;letter-spacing:.12em}
+.identity small{margin-top:4px}
+nav,.panel,#notice{display:flex;gap:7px;align-items:center}
+nav,button,select,a{pointer-events:auto}
+.panel,nav a,button,select,#notice:not(:empty){background:#0e202be0;border:1px solid #ffffff40;color:#fff;border-radius:9px;box-shadow:0 3px 15px #10232e20}
+nav a,button,select{padding:0 13px;height:38px;font:600 13px Arial;display:flex;align-items:center;cursor:pointer}
+button,select{color-scheme:dark}
+button:hover,select:hover,nav a:hover{background:#203d4c}
+a{color:inherit;text-decoration:none}
+#bearing,#guide,#notice{position:absolute;left:50%;transform:translateX(-50%)}
+#bearing{font:600 13px monospace;letter-spacing:.1em;padding:10px 16px}
+#bearing:after{content:'';position:absolute;left:calc(50% - 5px);bottom:-7px;border:5px solid transparent;border-bottom:0;border-top:6px solid #ff8b43}
+.cross{position:absolute;top:50%;left:50%;width:14px;height:14px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.cross:before,.cross:after{position:absolute;content:'';background:white}
+.cross:before{width:100%;top:6px;height:2px}
+.cross:after{height:100%;left:6px;width:2px}
+#readout{position:absolute;bottom:28px;left:26px;flex-wrap:wrap;width:197px;padding:12px 15px;gap:8px 20px;font:11px monospace}
+#readout b{font-size:21px}
+#readout small{color:#c9d6d8}
+#coords{font:10px monospace;letter-spacing:.035em;color:#b9d8dd}
+#guide{bottom:28px;white-space:nowrap;gap:14px;font-size:12px;padding:12px 15px}
+kbd{padding:2px 4px;border-radius:4px;border:1px solid #ffffff4d;background:#ffffff13}
+#notice{top:18%;white-space:nowrap}
+#notice:not(:empty){padding:9px 16px}
+.map{position:absolute;width:158px;height:158px;border-radius:100%;border:2px solid #ffffffbd;right:26px;bottom:32px;overflow:hidden;box-shadow:0 3px 16px #031f3266}
+.map b{position:absolute;left:50%;transform:translateX(-50%);top:4px;font:700 11px monospace;text-shadow:0 1px 2px black}
+#radar{width:100%;height:100%}
+footer{position:absolute;bottom:0;right:0;background:#10232ecc;padding:3px 8px;font-size:10px}
+footer a:hover{text-decoration:underline}
+.stick{display:none}
+@media(max-width:1090px){
+  #guide{white-space:normal;width:360px;flex-wrap:wrap;justify-content:center;gap:10px}
+}
+@media(max-width:830px){
+  header{padding:12px 12px 48px}
+  #bearing{top:66px}
+  .identity small{display:none}
+  .map{width:115px;height:115px;right:14px}
+  #guide{width:220px;padding:10px}
+  #readout{left:14px;width:148px;gap:4px 9px;padding:9px}
+  #readout b{font-size:16px}
+  #coords{font-size:8px}
+}
+@media(max-width:610px){
+  .logo{font-size:14px}
+  nav a,button,select{padding:0 7px;font-size:11px;height:34px}
+  .identity{display:none}
+  nav{width:100%;justify-content:center}
+  #guide{display:none}
+}
+@media(pointer:coarse){
+  #guide{display:none}
+  .map{top:72px;width:94px;height:94px;right:14px}
+  #readout{top:72px;left:14px;bottom:auto;width:104px;gap:4px;padding:8px}
+  #readout b{font-size:14px}
+  #readout small{font-size:8px}
+  #coords{display:none}
+  .stick{position:absolute;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffffad;width:114px;height:114px;bottom:48px;touch-action:none;background:#10232e47}
+  .stick i{background:#ffffff99;border:2px solid #fff;width:44px;height:44px;border-radius:50%}
+  .stick span{position:absolute;bottom:-18px;font:10px monospace;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+  #leftStick{left:30px}
+  #rightStick{right:30px}
+  #notice{top:42%}
+}

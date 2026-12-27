@@ -117,7 +117,7 @@ export default function TrainingPage() {
             >
               START TRAINING →
             </button>
-            <span className="font-mono text-xs text-white/30 tracking-wide">Keyboard + touch controls · No signup needed</span>
+            <a className="font-mono text-xs text-white/80 tracking-wide" href="/training">FLY HYDERABAD →</a>
           </div>
         </div>
       </section>

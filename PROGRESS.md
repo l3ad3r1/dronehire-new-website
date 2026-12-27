@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the 3D Madhapur scene, cable bridge, local surface data and street activity. Eleven simulator and map tests passed.
-- In progress, integrate the camera and user controls. Next, verify the training route in the browser.
+- Completed six camera starts, flight controls, moving map and telemetry at /training. Kept lessons accessible at /training/lessons.
+- In progress, improve shoreline, deck traffic and city detail after first browser review. Next, run final browser and build checks.
 
 ## Hyderabad Flight Lab — completed
 
