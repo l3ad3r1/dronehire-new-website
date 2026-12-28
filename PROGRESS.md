@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed Mode 2 controller practice, manual lift and flight integration for Hyderabad and Flight School. Verified stick takeoff, forward flight and braking in Hyderabad and controller loading in lessons. All 21 tests passed.
-- Local preview ready at http://localhost:3001/training. Next, check simultaneous two-thumb input on mobile hardware before publishing.
+- Completed road and shoulder exclusion for rocks, shrubs and trunks, with two passing clearance tests. Extracted 15 Metro ways and 89 amenity and sports polygons from the Telangana map.
+- In progress, rendering the new layers. Next, verify coverage and flight clearance.
 
 ## Hyderabad Flight Lab — completed
 
