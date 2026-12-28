@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed mapped surface parking with stationary vehicles using the street traffic meshes. Checked the HITEC City launch and clear carriageways at 15.7 m and 32.6 m. All 25 tests passed.
-- In progress, final building data and scene checks. Next, verify rock meshes against the full road grid.
+- Completed a regression test that generates over 15,000 granite meshes on an all-rock district and checks their scaled footprints against mapped roadways. All three clearance tests passed.
+- In progress, final building coverage and simulator checks. Next, rerun the full test suite and verify the local preview.
 
 ## Hyderabad Flight Lab — completed
 
