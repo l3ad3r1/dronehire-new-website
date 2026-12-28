@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed manual launch checks in all three districts and return to Madhapur. Corrected island height telemetry, cleared Charminar sightlines and aligned Golconda with the gate.
-- In progress, stonework and final visual checks. Next, verify the adjusted launch views and document attribution.
+- Completed nearby granite masonry detailing for Golconda. Verified revised launch views, island telemetry at 2.0 m and all 30 simulator tests.
+- In progress, source attribution and rebuild instructions. Next, verify final Git state.
 
 ## Hyderabad Flight Lab — completed
 

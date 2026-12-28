@@ -234,6 +234,29 @@ function createMonuments(T,scene,site,data,ground){
     }
   }
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  if(site==='golconda'){
+    // Project courses of granite in metres across the batched walls and bastions.
+    material.onBeforeCompile=shader=>{
+      const vary='varying vec3 stonePoint; varying vec3 stoneNormal;\n';
+      shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        stonePoint=position;
+        stoneNormal=normal;
+      `);
+      shader.fragmentShader=vary+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 axis=abs(stoneNormal);
+        vec2 face=axis.y>.72?stonePoint.xz:vec2(axis.x>axis.z?stonePoint.z:stonePoint.x,stonePoint.y);
+        float row=floor(face.y*2.25);
+        vec2 cell=vec2(face.x*1.13+fract(sin(row*12.7)*451.2),face.y*2.25);
+        float tint=fract(sin(dot(floor(cell),vec2(18.32,57.9)))*1287.6);
+        vec2 joint=abs(fract(cell)-.5);
+        float mortar=smoothstep(.43,.49,max(joint.x,joint.y));
+        float nearWall=1.-smoothstep(65.,155.,distance(cameraPosition,stonePoint));
+        diffuseColor.rgb*=mix(1.,.79+.36*tint-.32*mortar,nearWall);
+      `);
+    };
+  }
   for(const {vertices,tints,indices} of tiles.values()){
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
