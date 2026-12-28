@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed Charminar arches and four minarets, Hussain Sagar island and Buddha, and Golconda walls, bastions and palace courtyards. Three new tests pass for mapped geometry, launch positions and clearance.
-- In progress, browser verification. Next, check each flight view and finalise district source notes.
+- Completed manual launch checks in all three districts and return to Madhapur. Corrected island height telemetry, cleared Charminar sightlines and aligned Golconda with the gate.
+- In progress, stonework and final visual checks. Next, verify the adjusted launch views and document attribution.
 
 ## Hyderabad Flight Lab — completed
 

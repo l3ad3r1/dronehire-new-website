@@ -32,6 +32,10 @@ for(const [site,origin,street,building,landmark,launch] of [
     assert.ok(scene.children.length);
     for(const mesh of scene.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
     assert.ok(clearance(...landmark)>25);
+    if(site==='sagar'){
+      assert.ok(context.onBuddhaIsland(...launch));
+      assert.ok(!context.onBuddhaIsland(160,908));
+    }
     assert.equal(clearance(...launch),site==='sagar'?14.5:-Infinity);
   });
 }

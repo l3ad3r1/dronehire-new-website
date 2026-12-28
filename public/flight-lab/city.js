@@ -13,7 +13,7 @@ const locations=[
   [692,-430,16.6,-174,-14],
   [164,920,34,-90,-12,'sagar'],
   [21,94,38,-16,-14,'charminar'],
-  [220,-105,122,-109,-12,'golconda']
+  [220,-105,122,-85,-12,'golconda']
 ];
 
 function makeRadar(world,data) {

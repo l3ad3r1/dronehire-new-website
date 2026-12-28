@@ -1,4 +1,15 @@
 // Approximate architectural details on the local OpenStreetMap grid.
+function onBuddhaIsland(x,z){
+  if(x<106||x>173||z<907||z>937)return false;
+  let inside=false;
+  const p=monumentMap.island;
+  for(let i=1;i<p.length;i++){
+    const [a,b]=p[i-1],[u,v]=p[i];
+    if((b>z)!==(v>z)&&x<a+(z-b)*(u-a)/(v-b))inside=!inside;
+  }
+  return inside;
+}
+
 function prepareMonuments(site,data,mask){
   mask.save();
   mask.fillStyle=mask.strokeStyle='rgb(6,0,0)';
@@ -8,7 +19,9 @@ function prepareMonuments(site,data,mask){
   }
   if(site==='charminar'){
     data.buildings=data.buildings.filter(([,name])=>name!=='Charminar');
-    mask.beginPath();mask.arc(-6,-.5,24,0,Math.PI*2);mask.fill();
+    // Keep the pedestrian plaza and the south approach free of generated trees.
+    mask.beginPath();mask.arc(-6,-.5,36,0,Math.PI*2);mask.fill();
+    mask.lineWidth=39;outline([[-6,0],[21,94]]);mask.stroke();
   }else if(site==='sagar'){
     outline(monumentMap.island);mask.fill();
   }else if(site==='golconda'){
@@ -229,16 +242,7 @@ function createMonuments(T,scene,site,data,ground){
     const mesh=new T.Mesh(geometry,material);mesh.name=site+' landmark';scene.add(mesh);
   }
   return (x,z)=>{
-    let top=-Infinity;
-    if(site==='sagar'&&x>=106&&x<=173&&z>=907&&z<=937){
-      let inside=false;
-      const p=monumentMap.island;
-      for(let i=1;i<p.length;i++){
-        const [a,b]=p[i-1],[u,v]=p[i];
-        if((b>z)!==(v>z)&&x<a+(z-b)*(u-a)/(v-b))inside=!inside;
-      }
-      if(inside)top=14.5;
-    }
+    let top=site==='sagar'&&onBuddhaIsland(x,z)?14.5:-Infinity;
     for(const [a,b,r,h] of obstacles.get(tile(x,z,32))||[])
       if((a-x)**2+(b-z)**2<=r)top=Math.max(top,h);
     return top;

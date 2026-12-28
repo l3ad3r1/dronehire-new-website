@@ -234,7 +234,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     }
     return Math.max(h,landmarkClearance(x,z),metroClearance(x,z));
   }
-  return {ground,clearance,roads,water,update(dt,x,z,renderer,camera){
+  const surfaceHeight=site==='sagar'?(x,z)=>onBuddhaIsland(x,z)?14.5:ground(x,z):ground;
+  return {ground:surfaceHeight,clearance,roads,water,update(dt,x,z,renderer,camera){
     traffic.update(dt,x,z);
     if(reflect)reflect(dt,renderer,camera);
   }};
