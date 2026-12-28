@@ -10,7 +10,7 @@ The selection uses [OpenStreetMap contributors' data](https://www.openstreetmap.
 
 Download [the compressed GeoJSON Lines tile](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=India/quadkey=123301331/part-00073-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) and save it as india.gz. Its SHA-256 is 3618bcca41cb190b649a8d510bf076ca053be0e83d713cb7003f2099385d4691. With Python 3.10+ and Shapely 2 installed, run `python scripts/supplement-buildings.py india.gz` from the repository root after building madhapur.json.
 
-The importer projects detections into local metres and simplifies their outlines. It rejects small or invalid polygons, overlaps with mapped buildings, streets, water and open space, and duplicate detections. Rendering uses the same tuple format as the primary building layer.
+The importer projects detections into local metres and simplifies their outlines. It retains valid roofs of at least 12 square metres and rejects overlaps with mapped buildings, streets, water, open space, sports courts, parking, fuel stations, metro tracks and launch sites. Campus boundaries can contain buildings, so those boundaries are allowed. Duplicate detections are removed. Rendering uses the same tuple format as the primary building layer.
 
 ---
 

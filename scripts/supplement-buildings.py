@@ -16,7 +16,25 @@ OPEN_SPACE = {
 }
 
 
+# Camera launch sites in city.js. Keep their landing areas clear.
+LAUNCH_SITES = [(585,830),(598,546),(135,728),(351,372),(-970,-75),
+                (-420,-530),(257,-495),(692,-430)]
+
+
 def exclusions(district):
+    landscape = json.loads((OUT / "landscape.json").read_text())
+    for track in landscape["tracks"]:
+        if len(track) > 1:
+            yield LineString(track).buffer(8, quad_segs=2)
+    for kind, points, *_ in landscape["areas"]:
+        if kind in {'school', 'hospital', 'college', 'university'}:
+            continue
+        if len(points) >= 3:
+            yield Polygon(points).buffer(2, quad_segs=2)
+    from shapely.geometry import Point
+    for x, z in LAUNCH_SITES:
+        yield Point(x, z).buffer(15, quad_segs=4)
+
     for *_, points in district["buildings"]:
         yield Polygon(points).buffer(1.5, quad_segs=2)
     for _, width, *_, points in district["roads"]:
@@ -43,7 +61,7 @@ def candidates(filename, district):
                 continue
             polygon = Polygon([(round((a - lon) * 106230, 1), round((lat - b) * 110680, 1))
                                for a, b in ring]).simplify(.35)
-            if not polygon.is_valid or polygon.area < 25 or not bounds.contains(polygon):
+            if not polygon.is_valid or polygon.area < 12 or not bounds.contains(polygon):
                 continue
             height = props.get("height") or 0
             yield polygon, round(height, 1) if 2 < height < 200 else 0
