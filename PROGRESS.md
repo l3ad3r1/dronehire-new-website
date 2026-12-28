@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed satellite ground textures, monument map outlines and district-specific shop, amenity and Metro extracts for Hussain Sagar, Charminar and Golconda. Exported 969 named businesses and 112 outdoor areas.
-- In progress, district switching, terrain integration and monument rendering. Next, verify launches at each site.
+- Completed three new 5 km district map extracts and integrated district selection, separate elevation frames, lake reflections, radar footprints and skyline heights. Verified 17,300 roads and 75,287 building outlines in the new extracts.
+- In progress, 3D monument models and launch testing. Next, check district switching and run regression tests.
 
 ## Hyderabad Flight Lab — completed
 

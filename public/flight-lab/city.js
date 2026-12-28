@@ -2,7 +2,7 @@
 const el=id=>document.getElementById(id);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const locations=[
-  // x, z, camera height above lake, heading, gimbal angle
+  // x, z, preview altitude, heading, gimbal angle, optional district
   [585,830,79,-33,-13],
   [598,546,30,-104,-3],
   [135,728,144,-53,-19],
@@ -10,10 +10,13 @@ const locations=[
   [-970,-75,94,-47,-17],
   [-420,-530,111,-54,-12],
   [257,-495,20.8,-154,-14],
-  [692,-430,16.6,-174,-14]
+  [692,-430,16.6,-174,-14],
+  [164,920,34,-90,-12,'sagar'],
+  [21,94,38,-16,-14,'charminar'],
+  [220,-105,122,-109,-12,'golconda']
 ];
 
-function makeRadar(world) {
+function makeRadar(world,data) {
   const base=document.createElement('canvas');
   base.width=base.height=2048;
   const c=base.getContext('2d');
@@ -21,10 +24,21 @@ function makeRadar(world) {
   c.translate(1024,1024);c.scale(.4096,.4096);
   c.fillStyle='#287f96';
   for(const w of world.water)c.fill(w.p);
+  c.fillStyle='#3e5558';
+  for(const [,,,points] of data.buildings){
+    c.beginPath();
+    for(const [x,z] of points)c.lineTo(x,z);
+    c.fill();
+  }
   c.lineCap=c.lineJoin='round';
   for(const r of world.roads){
     c.lineWidth=r.width<6?2:r.width*.6;
     c.strokeStyle=r.width<6?'#4d6969':'#a4b9ae';c.stroke(r.p);
+  }
+  const target={sagar:[123,920],charminar:[-6,0],golconda:[-212,32]}[data.site];
+  if(target){
+    c.beginPath();c.arc(...target,19,0,Math.PI*2);
+    c.fillStyle='#f4cc69';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();
   }
   const radar=el('radar').getContext('2d');
   return (x,z,yaw)=>{
@@ -51,17 +65,26 @@ async function start(){
   }
   resize();
   addEventListener('resize',resize);
+  const requested=new URLSearchParams(location.search).get('site');
+  const initial=Math.max(0,locations.findIndex(p=>p[5]===requested));
+  const site=locations[initial][5];
+  const prefix=site?site+'/':'';
+  const launch=Number(new URLSearchParams(location.search).get('launch'));
+  el('places').selectedIndex=locations[launch]&&locations[launch][5]===site?launch:initial;
+  el('loading').querySelector('p').textContent='Preparing '+el('places').selectedOptions[0].text+'…';
   const layers=['madhapur.json','relief.json','surface.bin','extra-buildings.json','shops.json','landscape.json'];
   const [data,relief,samples,extra,shops,landscape]=await Promise.all(layers.map(async url=>{
-    const res=await fetch(url);
+    if(site&&url==='extra-buildings.json')return [];
+    const res=await fetch(prefix+url);
     if(!res.ok)throw new Error('Missing '+url);
     return url.endsWith('bin')?new Uint8Array(await res.arrayBuffer()):res.json();
   }));
   const sky=createSky(T,scene);
   data.buildings.push(...extra);
   data.landscape=landscape;
-  const world=createDistrict(T,scene,data,relief,samples,shops,locations);
-  const radar=makeRadar(world);
+  data.site=site;
+  const world=createDistrict(T,scene,data,relief,samples,shops,locations.filter(p=>p[5]===site));
+  const radar=makeRadar(world,data);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set();
@@ -87,6 +110,15 @@ async function start(){
     stopInput();redraw=true;
     el('places').selectedIndex=index;
     const p=locations[index];
+    if(p[5]!==site){
+      // Release the old WebGL scene and all of its map buffers together.
+      const url=new URL(location.href);
+      if(p[5])url.searchParams.set('site',p[5]);
+      else url.searchParams.delete('site');
+      url.searchParams.set('launch',index);
+      location.replace(url);
+      return;
+    }
     [x,z]=p; yaw=p[3]*rad; pitch=p[4]*rad;
     pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
@@ -98,7 +130,7 @@ async function start(){
     onLaunch(index,height){
       if(phase!=='prepare')return;
       preview(index);
-      phase='fly';y=pad+height;pitch=-.035;document.body.dataset.phase=phase;
+      phase='fly';y=pad+height;pitch=site ? .19 : -.035;document.body.dataset.phase=phase;
       view.focus({preventScroll:true});
     }
   });
