@@ -1,20 +1,23 @@
-/* East is +x, south is +z. Y is metres above the district datum. */
+/* East is +x, south is +z. Y is metres above the common 500 m datum. All X/Z coordinates are tile-local unless specified. */
 function createDistrict(T, scene, data, relief, surface, shops, launches) {
   const extent = data.extent, size = extent * 2;
+  const [east,south]=data.center, samples=size/10, maskSize=1024;
+  const site=data.site, durgam=site==='madhapur';
+  const monument=site==='sagar'||site==='charminar'||site==='golconda';
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const mix = (a,b,t) => a + (b-a)*t;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 4096;
+  canvas.width = canvas.height = 2048;
   const ctx = canvas.getContext('2d');
   const scale = canvas.width / size;
   const coverMap = document.createElement('canvas');
-  coverMap.width = coverMap.height = 2048;
+  coverMap.width = coverMap.height = maskSize;
   const mask = coverMap.getContext('2d', {willReadFrequently:true});
   const layers = ['open','park','scrub','rock','water','road','building','parking'];
   const raster = document.createElement('canvas');
-  raster.width = raster.height = 500;
-  const rc = raster.getContext('2d'), pixels = rc.createImageData(500,500);
-  const types = new Uint8Array(500*500);
+  raster.width = raster.height = samples;
+  const rc = raster.getContext('2d'), pixels = rc.createImageData(samples,samples);
+  const types = new Uint8Array(samples*samples);
   for (let i=0; i<types.length; i++) {
     const r=surface[3*i], g=surface[3*i+1], b=surface[3*i+2];
     const green = g > r*.92 && g > b*1.2 && g>28;
@@ -24,7 +27,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     pixels.data[i*4+3]=255;
   }
   rc.putImageData(pixels,0,0);
-  ctx.drawImage(raster,0,0,4096,4096);
+  ctx.drawImage(raster,0,0,canvas.width,canvas.height);
   for (const c of [ctx,mask]) {
     const s = c.canvas.width / size;
     c.setTransform(s,0,0,s,c.canvas.width/2,c.canvas.height/2);
@@ -48,22 +51,25 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     mask.fill(p);
   }
   const bays=paintDistrictLand(ctx,mask,path,data.land,data.landscape.areas);
-  const site=data.site, durgam=!site;
-  const lake=water.find(w=>durgam?w.name==='Durgam Cheruvu':site==='sagar'&&w.name==='Hussain Sagar');
-  const level=site==='sagar'?12.5:0;
-  if(site)prepareMonuments(site,data,mask);
-  // Flatten the old DEM shoreline to the current mapped water boundary.
+  if(monument)prepareTileMonuments(site,data,mask);
+  // Lake polygons are shared across all touched tiles. Use the same waterline
+  // on both sides of every seam, but create just one reflective mesh per lake.
+  const lake=water.find(w=>w.name==='Durgam Cheruvu'||w.name==='Hussain Sagar');
+  const level=lake?.name==='Durgam Cheruvu'?56:12.5;
   const gridStep=size/(relief.length-1);
-  if(lake)for (let j=0;j<relief.length;j++) for (let i=0;i<relief.length;i++) {
-    const x=i*gridStep-extent,z=j*gridStep-extent;
-    if(durgam&&(x < -60 || x > 925 || z < 50 || z > 1290)) continue;
-    const inside=(dx,dz)=>ctx.isPointInPath(lake.p,(x+extent+dx)*scale,(z+extent+dz)*scale);
-    if(inside(0,0) || inside(18,0) || inside(-18,0) || inside(0,18) || inside(0,-18)) relief[j][i]=level*10;
+  if(lake){
+    const bounds=new T.Box2().setFromPoints(lake.points.map(([x,z])=>new T.Vector2(x,z))).expandByScalar(18);
+    for(let j=0;j<relief.length;j++)for(let i=0;i<relief.length;i++){
+      const x=i*gridStep-extent,z=j*gridStep-extent;
+      if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.y||z>bounds.max.y)continue;
+      const inside=(dx,dz)=>ctx.isPointInPath(lake.p,(x+extent+dx)*scale,(z+extent+dz)*scale);
+      if(inside(0,0)||inside(18,0)||inside(-18,0)||inside(0,18)||inside(0,-18))relief[j][i]=level*10;
+    }
   }
   function ground(x,z) {
-    const a=clamp((x+extent)/gridStep,0,relief.length-1.001);
-    const b=clamp((z+extent)/gridStep,0,relief.length-1.001);
-    const i=a|0,j=b|0;
+    const a=clamp((x+extent)/gridStep,0,relief.length-1);
+    const b=clamp((z+extent)/gridStep,0,relief.length-1);
+    const i=Math.min(a|0,relief.length-2),j=Math.min(b|0,relief.length-2);
 
     // Match the two actual triangles of the terrain cell, including the diagonal.
     const u=a-i,v=b-j,top=relief[j],bottom=relief[j+1];
@@ -71,12 +77,13 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
       bottom[i+1]*(u+v-1)+bottom[i]*(1-u)+top[i+1]*(1-v))/10;
   }
   const buildings=data.buildings.map(([kind,name,measured,points],index)=>{
-    const bounds=new T.Box2().setFromPoints(points.map(([x,z])=>new T.Vector2(x,z)));
+    const ring=points.map(([x,z])=>new T.Vector2(x,z));
+    const bounds=new T.Box2().setFromPoints(ring);
     const x=(bounds.min.x+bounds.max.x)/2,z=(bounds.min.y+bounds.max.y)/2;
-    const area=Math.abs(T.ShapeUtils.area(points.map(([x,z])=>new T.Vector2(x,z))));
+    const area=Math.abs(T.ShapeUtils.area(ring));
     const seed=(index*0.61803398875)%1;
     const office=kind==='office'||kind==='commercial'||/technology|knowledge|cyber|mindspace/i.test(name);
-    const floors=site&&site!=='sagar' ? (area<90?1+seed*1.5:2+seed*2.5) :
+    const floors=site==='charminar'||site==='golconda' ? (area<90?1+seed*1.5:2+seed*2.5) :
       area<90 ? 1+seed*2 : area<380 ? 2+seed*4 : area<1000 ? 3+seed*5 :
       area>11000 ? 5 : (office || (durgam && x<0 && z<950)) ? 8+seed*12 : 4+seed*7;
     const height=measured || (kind==='roof'?4:/inorbit/i.test(name)?24:
@@ -93,24 +100,25 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   }
   const roads=data.roads.map(([kind,width,oneway,bridge,name,points])=>{
     const cable=bridge && name==='Durgam Cheruvu Bridge';
-    const approach=!bridge && name==='Durgam Cheruvu Bridge' && points.some(([x])=>x>210 && x<222);
+    const approach=!bridge && name==='Durgam Cheruvu Bridge' && points.some(([x])=>x+east>210 && x+east<222);
     // Subdivide the way for the road users and bridge ribbons.
     const track=[];
     function add(x,z) {
       let y=ground(x,z);
-      if (approach) y=mix(y,22,clamp((x-125)/80,0,1));
+      if (approach) y=mix(y,78,clamp((x+east-125)/80,0,1));
       else if (cable) {
-        const s=DurgamBridge.station(x,z);
+        const s=DurgamBridge.station(x+east,z+south);
         const end=s-DurgamBridge.length;
-        const side=Math.sign(DurgamBridge.offset(x,z));
+        const side=Math.sign(DurgamBridge.offset(x+east,z+south));
         const [ax,az]=DurgamBridge.point(s,side*6);
         const alignment=clamp(1-end/20,0,1);
-        x=mix(x,ax,alignment); z=mix(z,az,alignment);
-        const deck=Math.max(22+end*.015,y+6);
-        y=mix(22,deck,clamp(end/120,0,1));
-        y=mix(y,ground(x,z),clamp((x-2070)/100,0,1));
+        x=mix(x,ax-east,alignment); z=mix(z,az-south,alignment);
+        const deck=Math.max(78+end*.015,y+6);
+        y=mix(78,deck,clamp(end/120,0,1));
+        y=mix(y,ground(x,z),clamp((x+east-2070)/100,0,1));
       } else if(bridge) {
-        const run=p=>ends.get(String(p))===1?Math.hypot(x-p[0],z-p[1]):100;
+        // A clipped endpoint continues on the next tile, so keep the deck elevated.
+        const run=p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))<extent-.01&&ends.get(String(p))===1?Math.hypot(x-p[0],z-p[1]):100;
         y+=5*clamp(Math.min(run(points[0]),run(points.at(-1)))/60,0,1);
       }
       track.push([x,y+.12,z]);
@@ -165,20 +173,20 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   mask.fillStyle='rgb(4,0,0)';
   if(lake)mask.fill(lake.p);
   if(lake)stroke(mask,lake.p,6,'rgb(4,0,0)');
-  const cells=mask.getImageData(0,0,2048,2048).data;
+  const cells=mask.getImageData(0,0,maskSize,maskSize).data;
   function cover(x,z) {
     const u=x+extent,v=z+extent;
     if(u<0||u>=size||v<0||v>=size) return 'road';
-    const key=cells[4*((u*2048/size|0)+(v*2048/size|0)*2048)];
-    const terrain = types[(u/10|0)+(v/10|0)*500];
+    const key=cells[4*((u*maskSize/size|0)+(v*maskSize/size|0)*maskSize)];
+    const terrain = types[(u/10|0)+(v/10|0)*samples];
     if (durgam && !key && !terrain && Math.hypot(x-410,z-704)<690) return 'scrub';
     return layers[key || terrain];
   }
   ctx.fillStyle='rgba(14,31,24,.38)';
   createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
     ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
-  },roads);
-  const terrain=new T.PlaneGeometry(size,size,200,200);
+  },roads,data.center);
+  const terrain=new T.PlaneGeometry(size,size,relief.length-1,relief.length-1);
   terrain.rotateX(-Math.PI/2);
   const vertices=terrain.attributes.position;
   for(let i=0;i<vertices.count;i++) vertices.setY(i,ground(vertices.getX(i),vertices.getZ(i)));
@@ -190,7 +198,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   soil.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      vec2 p=vUv*5000.;
+      vec2 p=vUv*2500.;
       vec2 h=fract(vec2(dot(floor(p*2.),vec2(.1031,.11369)),dot(floor(p*.25),vec2(.13787,.09943))));
       h=fract(h*(h.yx+19.19)*131.7);
       diffuseColor.rgb*=.80+.23*h.x+.14*h.y;
@@ -201,10 +209,17 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   createDistrictBuildings(T,scene,buildings);
 
   const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
-  createViaducts(T,scene,roads);
+  createViaducts(T,scene,roads,east);
   createStreetDetails(T,scene,roads,ground);
-  if(durgam)createCableBridge(T,scene);
-  const landmarkClearance=durgam?DurgamBridge.clearance.bind(DurgamBridge):createMonuments(T,scene,site,data,ground);
+  if(durgam){
+    // The bridge model uses a local origin at Durgam Cheruvu's waterline.
+    const bridge=new T.Group();
+    bridge.position.y=56;
+    createCableBridge(T,bridge);
+    scene.add(bridge);
+  }
+  const landmarkClearance=durgam?(x,z)=>56+DurgamBridge.clearance(x,z):
+    monument?createTileMonuments(T,scene,site,data,ground):()=>-Infinity;
   // Check the whole bay after buildings, roads and launch zones have overwritten the lot mask.
   const parked=[];
   for(const {x,z,yaw,paint} of bays){
@@ -215,7 +230,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     parked.push({x,z,y:ground(x,z)+.035,yaw,pitch:-Math.atan(grade),paint});
   }
   const traffic=createStreetLife(T,scene,roads,parked);
-  const reflect=lake?createLake(T,scene,lake.points,level,durgam):null;
+  const reflect=lake&&(durgam||site==='sagar')?createLake(T,scene,lake.points,level,durgam):null;
   // Grid of solid footprints for low altitude avoidance.
   const obstacles=new Map();
   const key=(x,z)=>Math.floor(x/50)+Math.floor(z/50)*256;
@@ -227,21 +242,25 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
       obstacles.get(cell).push(b);
     }
   }
-  function clearance(x,z){
-    let h=ground(x,z);
+  function obstacle(x,z){
+    let h=-Infinity;
     for(const b of obstacles.get(key(x,z))||[]) {
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
     return Math.max(h,landmarkClearance(x,z),metroClearance(x,z));
   }
-  const surfaceHeight=site==='sagar'?(x,z)=>onBuddhaIsland(x,z)?14.5:ground(x,z):ground;
-  return {ground:surfaceHeight,clearance,roads,water,update(dt,x,z,renderer,camera){
-    traffic.update(dt,x,z);
-    if(reflect)reflect(dt,renderer,camera);
-  }};
+  const surfaceHeight=site==='sagar'?(x,z)=>onTileIsland(data,x,z)?14.5:ground(x,z):ground;
+  const clearance=(x,z)=>Math.max(surfaceHeight(x,z),obstacle(x,z));
+  return {ground:surfaceHeight,clearance,obstacle,roads,water,
+    dispose(){if(reflect)reflect.dispose();},
+    update(dt,x,z,renderer,camera){
+      traffic.update(dt,x,z);
+      if(reflect)reflect.update(dt,renderer,camera);
+    }
+  };
 }
 
-function createViaducts(T,scene,roads){
+function createViaducts(T,scene,roads,east){
   const positions=[],colors=[],indices=[],piers=[];
   function band(a,b,nx,nz,left,right,h,color,drop=0){
     const i=positions.length/3;
@@ -272,7 +291,7 @@ function createViaducts(T,scene,roads){
         if(half>=4.8 && i%2)strip(sign*1.60,sign*1.77,.03,paint);
       }
       dist+=length;
-      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]>215&&a[0]<635)){
+      if(dist>28 && !(road.name==='Durgam Cheruvu Bridge'&&a[0]+east>215&&a[0]+east<635)){
         dist=0;piers.push(a);
       }
     }
@@ -298,7 +317,7 @@ function createLake(T,scene,points,level,durgam){
   const material=new T.ShaderMaterial({
     uniforms:{time:{value:0},mirrorMap:{value:target.texture},projected:{value:projected}},side:T.DoubleSide,
     vertexShader:`varying vec3 v;
-      void main(){ v=position+vec3(0.,.28,0.); gl_Position=projectionMatrix*viewMatrix*vec4(v,1.); }`,
+      void main(){ v=(modelMatrix*vec4(position,1.)).xyz+vec3(0.,.28,0.); gl_Position=projectionMatrix*viewMatrix*vec4(v,1.); }`,
     fragmentShader:`varying vec3 v;
       uniform float time;
       uniform sampler2D mirrorMap;
@@ -329,7 +348,7 @@ function createLake(T,scene,points,level,durgam){
   const lake=new T.Mesh(geo,material);
   scene.add(lake);
   let elapsed=1;
-  return (dt,renderer,camera)=>{
+  function update(dt,renderer,camera){
     elapsed+=dt;
     material.uniforms.time.value+=dt;
     if(elapsed<.15 || (durgam&&Math.hypot(camera.position.x-400,camera.position.z-680)>1750))return;
@@ -341,11 +360,12 @@ function createLake(T,scene,points,level,durgam){
     mirror.rotation.set(-camera.rotation.x,camera.rotation.y,-camera.rotation.z,'YXZ');
     lake.visible=false;
     renderer.setRenderTarget(target);
-    renderer.render(scene,mirror);
+    renderer.render(scene.parent,mirror);
     projected.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
     renderer.setRenderTarget(null);
     lake.visible=true;
-  };
+  }
+  return {update,dispose:()=>target.dispose()};
 }
 
 function createSky(T,scene) {

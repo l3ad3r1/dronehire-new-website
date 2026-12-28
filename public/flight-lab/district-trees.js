@@ -31,9 +31,10 @@ function createRoadClearance(roads) {
 }
 
 /* Generated foliage and exposed granite for the district flight scene. */
-function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads) {
+function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, center) {
   'use strict';
-  let seed = 74171;
+  const [east,south] = center || [0,0];
+  let seed = 74171 ^ Math.imul(east,73856093) ^ Math.imul(south,19349663);
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -156,7 +157,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads) 
     const kind = cover(x, z);
     if (kind === 'road' || kind === 'parking' || kind === 'water' || kind === 'building') continue;
     const wild = kind === 'rock' || kind === 'scrub' || kind === 'park';
-    const shore = Math.abs(x - 430) < 720 && Math.abs(z - 660) < 860 &&
+    const shore = Math.abs(x + east - 430) < 720 && Math.abs(z + south - 660) < 860 &&
       (cover(x+38,z) === 'water' || cover(x-38,z) === 'water' ||
        cover(x,z+38) === 'water' || cover(x,z-38) === 'water');
     if ((kind === 'rock' || kind === 'scrub' || shore) && stones.length < 16000 &&
