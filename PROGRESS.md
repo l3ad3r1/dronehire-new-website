@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed automated checks for all 84 shared terrain edges and a single-scene streaming loop from Durgam Cheruvu to Charminar, Hussain Sagar, Golconda and back, sampling every 50 m with a simplified renderer. Both tests passed.
-- In progress, browser verification. Next, verify manual flight across a tile boundary and document continuous map sources.
+- Completed the continuous Hyderabad flight map, covering 17.5 × 17.5 km with 250,369 mapped building footprints. Flew 11.7 km from Durgam Cheruvu to Charminar in the browser, confirmed Arrived without navigation, checked preflight switching and passed all 32 simulator tests.
+- Local preview ready at http://localhost:3001/training. Next, check tile streaming on lower-memory mobile devices before publishing.
 
 ## Hyderabad Flight Lab — completed
 
