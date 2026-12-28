@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fly Hyderabad · DroneHire</title>
 <link rel="stylesheet" href="city.css">
+<link rel="stylesheet" href="preflight.css">
 </head>
 <body>
 <canvas id="view" aria-label="Mavic 3 Pro flight over Hyderabad" tabindex="0"></canvas>
@@ -36,7 +37,7 @@
 </div>
 <div id="guide" class="panel">
   <span><kbd>WASD</kbd> Fly</span><span><kbd>Q E</kbd> Turn</span><span><kbd>↑ ↓</kbd> Climb / descend</span>
-  <span>Drag to look</span><span><kbd>Shift</kbd> Boost</span><span><kbd>R</kbd> Reset</span>
+  <span>Drag to look</span><span><kbd>Shift</kbd> Boost</span><span><kbd>R</kbd> Preflight</span>
 </div>
 <div class="stick" id="leftStick" aria-label="Turn and change altitude"><i></i><span>TURN · LIFT</span></div>
 <div class="stick" id="rightStick" aria-label="Move sideways and forward"><i></i><span>MOVE</span></div>
@@ -52,6 +53,7 @@
 <script src="district.js"></script>
 <script src="mavic.js"></script>
 <script src="aircraft-view.js"></script>
+<script src="preflight.js"></script>
 <script src="city.js"></script>
 </body>
 </html>

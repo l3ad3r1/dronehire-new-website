@@ -1,5 +1,5 @@
 /* East is +x, south is +z. Y is height above the lake in metres. */
-function createDistrict(T, scene, data, relief, surface, shops) {
+function createDistrict(T, scene, data, relief, surface, shops, launches) {
   const extent = data.extent, size = extent * 2;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const mix = (a,b,t) => a + (b-a)*t;
@@ -154,6 +154,9 @@ function createDistrict(T, scene, data, relief, surface, shops) {
     mask.fillRect(-1,-width/2-2,14,width+4);
     mask.restore();
   }
+  for(const [x,z] of launches){
+    mask.beginPath();mask.arc(x,z,18,0,Math.PI*2);mask.fill();
+  }
   mask.fillStyle='rgb(4,0,0)';
   mask.fill(lake.p);
   stroke(mask,lake.p,6,'rgb(4,0,0)');
@@ -161,8 +164,6 @@ function createDistrict(T, scene, data, relief, surface, shops) {
   function cover(x,z) {
     const u=x+extent,v=z+extent;
     if(u<0||u>=size||v<0||v>=size) return 'road';
-    // Reserve approach space above the two street launch points for the camera.
-    if ((x-257)**2+(z+495)**2<13**2 || (x-692)**2+(z+430)**2<13**2) return 'road';
     const key=cells[4*((u*2048/size|0)+(v*2048/size|0)*2048)];
     const terrain = types[(u/10|0)+(v/10|0)*500];
     if (!key && !terrain && Math.hypot(x-410,z-704)<690) return 'scrub';

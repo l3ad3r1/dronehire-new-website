@@ -59,19 +59,46 @@ async function start(){
   }));
   const sky=createSky(T,scene);
   data.buildings.push(...extra);
-  const world=createDistrict(T,scene,data,relief,samples,shops);
+  const world=createDistrict(T,scene,data,relief,samples,shops,locations);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set(), left=[0,0],right=[0,0];
-  function reset(){
-    const p=locations[Number(el('places').value)];
-    [x,z,y]=p;yaw=p[3]*rad;pitch=p[4]*rad;
-    y=Math.max(y,world.clearance(x,z)+4);
+  let phase='prepare', pad, target, liftStart, liftDuration;
+  function stopInput(){
+    keys.clear(); left.fill(0); right.fill(0); drag=null;
+    for(const thumb of document.querySelectorAll('.stick i'))thumb.style.transform='';
     vx=vz=vy=0;
-    view.focus({preventScroll:true});
   }
-  el('places').onchange=reset;
+  function preview(index){
+    stopInput();
+    el('places').selectedIndex=index;
+    const p=locations[index];
+    [x,z]=p; yaw=p[3]*rad; pitch=p[4]*rad;
+    pad=world.clearance(x,z);
+    target=Math.max(p[2],pad+4);
+    y=pad;
+  }
+  const checklist=createPreflight({
+    locations:Array.from(el('places').options,o=>o.text),
+    onLocation:preview,
+    onLaunch(index){
+      if(phase!=='prepare')return;
+      preview(index);
+      phase='lift';liftStart=performance.now();
+      liftDuration=Math.min(4,1.6+(target-pad)/27);
+      document.body.dataset.phase=phase;
+      view.focus({preventScroll:true});
+    }
+  });
+  function prepare(){
+    phase='prepare';
+    document.body.dataset.phase=phase;
+    const index=el('places').selectedIndex;
+    preview(index);
+    checklist.open(index);
+  }
+  el('places').onchange=prepare;
   el('fullscreen').onclick=async()=>{
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
@@ -81,15 +108,16 @@ async function start(){
   };
   if(!document.fullscreenEnabled)el('fullscreen').style.display='none';
   addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
-    if(e.code==='KeyR')reset();
+    if(phase!=='fly'||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+    if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
     if(e.code.startsWith('Arrow'))e.preventDefault();
     keys.add(e.code);
   });
   addEventListener('keyup',e=>keys.delete(e.code));
-  addEventListener('blur',()=>{keys.clear();vx=vz=vy=0;drag=null;});
+  addEventListener('blur',()=>{stopInput();});
   view.onpointerdown=e=>{
+    if(phase!=='fly')return;
     view.setPointerCapture(e.pointerId);
     drag={x:e.clientX,y:e.clientY,id:e.pointerId};
   };
@@ -100,10 +128,10 @@ async function start(){
     drag.x=e.clientX;drag.y=e.clientY;
   };
   view.onlostpointercapture=()=>{drag=null;};
-  view.onwheel=e=>{pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);};
+  view.onwheel=e=>{if(phase==='fly')pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);};
   for(const [name,state] of [['leftStick',left],['rightStick',right]]){
     const stick=el(name),thumb=stick.querySelector('i');
-    stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e);};
+    stick.onpointerdown=e=>{if(phase!=='fly')return;stick.setPointerCapture(e.pointerId);stick.onpointermove(e);};
     stick.onpointermove=e=>{
       if(!stick.hasPointerCapture(e.pointerId))return;
       const b=stick.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2;
@@ -128,21 +156,33 @@ async function start(){
     vx+=((forward*Math.sin(yaw)+side*Math.cos(yaw))*speed-vx)*smooth;
     vz+=((side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-vz)*smooth;
     vy+=(up*13-vy)*smooth;
+    let warning='';
+    if(phase==='lift'){
+      const t=clamp((now-liftStart)/(liftDuration*1000),0,1);
+      y=pad+(target-pad)*t*t*(3-2*t);
+      warning='Auto takeoff · Climbing to the launch view';
+      if(t===1){
+        phase='fly';document.body.dataset.phase=phase;
+        warning='';
+      }
+    }else if(phase==='fly'){
     const nx=clamp(x+vx*dt,-2100,2100),nz=clamp(z+vz*dt,-2100,2100);
     const limit=world.clearance(nx,nz)+2;
-    let warning='';
     if(limit>y+.8){vx=vz=0;warning='Obstacle ahead · Climb to clear';}
     else{x=nx;z=nz;}
     if(Math.abs(x)>=2100||Math.abs(z)>=2100)warning='District edge · Turn back';
     const min=world.clearance(x,z)+2;
     y=clamp(y+vy*dt,min,230);
     if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
-    camera.position.set(x,y,z);
-    camera.rotation.set(pitch,-yaw+aircraft.angle,-.026*turn,'YXZ');
+    }
+    // During the checks show a scenic preview while the aircraft stays at its pad.
+    camera.position.set(x,phase==='prepare'?target:phase==='lift'?Math.max(y,pad+1.4):y,z);
+    const look=phase==='lift'?pitch*clamp((y-pad)/15,0,1):pitch;
+    camera.rotation.set(look,-yaw+aircraft.angle,-.026*turn,'YXZ');
     sky.position.copy(camera.position);
     world.update(dt,x,z,renderer,camera);
     renderer.render(scene,camera);
-    aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
+    if(phase!=='prepare')aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
       clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),vy/13);
     if(now-hudTime>90){
       hudTime=now;
@@ -156,7 +196,7 @@ async function start(){
     }
     requestAnimationFrame(frame);
   }
-  reset();
+  prepare();
   frame(performance.now());
   el('loading').remove();
 }

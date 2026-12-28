@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the Mavic 3 Pro model, V camera toggle, bridge geometry and additional buildings and shops. Verified the lake, bridge, and both street-level views in the browser. All 15 tests and production build passed.
-- Local preview ready at http://localhost:3001/training. Next, test touch flight on a phone before publishing.
+- Completed five mandatory simulated preflight checks in city and guided training, automatic launch and fresh checks on reset. Verified launch gating in both modes on localhost. All 17 tests passed.
+- Local preview ready at http://localhost:3001/training. Next, test on mobile hardware before publishing.
 
 ## Hyderabad Flight Lab — completed
 
