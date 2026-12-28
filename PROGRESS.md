@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed three new flight districts with mapped streets, building footprints, terrain, businesses and 3D landmarks. Verified manual takeoff at Charminar, Hussain Sagar and Golconda Fort and return to Madhapur. All 30 tests passed. Sources and rebuild steps are in DATA.md.
-- Local preview ready at http://localhost:3001/training. Next, check mobile performance before publishing.
+- Completed a continuous 49-tile Hyderabad world with shared elevations, local road and building meshes, satellite colour, landmarks and a single flight coordinate system. In-flight destinations now guide the player without resetting the aircraft.
+- In progress, route validation. Next, check the Durgam Cheruvu to Charminar route, tile cleanup, HUD and preflight changes.
 
 ## Hyderabad Flight Lab — completed
 

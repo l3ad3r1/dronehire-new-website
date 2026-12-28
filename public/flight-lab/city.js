@@ -14,36 +14,32 @@ const locations=[
   [164,920,34,-90,-12,'sagar'],
   [21,94,38,-16,-14,'charminar'],
   [220,-105,122,-85,-12,'golconda']
-];
+].map(([x,z,h,yaw,pitch,site])=>{
+  const [dx,dz]=siteOffset(site);
+  return [x+dx,z+dz,h+(site?0:56),yaw,pitch,site];
+});
 
-function makeRadar(world,data) {
-  const base=document.createElement('canvas');
-  base.width=base.height=2048;
-  const c=base.getContext('2d');
-  c.fillStyle='#243b3e';c.fillRect(0,0,2048,2048);
-  c.translate(1024,1024);c.scale(.4096,.4096);
-  c.fillStyle='#287f96';
-  for(const w of world.water)c.fill(w.p);
-  c.fillStyle='#3e5558';
-  for(const [,,,points] of data.buildings){
-    c.beginPath();
-    for(const [x,z] of points)c.lineTo(x,z);
-    c.fill();
-  }
-  c.lineCap=c.lineJoin='round';
-  for(const r of world.roads){
-    c.lineWidth=r.width<6?2:r.width*.6;
-    c.strokeStyle=r.width<6?'#4d6969':'#a4b9ae';c.stroke(r.p);
-  }
-  const target={sagar:[123,920],charminar:[-6,0],golconda:[-212,32]}[data.site];
-  if(target){
-    c.beginPath();c.arc(...target,19,0,Math.PI*2);
-    c.fillStyle='#f4cc69';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();
-  }
+function makeRadar(world){
   const radar=el('radar').getContext('2d');
-  return (x,z,yaw)=>{
-    radar.fillStyle='#183437';radar.fillRect(0,0,320,320);
-    radar.drawImage(base,1024+x*.4096-170,1024+z*.4096-170,340,340,0,0,320,320);
+  return (x,z,yaw,destination)=>{
+    radar.fillStyle='#243b3e';radar.fillRect(0,0,320,320);
+    const scale=1024/tileSize;
+    for(const tile of world.tiles.values()){
+      const u=160+Math.round((tile.cx-x)*scale)-512,v=160+Math.round((tile.cz-z)*scale)-512;
+      if(u<320&&v<320&&u>-1024&&v>-1024)radar.drawImage(tile.radar,u,v);
+    }
+    if(destination){
+      const dx=destination[0]-x,dz=destination[1]-z;
+      const distance=Math.hypot(dx,dz);
+      const size=Math.min(scale,130/Math.max(distance,1));
+      radar.strokeStyle='#ffe278';radar.lineWidth=4;
+      radar.beginPath();radar.moveTo(160,160);radar.lineTo(160+dx*size,160+dz*size);radar.stroke();
+      radar.beginPath();radar.arc(160+dx*size,160+dz*size,9,0,Math.PI*2);
+      radar.fillStyle='#ffe278';radar.fill();
+      const bearing=(Math.round(Math.atan2(dx,-dz)*180/Math.PI)+360)%360;
+      const range=distance>1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m';
+      el('route').textContent=distance<45?'Arrived':range+'  /  '+String(bearing).padStart(3,'0')+'°';
+    }
     radar.save();radar.translate(160,160);radar.rotate(yaw);
     radar.fillStyle='#ffffff2b';radar.beginPath();radar.moveTo(0,0);radar.arc(0,0,145,-2.2,-.94);radar.fill();
     radar.beginPath();radar.moveTo(0,-19);radar.lineTo(14,15);radar.lineTo(0,9);radar.lineTo(-14,15);radar.closePath();
@@ -68,23 +64,13 @@ async function start(){
   const requested=new URLSearchParams(location.search).get('site');
   const initial=Math.max(0,locations.findIndex(p=>p[5]===requested));
   const site=locations[initial][5];
-  const prefix=site?site+'/':'';
   const launch=Number(new URLSearchParams(location.search).get('launch'));
-  el('places').selectedIndex=locations[launch]&&locations[launch][5]===site?launch:initial;
-  el('loading').querySelector('p').textContent='Preparing '+el('places').selectedOptions[0].text+'…';
-  const layers=['madhapur.json','relief.json','surface.bin','extra-buildings.json','shops.json','landscape.json'];
-  const [data,relief,samples,extra,shops,landscape]=await Promise.all(layers.map(async url=>{
-    if(site&&url==='extra-buildings.json')return [];
-    const res=await fetch(prefix+url);
-    if(!res.ok)throw new Error('Missing '+url);
-    return url.endsWith('bin')?new Uint8Array(await res.arrayBuffer()):res.json();
-  }));
+  let home=locations[launch]&&locations[launch][5]===site?launch:initial;
+  let destination=null,loadingPad=true;
   const sky=createSky(T,scene);
-  data.buildings.push(...extra);
-  data.landscape=landscape;
-  data.site=site;
-  const world=createDistrict(T,scene,data,relief,samples,shops,locations.filter(p=>p[5]===site));
-  const radar=makeRadar(world,data);
+  scene.fog.density=.00145;
+  const world=createCityMap(T,scene,locations,()=>{redraw=true;});
+  const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set();
@@ -106,42 +92,52 @@ async function start(){
     keys.clear(); remote.clear(); drag=null;
     vx=vz=vy=0;
   }
-  function preview(index){
-    stopInput();redraw=true;
+  let selection=0;
+  async function preview(index){
+    const id=++selection;
+    stopInput();loadingPad=true;
+    home=index;destination=null;
+    el('route').textContent='';
     el('places').selectedIndex=index;
     const p=locations[index];
-    if(p[5]!==site){
-      // Release the old WebGL scene and all of its map buffers together.
-      const url=new URL(location.href);
-      if(p[5])url.searchParams.set('site',p[5]);
-      else url.searchParams.delete('site');
-      url.searchParams.set('launch',index);
-      location.replace(url);
-      return;
-    }
-    [x,z]=p; yaw=p[3]*rad; pitch=p[4]*rad;
+    el('loading').hidden=false;
+    el('loading').querySelector('p').textContent='Preparing '+el('places').selectedOptions[0].text+'…';
+    await world.prepare(p[0],p[1]);
+    if(id!==selection)return;
+    [x,z]=p; yaw=p[3]*rad;pitch=p[4]*rad;
     pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
-    y=pad;
+    y=pad;loadingPad=false;redraw=true;
+    el('loading').hidden=true;
   }
+  let pending;
   const checklist=createPreflight({
     remote,locations:Array.from(el('places').options,o=>o.text),
-    onLocation:preview,
-    onLaunch(index,height){
+    onLocation(index){
+      pending=preview(index);
+      pending.catch(showError);
+    },
+    async onLaunch(index,height){
       if(phase!=='prepare')return;
-      preview(index);
-      phase='fly';y=pad+height;pitch=site ? .19 : -.035;document.body.dataset.phase=phase;
-      view.focus({preventScroll:true});
+      try{await pending;}catch(error){showError(error);return;}
+      if(index!==home)return;
+      phase='fly';y=pad+height;pitch=locations[index][5] ? .19 : -.035;
+      document.body.dataset.phase=phase;
+      view.focus();
     }
   });
   function prepare(){
     phase='prepare';
     document.body.dataset.phase=phase;
-    const index=el('places').selectedIndex;
-    preview(index);
-    checklist.open(index);
+    pending=preview(home);
+    pending.then(()=>checklist.open(home),showError);
   }
-  el('places').onchange=prepare;
+  el('places').add(new Option('New preflight…','reset'));
+  el('places').onchange=()=>{
+    if(el('places').value==='reset'){prepare();return;}
+    destination=locations[el('places').selectedIndex];
+    view.focus();
+  };
   el('fullscreen').onclick=async()=>{
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
@@ -175,7 +171,8 @@ async function start(){
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){
-    if(phase==='prepare'&&!redraw){last=now;requestAnimationFrame(frame);return;}
+    if(!loadingPad)world.stream(x,z);
+    if(loadingPad||(phase==='prepare'&&!redraw)){last=now;requestAnimationFrame(frame);return;}
     redraw=false;
     const dt=clamp((now-last)/1000,0,.085);
     last=now;
@@ -192,11 +189,12 @@ async function start(){
     vy+=(up*climb-vy)*smooth;
     let warning='';
     if(phase==='fly'){
-    const nx=clamp(x+vx*dt,-2100,2100),nz=clamp(z+vz*dt,-2100,2100);
+    const nx=x+vx*dt,nz=z+vz*dt;
     const limit=world.clearance(nx,nz)+2;
-    if(limit>y+.8){vx=vz=0;warning='Obstacle ahead · Climb to clear';}
+    if(!inMap(nx,nz)){vx=vz=0;warning='Map edge · Turn back';}
+    else if(!Number.isFinite(limit)){vx=vz=0;warning='Loading terrain ahead…';}
+    else if(limit>y+.8){vx=vz=0;warning='Obstacle ahead · Climb to clear';}
     else{x=nx;z=nz;}
-    if(Math.abs(x)>=2100||Math.abs(z)>=2100)warning='District edge · Turn back';
     const min=world.clearance(x,z)+2;
     y=clamp(y+vy*dt,min,230);
     if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
@@ -216,18 +214,19 @@ async function start(){
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';
       el('height').textContent=Math.round(y-world.ground(x,z));
       el('speed').textContent=Math.round(3.6*Math.hypot(vx,vz));
-      el('coords').textContent=(data.origin[0]-z/110680).toFixed(5)+'° N  '+(data.origin[1]+x/106230).toFixed(5)+'° E';
+      el('coords').textContent=(cityOrigin[0]-z/110680).toFixed(5)+'° N  '+(cityOrigin[1]+x/106230).toFixed(5)+'° E';
       el('notice').textContent=warning;
-      radar(x,z,yaw);
+      radar(x,z,yaw,destination);
       remote.update(y-world.ground(x,z),Math.hypot(vx,vz),yaw,{up,yaw:turn,forward,right:side});
     }
     requestAnimationFrame(frame);
   }
   prepare();
   frame(performance.now());
-  el('loading').remove();
 }
-start().catch(error=>{
+function showError(error){
   console.error(error);
-  el('loading').querySelector('p').textContent='Unable to load the district. Check WebGL and reload. '+error.message;
-});
+  el('loading').hidden=false;
+  el('loading').querySelector('p').textContent='Unable to load the map. '+error.message;
+}
+start().catch(showError);

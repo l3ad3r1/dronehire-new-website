@@ -13,7 +13,7 @@
   <div class="identity"><span class="logo">DRONE<span>HIRE</span></span><small>HYDERABAD &nbsp; / &nbsp; FREE FLIGHT</small></div>
   <div id="bearing" class="panel">NW 315°</div>
   <nav>
-    <select id="places" aria-label="Fly to landmark">
+    <select id="places" aria-label="Fly to landmark" title="Choose a destination for bearing and distance">
       <option value="0">Durgam Cheruvu</option>
       <option value="1">Cable Bridge</option>
       <option value="2">Knowledge City</option>
@@ -36,6 +36,7 @@
 <div id="readout" class="panel">
   <div><small>ALTITUDE</small><b id="height">–</b> m</div>
   <div><small>SPEED</small><b id="speed">–</b> km/h</div>
+  <div id="route"></div>
   <div id="coords"></div>
 </div>
 <div id="guide" class="panel">
@@ -59,6 +60,7 @@
 <script src="mavic.js"></script>
 <script src="aircraft-view.js"></script>
 <script src="launch-pad.js"></script><script src="rc-shell.js"></script><script src="remote.js"></script><script src="preflight.js"></script>
+<script src="city-map.js"></script>
 <script src="city.js"></script>
 </body>
 </html>

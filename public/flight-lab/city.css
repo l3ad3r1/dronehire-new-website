@@ -89,3 +89,6 @@ footer a:hover{text-decoration:underline}
 body[data-phase="prepare"] :is(header,#notice,#guide,.map,#readout,.stick,.cross),
 body[data-phase="lift"] :is(nav,#guide,.stick,.cross){display:none}
 body[data-phase="lift"] #notice{top:24%;font-size:12px}
+
+#loading[hidden],#route:empty{display:none}
+#route{width:100%;color:#ffe278;font:bold 12px/1.4 monospace}
