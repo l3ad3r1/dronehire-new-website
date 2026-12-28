@@ -2,7 +2,7 @@
  * These are ambient actors following mapped curves, not a traffic simulation. */
 (function (root) {
   'use strict';
-  function createStreetLife(T, scene, roads) {
+  function createStreetLife(T, scene, roads, parked = []) {
     const group = new T.Group();
     group.name = 'Street life';
     scene.add(group);
@@ -286,6 +286,13 @@
             }
           }
         }
+      }
+      for (const car of parked) {
+        if ((car.x-x)**2+(car.z-z)**2 > 350**2) continue;
+        const mesh = cars[car.paint];
+        if (mesh.count === mesh.instanceMatrix.count) continue;
+        draw(mesh, car.x, car.y, car.z, car.yaw, car.pitch);
+        draw(shadows, car.x, car.y-.01, car.z, car.yaw, car.pitch, 3.2, 6);
       }
       for (const mesh of batches) {
         mesh.visible = mesh.count > 0;

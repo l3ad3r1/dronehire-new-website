@@ -154,7 +154,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads) 
     const z = (Math.floor(cell / cells) + .15 + random() * .7) * step - extent;
     if (Math.abs(x) > extent - 6 || Math.abs(z) > extent - 6) continue;
     const kind = cover(x, z);
-    if (kind === 'road' || kind === 'water' || kind === 'building') continue;
+    if (kind === 'road' || kind === 'parking' || kind === 'water' || kind === 'building') continue;
     const wild = kind === 'rock' || kind === 'scrub' || kind === 'park';
     const shore = Math.abs(x - 430) < 720 && Math.abs(z - 660) < 860 &&
       (cover(x+38,z) === 'water' || cover(x-38,z) === 'water' ||

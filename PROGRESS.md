@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed ground textures for mapped land uses, 89 sports and amenity areas and elevated Hyderabad Metro geometry. Merged connected tracks and added clearance checks. All 25 tests passed.
-- In progress, checking building coverage. Next, load the integrated city on localhost.
+- Completed mapped surface parking with stationary vehicles using the street traffic meshes. Checked the HITEC City launch and clear carriageways at 15.7 m and 32.6 m. All 25 tests passed.
+- In progress, final building data and scene checks. Next, verify rock meshes against the full road grid.
 
 ## Hyderabad Flight Lab — completed
 

@@ -10,7 +10,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   const coverMap = document.createElement('canvas');
   coverMap.width = coverMap.height = 2048;
   const mask = coverMap.getContext('2d', {willReadFrequently:true});
-  const layers = ['open','park','scrub','rock','water','road','building'];
+  const layers = ['open','park','scrub','rock','water','road','building','parking'];
   const raster = document.createElement('canvas');
   raster.width = raster.height = 500;
   const rc = raster.getContext('2d'), pixels = rc.createImageData(500,500);
@@ -47,7 +47,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     mask.fillStyle=wet?'rgb(4,0,0)':kind==='scrub'?'rgb(2,0,0)':'rgb(1,0,0)';
     mask.fill(p);
   }
-  paintDistrictLand(ctx,mask,path,data.land,data.landscape.areas);
+  const bays=paintDistrictLand(ctx,mask,path,data.land,data.landscape.areas);
   const lake=water.find(w=>w.name==='Durgam Cheruvu');
   // Flatten the old DEM shoreline to the current mapped water boundary.
   const gridStep=size/(relief.length-1);
@@ -200,7 +200,16 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   createViaducts(T,scene,roads);
   createStreetDetails(T,scene,roads,ground);
   createCableBridge(T,scene);
-  const traffic=createStreetLife(T,scene,roads);
+  // Check the whole bay after buildings, roads and launch zones have overwritten the lot mask.
+  const parked=[];
+  for(const {x,z,yaw,paint} of bays){
+    const dx=Math.sin(yaw),dz=Math.cos(yaw);
+    const clear=(a,b)=>cover(x+a*dx+b*dz,z+a*dz-b*dx)==='parking';
+    if(!clear(0,0)||!clear(2,1)||!clear(2,-1)||!clear(-2,1)||!clear(-2,-1))continue;
+    const grade=(ground(x+2*dx,z+2*dz)-ground(x-2*dx,z-2*dz))/4;
+    parked.push({x,z,y:ground(x,z)+.035,yaw,pitch:-Math.atan(grade),paint});
+  }
+  const traffic=createStreetLife(T,scene,roads,parked);
   const reflect=createLake(T,scene,lake.points);
   // Grid of solid footprints for low altitude avoidance.
   const obstacles=new Map();
