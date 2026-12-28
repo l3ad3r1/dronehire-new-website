@@ -10,12 +10,13 @@ AMENITIES = {"bank", "restaurant", "cafe", "bar", "fast_food", "clinic",
 
 
 class Shops(osmium.SimpleHandler):
-    def __init__(self):
+    def __init__(self, origin=(17.437, 78.386)):
         super().__init__()
+        self.origin = origin
         self.stores = []
 
     def add(self, tags, lon, lat):
-        x, z = round((lon-78.386)*106230, 1), round((17.437-lat)*110680, 1)
+        x, z = round((lon-self.origin[1])*106230, 1), round((self.origin[0]-lat)*110680, 1)
         if max(abs(x), abs(z)) >= 2500:
             return
         name = (tags.get("name:en") or tags.get("name", "")).strip()
@@ -36,7 +37,8 @@ class Shops(osmium.SimpleHandler):
             self.add(w.tags, *(sum(axis)/len(pts) for axis in zip(*pts)))
 
 
-extract = Shops()
-extract.apply_file(sys.argv[1], locations=True, idx="sparse_mem_array")
-OUT.write_text(json.dumps(extract.stores, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-print(len(extract.stores), "named businesses")
+if __name__ == '__main__':
+    extract = Shops()
+    extract.apply_file(sys.argv[1], locations=True, idx="sparse_mem_array")
+    OUT.write_text(json.dumps(extract.stores, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(len(extract.stores), "named businesses")
