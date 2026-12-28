@@ -28,3 +28,28 @@ test('opposing propellers spin in pairs and the gimbal tracks pitch', () => {
   assert.equal(changes.filter(d=>d<0).length,2);
   assert.equal(model.getObjectByName('Three-camera stabilizer').rotation.x,-.28);
 });
+
+test('folding moves motor hubs and locks the motors until all four blades are deployed',()=>{
+  const aircraft=createMavic(T);
+  const arm=aircraft.arms[0],hub=arm.hub;
+  const extended=hub.position.clone();
+  aircraft.power(false);
+  arm.setExtension(0);arm.setBlades(0);
+  assert.ok(extended.distanceTo(hub.position)>100);
+  function rotates(){
+    const angle=hub.rotation.y;
+    aircraft.motors(true);
+    aircraft.update(.1);
+    return angle!==hub.rotation.y;
+  }
+  assert.equal(rotates(),false);
+  aircraft.power(true);
+  assert.equal(rotates(),false);
+  arm.setExtension(1);
+  assert.ok(extended.distanceTo(hub.position)<.001);
+  assert.equal(rotates(),false);
+  arm.setBlades(1);
+  assert.equal(rotates(),true);
+  aircraft.power(false);
+  assert.equal(rotates(),false);
+});

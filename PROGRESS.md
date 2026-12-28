@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed five mandatory simulated preflight checks in city and guided training, automatic launch and fresh checks on reset. Verified launch gating in both modes on localhost. All 17 tests passed.
-- Local preview ready at http://localhost:3001/training. Next, test on mobile hardware before publishing.
+- Completed the hinged Mavic 3 Pro with separate blade, battery and motor states and a textured ground pad. Model interlock and dimensions tests passed.
+- In progress, integrate the manual preparation sequence with city and lesson controls. Next, verify shared launch state tests.
 
 ## Hyderabad Flight Lab — completed
 

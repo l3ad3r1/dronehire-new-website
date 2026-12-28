@@ -61,6 +61,18 @@ function createMavic(T) {
     add(group,geo,col,0,0,0);
     geo.dispose();
   }
+  // Arm meshes use the same millimetre coordinates as the stationary body.
+  // The translated inner group puts the rotating origin at the shoulder pin.
+  const arms=[];
+  for(const end of [-1,1])for(const s of [-1,1]){
+    const front=end===-1, hinge=new T.Group(), body=new T.Group();
+    const name=(front?'Front':'Rear')+(s<0?' left':' right');
+    hinge.name=name+' hinge';
+    hinge.position.set(s*(front?40:35),front?2:-21,front?-69:15);
+    body.position.copy(hinge.position).negate();
+    hinge.add(body);model.add(hinge);
+    arms.push({name,hinge,body,extension:1,blades:1});
+  }
   const box=(...args)=>add(model,cube,...args);
   const cyl=(...args)=>add(model,drum,...args);
   const disc=(col,x,y,z,r,h,m)=>cyl(col,x,y,z,r,h,r,0,0,0,m);
@@ -104,19 +116,21 @@ function createMavic(T) {
     disc(graphite,s*40,2,-69,28,29);
     disc(grey,s*40,16.5,-69,25,2);
     disc(rubber,s*40,-13,-69,25,2);
+    const front=arms[s<0?0:1].body, rear=arms[s<0?2:3].body;
     shell(grey,[[s*132,16,-163,14,11],[s*121,15,-147,25,14],
-      [s*78,10,-103,26,19],[s*48,5,-72,30,22],[s*40,3,-60,17,16]]);
-    shell(graphite,[[s*126,10,-156,13,6],[s*104,5,-129,17,6],[s*51,-6,-75,26,8]]);
+      [s*78,10,-103,26,19],[s*48,5,-72,30,22],[s*40,3,-60,17,16]],front);
+    shell(graphite,[[s*126,10,-156,13,6],[s*104,5,-129,17,6],[s*51,-6,-75,26,8]],front);
     cyl(graphite,s*35,-21,15,23,19,23,0,0,Math.PI/2);
     shell(grey,[[s*37,-22,9,18,19],[s*53,-21,35,22,21],
-      [s*98,-5,109,19,16],[s*128,1,154,19,15],[s*131,3,164,15,11]]);
-    shell(graphite,[[s*40,-30,14,18,6],[s*74,-22,71,17,7],[s*130,-5,159,16,5]]);
+      [s*98,-5,109,19,16],[s*128,1,154,19,15],[s*131,3,164,15,11]],rear);
+    shell(graphite,[[s*40,-30,14,18,6],[s*74,-22,71,17,7],[s*130,-5,159,16,5]],rear);
     // Front antenna legs and rubber feet.
-    box(grey,s*132,-24,-152,8,72,13,-.15,0,s*.04);
-    box(rubber,s*133,-59,-147,9,5,15,-.15);
-    for(const y of [-44,-49])box(graphite,s*132,y,-152-y*.15,8.5,1.7,13.5,-.15);
-    box(graphite,s*132,-13,-159,5,12,2,-.15);
-    box(0xff4431,s*132,-46,-145,7,4,2,0,0,0,led);
+    const leg=(...args)=>add(front,cube,...args);
+    leg(grey,s*132,-24,-152,8,72,13,-.15,0,s*.04);
+    leg(rubber,s*133,-59,-147,9,5,15,-.15);
+    for(const y of [-44,-49])leg(graphite,s*132,y,-152-y*.15,8.5,1.7,13.5,-.15);
+    leg(graphite,s*132,-13,-159,5,12,2,-.15);
+    leg(0xff4431,s*132,-46,-145,7,4,2,0,0,0,led);
     box(graphite,s*30,-40,30,11,37,16,-.25);
     box(rubber,s*30,-59,35,12,5,19);
   }
@@ -153,7 +167,22 @@ function createMavic(T) {
   // Curved blades and a tapered swept sector rather than opaque propeller discs.
   const blur=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,
     transparent:true,opacity:.095,depthWrite:false});
+  let powered=true, spinning=true;
+  function motors(on){
+    spinning=!!on && powered && arms.every(a=>a.extension===1 && a.blades===1);
+    blur.visible=spinning;
+    rotor.opacity=spinning ? .54 : 1;
+    rotor.depthWrite=!spinning;
+  }
+  function power(on){
+    powered=!!on;
+    led.color.setScalar(powered?1:.025);
+    if(!powered)motors(false);
+  }
   for(const end of [-1,1])for(const s of [-1,1]){
+    const arm=arms[spinners.length], {hinge,body}=arm;
+    const disc=(col,x,y,z,r,h)=>add(body,drum,col,x,y,z,r,h,r);
+    const box=(...args)=>add(body,cube,...args);
     const x=s*131,z=end*159.05,y=end<0?11.1:1;
     disc(grey,x,y,z,28.8,22);disc(graphite,x,y+11,z,28,3.5);
     disc(black,x,y+17,z,25,10);disc(metal,x,y+22,z,24,1);
@@ -170,17 +199,41 @@ function createMavic(T) {
     hub.rotation.y=s*.76+end*.4;
     model.add(hub);
     spinners.push([hub,s*end]);
-    for(const dir of [0,Math.PI]){
+    const blades=[];
+    for(const side of [-1,1]){
+      const leaf=new T.Group();
+      leaf.name='Blade';
+      leaf.position.y=side*.38;
+      hub.add(leaf);blades.push(leaf);
       const wing=new T.Shape();
       wing.moveTo(4,-4);wing.quadraticCurveTo(35,-13,82,-8);
       wing.lineTo(116,-2);wing.lineTo(116,4);wing.lineTo(55,10);
       wing.quadraticCurveTo(36,13,4,4);wing.closePath();
       const blade=new T.ShapeGeometry(wing);
-      add(hub,blade,black,0,0,0,1,1,1,-Math.PI/2,dir,0,rotor);
+      add(leaf,blade,black,0,0,0,1,1,1,-Math.PI/2,0,0,rotor);
       blade.dispose();
-      const side=dir===0?1:-1;
-      add(hub,cube,0xff9225,side*117,0,0,5,1,6,0,dir,0,rotor);
+      add(leaf,cube,0xff9225,117,0,0,5,1,6,0,0,0,rotor);
     }
+    // Keep each rotor as a separate root under the airframe for independent
+    // spin, hotspot projection and airframe-only dimension measurements.
+    const localHub=hub.position.clone().sub(hinge.position);
+    const restAngle=Math.atan2(localHub.z,-localHub.x);
+    arm.hub=hub;
+    arm.setExtension=t=>{
+      arm.extension=T.MathUtils.clamp(t,0,1);
+      if(arm.extension<1 && spinning)motors(false);
+      hinge.rotation.y=s*end*(end<0?2.145:2.23)*(1-arm.extension);
+      hub.position.copy(localHub).applyQuaternion(hinge.quaternion).add(hinge.position);
+      if(!spinning)hub.rotation.y=restAngle+hinge.rotation.y;
+    };
+    arm.setBlades=t=>{
+      arm.blades=T.MathUtils.clamp(t,0,1);
+      if(arm.blades<1 && spinning)motors(false);
+      const spread=T.MathUtils.lerp(.15,Math.PI/2,arm.blades);
+      blades[0].rotation.y=-spread;
+      blades[1].rotation.y=spread;
+    };
+    arm.setBlades(1);
     for(const radius of [0,Math.PI]){
       const arc=new T.RingGeometry(115,119,16,1,radius-.86,.86);
       add(hub,arc,0xff9c3a,0,.1,0,1,1,1,-Math.PI/2,0,0,blur);
@@ -199,8 +252,8 @@ function createMavic(T) {
     group.add(new T.Mesh(geo,mat));
   }
   cube.dispose();drum.dispose();oval.dispose();
-  return {model,update(dt,pitch=0){
+  return {model,arms,power,motors,update(dt,pitch=0){
     head.rotation.x=T.MathUtils.clamp(pitch,-Math.PI/2,.55);
-    for(const [hub,sign] of spinners)hub.rotation.y+=sign*dt*39;
+    if(spinning)for(const [hub,sign] of spinners)hub.rotation.y+=sign*dt*39;
   }};
 }
