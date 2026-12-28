@@ -3,14 +3,14 @@ const el=id=>document.getElementById(id);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const locations=[
   // x, z, camera height above lake, heading, gimbal angle
-  [585,805,77,-39,-13],
+  [585,830,79,-33,-13],
   [598,546,30,-104,-3],
   [135,728,144,-53,-19],
   [351,372,85,-69,-15],
   [-970,-75,94,-47,-17],
   [-420,-530,111,-54,-12],
-  [257,-495,20.8,-154,-11],
-  [692,-429,16.6,-174,-11]
+  [257,-495,20.8,-154,-14],
+  [692,-430,16.6,-174,-14]
 ];
 
 function makeRadar(world) {
@@ -61,6 +61,7 @@ async function start(){
   data.buildings.push(...extra);
   const world=createDistrict(T,scene,data,relief,samples,shops);
   const radar=makeRadar(world);
+  const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set(), left=[0,0],right=[0,0];
   function reset(){
@@ -82,6 +83,7 @@ async function start(){
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
     if(e.code==='KeyR')reset();
+    if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
     if(e.code.startsWith('Arrow'))e.preventDefault();
     keys.add(e.code);
   });
@@ -136,10 +138,12 @@ async function start(){
     y=clamp(y+vy*dt,min,230);
     if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
     camera.position.set(x,y,z);
-    camera.rotation.set(pitch,-yaw,-.026*turn,'YXZ');
+    camera.rotation.set(pitch,-yaw+aircraft.angle,-.026*turn,'YXZ');
     sky.position.copy(camera.position);
     world.update(dt,x,z,renderer,camera);
     renderer.render(scene,camera);
+    aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
+      clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),vy/13);
     if(now-hudTime>90){
       hudTime=now;
       const deg=((Math.round(yaw/rad)%360)+360)%360;

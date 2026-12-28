@@ -80,3 +80,9 @@ footer a:hover{text-decoration:underline}
 }
 @media(max-width:395px){#bearing{font-size:11px;padding:8px 10px}}
 @media(pointer:coarse){#readout{bottom:auto}}
+#camera{gap:6px;min-width:94px;justify-content:center}
+@media(max-width:1060px){#bearing{top:66px}}
+@media(max-width:730px){.identity{display:none}nav{margin-left:auto;margin-right:auto}}
+@media(max-width:610px){#camera{min-width:63px;gap:4px}#camera svg{width:14px}}
+@media(max-width:400px){nav{gap:4px}nav a,button,select{padding:0 5px}select{max-width:117px}}
+@media(max-width:360px){#fullscreen{display:none}}

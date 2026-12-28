@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="city.css">
 </head>
 <body>
-<canvas id="view" aria-label="First-person flight over Hyderabad" tabindex="0"></canvas>
+<canvas id="view" aria-label="Mavic 3 Pro flight over Hyderabad" tabindex="0"></canvas>
 <header>
   <div class="identity"><span class="logo">DRONE<span>HIRE</span></span><small>HYDERABAD &nbsp; / &nbsp; FREE FLIGHT</small></div>
   <div id="bearing" class="panel">NW 315°</div>
@@ -22,11 +22,12 @@
       <option value="6">Madhapur shops</option>
       <option value="7">Bawarchi</option>
     </select>
+    <button id="camera" title="Mavic 3 Pro · Switch to Front (V)" aria-label="Switch drone camera" aria-keyshortcuts="V"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Chase</span></button>
     <a href="/training/lessons" target="_top">Flight school</a>
     <button id="fullscreen" aria-label="Toggle fullscreen" title="Full screen"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20"><path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/></svg></button>
   </nav>
 </header>
-<div class="cross" aria-hidden="true"></div>
+<div class="cross" hidden aria-hidden="true"></div>
 <div id="notice" role="status"></div>
 <div id="readout" class="panel">
   <div><small>ALTITUDE</small><b id="height">–</b> m</div>
@@ -49,6 +50,8 @@
 <script src="district-trees.js"></script>
 <script src="storefronts.js"></script>
 <script src="district.js"></script>
+<script src="mavic.js"></script>
+<script src="aircraft-view.js"></script>
 <script src="city.js"></script>
 </body>
 </html>

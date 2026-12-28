@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed bridge alignment, 1,193 additional building outlines, named street-facing shops and two low-altitude launch points. Map data tests passed.
-- In progress, add the Mavic flight cameras. Next, inspect both storefront starts, the corrected bridge and the drone on localhost.
+- Completed the Mavic 3 Pro model, V camera toggle, bridge geometry and additional buildings and shops. Verified the lake, bridge, and both street-level views in the browser. All 15 tests and production build passed.
+- Local preview ready at http://localhost:3001/training. Next, test touch flight on a phone before publishing.
 
 ## Hyderabad Flight Lab — completed
 

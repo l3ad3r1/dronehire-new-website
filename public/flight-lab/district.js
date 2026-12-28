@@ -144,6 +144,16 @@ function createDistrict(T, scene, data, relief, surface, shops) {
     ctx.fill(p);
     stroke(ctx,b.p,2,'#1c252c4d');
   }
+  // Keep the pavement and sightline in front of a signed entrance clear.
+  const signs=createStorefronts(T,scene,buildings,roads,shops,ground);
+  mask.fillStyle='rgb(6,0,0)';
+  for(const {x,z,nx,nz,width} of signs){
+    mask.save();
+    mask.translate(x,z);
+    mask.rotate(Math.atan2(nz,nx));
+    mask.fillRect(-1,-width/2-2,14,width+4);
+    mask.restore();
+  }
   mask.fillStyle='rgb(4,0,0)';
   mask.fill(lake.p);
   stroke(mask,lake.p,6,'rgb(4,0,0)');
@@ -151,6 +161,8 @@ function createDistrict(T, scene, data, relief, surface, shops) {
   function cover(x,z) {
     const u=x+extent,v=z+extent;
     if(u<0||u>=size||v<0||v>=size) return 'road';
+    // Reserve approach space above the two street launch points for the camera.
+    if ((x-257)**2+(z+495)**2<13**2 || (x-692)**2+(z+430)**2<13**2) return 'road';
     const key=cells[4*((u*2048/size|0)+(v*2048/size|0)*2048)];
     const terrain = types[(u/10|0)+(v/10|0)*500];
     if (!key && !terrain && Math.hypot(x-410,z-704)<690) return 'scrub';
@@ -181,7 +193,7 @@ function createDistrict(T, scene, data, relief, surface, shops) {
   const floor=new T.Mesh(terrain,soil);
   scene.add(floor);
   createDistrictBuildings(T,scene,buildings);
-  createStorefronts(T,scene,buildings,roads,shops,ground);
+
   createViaducts(T,scene,roads);
   createStreetDetails(T,scene,roads,ground);
   createCableBridge(T,scene);
