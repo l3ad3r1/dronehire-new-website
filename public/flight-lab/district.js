@@ -36,7 +36,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     if(close) p.closePath();
     return p;
   }
-  const parks=/^(grass|park|garden|wood|meadow|grassland|scrub|pitch|playground|heath)$/;
+  const parks=/^(grass|park|garden|wood|forest|meadow|grassland|scrub|pitch|playground|heath)$/;
   const water=[];
   for(const [kind,name,points] of data.land) {
     if(!parks.test(kind) && kind!=='water') continue;
@@ -47,6 +47,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     mask.fillStyle=wet?'rgb(4,0,0)':kind==='scrub'?'rgb(2,0,0)':'rgb(1,0,0)';
     mask.fill(p);
   }
+  paintDistrictLand(ctx,mask,path,data.land,data.landscape.areas);
   const lake=water.find(w=>w.name==='Durgam Cheruvu');
   // Flatten the old DEM shoreline to the current mapped water boundary.
   const gridStep=size/(relief.length-1);
@@ -195,6 +196,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   scene.add(floor);
   createDistrictBuildings(T,scene,buildings);
 
+  const metroClearance=createMetro(T,scene,data.landscape.tracks,ground,roads);
   createViaducts(T,scene,roads);
   createStreetDetails(T,scene,roads,ground);
   createCableBridge(T,scene);
@@ -216,7 +218,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     for(const b of obstacles.get(key(x,z))||[]) {
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
-    return Math.max(h,DurgamBridge.clearance(x,z));
+    return Math.max(h,DurgamBridge.clearance(x,z),metroClearance(x,z));
   }
   return {ground,clearance,roads,water,update(dt,x,z,renderer,camera){
     traffic.update(dt,x,z);

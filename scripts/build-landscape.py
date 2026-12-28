@@ -4,6 +4,7 @@ import runpy
 import sys
 
 from shapely.geometry import LineString, Polygon
+from shapely.ops import linemerge
 
 district = runpy.run_path(str(Path(__file__).with_name("build-district.py")))
 
@@ -34,6 +35,8 @@ def build(ways):
             continue
         frame = list(area.minimum_rotated_rectangle.exterior.coords)[:4]
         areas.append([kind, list(area.exterior.coords)[:-1], [[round(x, 2), round(z, 2)] for x, z in frame]])
+    merged = linemerge(tracks)
+    tracks = [list(line.coords) for line in getattr(merged, "geoms", [merged])]
     district["write"]("landscape.json", dict(tracks=tracks, areas=areas))
     print(len(tracks), "metro ways,", len(areas), "amenity and sports areas")
 

@@ -51,14 +51,15 @@ async function start(){
   }
   resize();
   addEventListener('resize',resize);
-  const layers=['madhapur.json','relief.json','surface.bin','extra-buildings.json','shops.json'];
-  const [data,relief,samples,extra,shops]=await Promise.all(layers.map(async url=>{
+  const layers=['madhapur.json','relief.json','surface.bin','extra-buildings.json','shops.json','landscape.json'];
+  const [data,relief,samples,extra,shops,landscape]=await Promise.all(layers.map(async url=>{
     const res=await fetch(url);
     if(!res.ok)throw new Error('Missing '+url);
     return url.endsWith('bin')?new Uint8Array(await res.arrayBuffer()):res.json();
   }));
   const sky=createSky(T,scene);
   data.buildings.push(...extra);
+  data.landscape=landscape;
   const world=createDistrict(T,scene,data,relief,samples,shops,locations);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));

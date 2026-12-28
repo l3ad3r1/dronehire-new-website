@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed road and shoulder exclusion for rocks, shrubs and trunks, with two passing clearance tests. Extracted 15 Metro ways and 89 amenity and sports polygons from the Telangana map.
-- In progress, rendering the new layers. Next, verify coverage and flight clearance.
+- Completed ground textures for mapped land uses, 89 sports and amenity areas and elevated Hyderabad Metro geometry. Merged connected tracks and added clearance checks. All 25 tests passed.
+- In progress, checking building coverage. Next, load the integrated city on localhost.
 
 ## Hyderabad Flight Lab — completed
 
