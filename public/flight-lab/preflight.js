@@ -1,109 +1,233 @@
-/* Preflight exercise. All telemetry and the return-path scenario are simulated. */
-function createPreflight({locations, onLocation, onLaunch, onCancel, battery = () => 100}) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'pf-dialog';
-  dialog.setAttribute('aria-labelledby', 'pf-title');
-  dialog.innerHTML = `
-    <div class="pf-kicker">DRONE<span>HIRE</span> &nbsp; / &nbsp; MAVIC 3 PRO · SIMULATOR</div>
-    <div class="pf-line">
-      <h1 id="pf-title">Preflight check</h1>
-      <output aria-live="polite"></output>
+/* Shared ground exercise for free flight and lessons. No real aircraft connection. */
+function preparationState(){
+  const arms=[false,false,false,false], props=[false,false,false,false];
+  let powered=false, area=false, home=false, altitude=0, armed=false, height=0;
+  const ready=()=>powered && area && home && altitude>40;
+  return {
+    arms,props,ready,
+    unfold(i){if(i>=0 && i<4)arms[i]=true;},
+    inspect(i){if(arms.every(Boolean) && i>=0 && i<4)props[i]=true;},
+    power(){return powered=props.every(Boolean);},
+    check(clear,pin,metres){if(!armed){area=clear;home=pin;altitude=metres;}},
+    arm(){return armed=ready();},
+    lift(dt,input){if(armed && input)height=Math.min(2,height+Math.min(.15,dt)*1.25);return height;}
+  };
+}
+
+function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100}){
+  const T=THREE, dialog=document.createElement('dialog');
+  dialog.className='pf-dialog';
+  dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
+  dialog.innerHTML=`
+    <div class="pf-head">
+      <div><small>DRONEHIRE &nbsp; / &nbsp; FLIGHT LAB</small><strong>DJI Mavic 3 Pro</strong></div>
+      <select aria-label="Launch site"></select>
     </div>
-    <progress max="5" value="0" aria-label="Checks completed"></progress>
-    <label class="pf-line pf-site">Launch site <select autofocus></select></label>
-    <div class="pf-row">
-      <div><strong>Aircraft &amp; controller</strong><p id="pf-telemetry">Test the link, sensors and battery.</p></div>
-      <button id="pf-test" type="button">Run test</button>
+    <div class="pf-strip"></div>
+    <div class="pf-layout">
+      <div class="pf-stage">
+        <canvas aria-label="Interactive Mavic 3 Pro on a landing pad"></canvas>
+        <span class="pf-live">POWER OFF</span>
+        <div class="pf-pins"></div>
+      </div>
+      <div class="pf-instructions">
+        <div class="pf-copy" aria-live="polite"></div>
+        <div class="pf-tools"></div>
+      </div>
     </div>
-    <label class="pf-row">
-      <input type="checkbox">
-      <span><strong>Propellers checked</strong><span>Arms unfolded, blades secure and undamaged.</span></span>
-    </label>
-    <label class="pf-row">
-      <input type="checkbox">
-      <span><strong>Launch area checked</strong><span>Check for people, wires and overhead obstacles.</span></span>
-    </label>
-    <div class="pf-row">
-      <div><strong>Home point</strong><p id="pf-home"></p></div>
-      <button id="pf-pin" type="button">Set home</button>
-    </div>
-    <label class="pf-row pf-return">
-      <span><strong>Return altitude</strong><span>Practice route · 40 m rooftop</span></span>
-      <select aria-label="Practice return altitude above launch">
-        <option value="">Choose</option>
-        <option value="30">30 m</option>
-        <option value="40">40 m</option>
-        <option value="60">60 m</option>
-      </select>
-    </label>
-    <p class="pf-feedback" role="status"></p>
-    <div class="pf-line pf-actions">
-      <button id="pf-reset" type="button">Reset</button>
-      <button id="pf-launch" type="button" disabled>Launch drone &nbsp; ↑</button>
-    </div>
-    <div class="pf-line pf-note">
-      <span>Practice only · No real flight clearance</span>
-      ${onCancel ? '<button id="pf-cancel" type="button">Cancel</button>' : '<a href="/training/lessons" target="_top">Flight school →</a>'}
-    </div>`;
+    <div class="pf-foot"><button id="pf-reset">Reset</button><span>Simulated flight only</span>
+    ${onCancel?'<button id="pf-cancel">Cancel</button>':'<a href="/training/lessons" target="_top">Flight school →</a>'}</div>`;
   document.body.append(dialog);
-  const find = selector => dialog.querySelector(selector);
-  const site = find('.pf-site select'), altitude = find('.pf-return select');
-  const [props, area] = dialog.querySelectorAll('input');
-  const test = find('#pf-test'), pin = find('#pf-pin'), launch = find('#pf-launch');
-  locations.forEach((name, index) => site.add(new Option(name, index)));
-
-  function refresh() {
-    const clearsRoof = Number(altitude.value) > 40;
-    const count = [test.disabled, props.checked, area.checked, pin.disabled, clearsRoof].filter(Boolean).length;
-    find('output').textContent = count + ' / 5';
-    find('progress').value = count;
-    find('#pf-telemetry').textContent = test.disabled ? 'Linked · Sensors OK · Battery ' + battery() + '%' : 'Test the link, sensors and battery.';
-    test.textContent = test.disabled ? '✓ Passed' : 'Run test';
-    pin.textContent = pin.disabled ? '✓ Saved' : 'Set home';
-    find('#pf-home').textContent = locations[site.selectedIndex];
-    const wrong = Boolean(altitude.value) && !clearsRoof;
-    altitude.setAttribute('aria-invalid', String(wrong));
-    launch.disabled = count !== 5;
-    const status = find('.pf-feedback');
-    status.textContent = wrong ? 'Too low. Choose a height above the practice rooftop.'
-      : !launch.disabled ? 'All checks complete. Ready for simulated takeoff.'
-      : clearsRoof ? 'Return path clears the roof. Finish the remaining checks.'
-      : 'Choose a return height that clears the rooftop.';
+  const $=selector=>dialog.querySelector(selector);
+  const site=$('select'),stage=$('.pf-stage'),canvas=$('canvas'),pins=$('.pf-pins'),tools=$('.pf-tools');
+  locations.forEach((name,i)=>site.add(new Option(name,i)));
+  const steps=['Arms','Propellers','Power','Checks','Takeoff'];
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
+  renderer.outputEncoding=T.sRGBEncoding;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(38,1,.005,25);
+  const sun=new T.DirectionalLight(0xfff0da,1.15);
+  sun.position.set(-1,2,1);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-.55,right:.55,top:.55,bottom:-.55,near:.1,far:4});
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.0006;
+  scene.add(sun,new T.HemisphereLight(0xe1eeff,0xffecd6,.86));
+  createLaunchPad(T,scene);
+  const drone=createMavic(T);
+  const {model,arms}=drone;
+  model.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
+  scene.add(model);
+  const v=new T.Vector3(), aim=new T.Vector3(), focus=new T.Vector3(), destination=new T.Vector3();
+  const extension=[0,0,0,0], blades=[0,0,0,0];
+  let state,step,chosen,hold,powerTime,last,request,height,spinning,zoom,angle,drag;
+  let markers=[];
+  function action(label,handler,primary=false,parent=tools){
+    const button=document.createElement('button');
+    button.textContent=label;button.type='button';button.onclick=handler;
+    if(primary)button.className='pf-primary';
+    parent.append(button);
+    return button;
   }
-
-  function reset() {
-    test.disabled = pin.disabled = props.checked = area.checked = false;
-    altitude.value = '';
-    refresh();
+  function clear(){
+    hold=false;drag=null;markers=[];pins.replaceChildren();tools.replaceChildren();
   }
-  function open(index) {
-    site.selectedIndex = index;
-    reset();
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
+  function describe(title,body){
+    $('.pf-copy').innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
   }
-  site.onchange = () => {
-    reset();
-    onLocation(site.selectedIndex);
+  function marker(i,label,fn){
+    const pin=action(i+1,fn,false,pins);
+    pin.setAttribute('aria-label',label);pin.title=label;
+    markers.push({pin,i});
+  }
+  function show(next){
+    clear();step=next;chosen=-1;
+    $('.pf-strip').innerHTML=steps.map((s,i)=>'<span class="'+(i<step?'done':i===step?'current':'')+'">'+(i<step?'✓ ':i+1+' ')+s+'</span>').join('');
+    if(step<2){
+      const inspecting=step===1;
+      const flags=inspecting?state.props:state.arms;
+      const count=flags.filter(Boolean).length;
+      describe(inspecting?'Inspect the propellers':'Unfold the arms',
+        inspecting?'Select a motor to spread its blades and inspect both tips.':'Tap each numbered motor to swing its arm into place. Drag the pad to rotate.');
+      arms.forEach((arm,i)=>{
+        if(flags[i])return;
+        marker(i,(inspecting?'Inspect ':'Unfold ')+arm.name,()=>{
+          if(inspecting)inspect(i);
+          else{state.unfold(i);show(state.arms.every(Boolean)?1:0);}
+        });
+      });
+      tools.innerHTML='<span class="pf-count">'+count+' / 4 '+(inspecting?'inspected':'unfolded')+'</span>';
+    }else if(step===2){
+      describe('Power on','Hold the power button on the battery for one second. Watch for the status lights.');
+      powerTime=0;
+      const power=action('⏻',null,false,pins);
+      power.className='pf-power';power.setAttribute('aria-label','Hold power button');
+      markers.push({pin:power,i:-1});
+      bindHold(power);
+      tools.innerHTML='<progress aria-label="Power hold" value="0" max="1"></progress>';
+    }else if(step===3){
+      $('.pf-live').textContent='LINKED · '+battery()+'%';
+      describe('Prepare for launch','Controller linked · Sensors OK. Choose a return height above a 40 m practice rooftop.');
+      tools.innerHTML=`<label><input type="checkbox"> Launch area clear of people and obstacles</label>
+        <label><input type="checkbox"> Confirm home at the selected site</label>
+        <select aria-label="Practice return altitude"><option value="">Return height</option><option>30 m</option><option>40 m</option><option>60 m</option></select>
+        <span role="status"></span>`;
+      const [area,home]=tools.querySelectorAll('input'),select=tools.querySelector('select');
+      const arm=action('Start motors',()=>{if(state.arm())show(4);},true);
+      arm.disabled=true;
+      const validate=()=>{
+        const metres=parseInt(select.value)||0;
+        state.check(area.checked,home.checked,metres);
+        tools.querySelector('[role=status]').textContent=metres&&metres<=40?'Too low to clear the rooftop.':'';
+        arm.disabled=!state.ready()||battery()<=0;
+      };
+      area.onchange=home.onchange=select.onchange=validate;
+    }else{
+      drone.motors(true);
+      $('.pf-live').textContent='MOTORS ON';
+      describe('Lift off manually','Hold ↑ or the throttle below. Release to hover. Reach 2 m to enter the flight view.');
+      tools.innerHTML='<output>0.0 m / 2 m</output>';
+      bindHold(action('↑ Hold to climb',null,true));
+    }
+  }
+  function inspect(i){
+    clear();chosen=i;spinning=0;
+    describe(arms[i].name+' propeller','Check both blade edges, orange tips and the hub. Turn the blades to see the other side.');
+    const confirm=action('Blades intact',()=>{
+      state.inspect(i);show(state.props.every(Boolean)?2:1);
+    },true);
+    confirm.disabled=true;
+    action('Turn blades',()=>{spinning+=Math.PI;confirm.disabled=false;});
+    action('Back',()=>show(1));
+  }
+  function bindHold(b){
+    b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);hold=true;};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onblur=()=>hold=false;
+    b.onkeydown=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();hold=true;}};
+    b.onkeyup=()=>hold=false;
+    b.oncontextmenu=e=>e.preventDefault();
+  }
+  function reset(){
+    state=preparationState();height=0;spinning=0;zoom=0;angle=.28;
+    drone.power(false);
+    model.position.y=.062;
+    arms.forEach((a,i)=>{extension[i]=blades[i]=0;a.setExtension(0);a.setBlades(0);});
+    $('.pf-live').textContent='POWER OFF';
+    show(0);
+  }
+  function frame(now){
+    if(!dialog.open)return;
+    const dt=Math.min(.15,(now-last)/1000);last=now;
+    const smooth=1-Math.exp(-dt*9);
+    if(step===2){
+      powerTime=hold?powerTime+dt:0;
+      tools.querySelector('progress').value=powerTime;
+      if(powerTime>=1&&state.power()){drone.power(true);show(3);}
+    }
+    if(step===4){
+      drone.motors(true);
+      height=state.lift(dt,hold);
+      tools.querySelector('output').textContent=height.toFixed(1)+' m / 2 m';
+      if(height>=2){
+        hold=false;dialog.close();onLaunch(site.selectedIndex,height);return;
+      }
+    }
+    const w=stage.clientWidth,h=stage.clientHeight;
+    const dpr=Math.min(2,devicePixelRatio);
+    if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
+      renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+      camera.aspect=w/h;camera.updateProjectionMatrix();
+    }
+    model.position.y=.062+height;
+    arms.forEach((arm,i)=>{
+      extension[i]=Math.min(1,extension[i]+(state.arms[i]?dt*2.15:0));
+      const open=state.props[i]||chosen===i;
+      blades[i]=Math.max(0,Math.min(1,blades[i]+dt*(open?2.5:-2.5)));
+      if(arm.extension!==extension[i])arm.setExtension(extension[i]);
+      if(arm.blades!==blades[i])arm.setBlades(blades[i]);
+    });
+    if(chosen>=0&&spinning>0){
+      const delta=Math.min(spinning,dt*6);
+      arms[chosen].hub.rotation.y+=delta;spinning-=delta;
+    }
+    drone.update(dt,-.1);
+    focus.set(0,.04+height,0);
+    if(chosen>=0)arms[chosen].hub.getWorldPosition(focus);
+    const span=chosen>=0?.32:step===0?.55:step===2?.47:.65;
+    const pitch=step===4?.68:chosen>=0?1.31:1.06;
+    const dist=(span+Math.min(height*.75,1.25))/(.688*Math.min(camera.aspect,1));
+    zoom=zoom?zoom+(dist-zoom)*smooth:dist;
+    aim.lerp(focus,smooth);
+    destination.setFromSphericalCoords(zoom,Math.PI/2-pitch,angle);
+    camera.position.copy(aim).add(destination);camera.lookAt(aim);
+    renderer.render(scene,camera);
+    for(const {pin,i} of markers){
+      if(i<0)v.set(0,35,43).applyMatrix4(model.matrixWorld);
+      else arms[i].hub.getWorldPosition(v);
+      v.project(camera);
+      pin.style.left=Math.min(w-23,Math.max(23,(v.x+1)*w/2))+'px';
+      pin.style.top=Math.min(h-23,Math.max(23,(1-v.y)*h/2))+'px';
+    }
+    request=requestAnimationFrame(frame);
+  }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;};
+  canvas.onpointermove=e=>{if(drag!==null){angle-=(e.clientX-drag)*.012;drag=e.clientX;}};
+  canvas.onlostpointercapture=()=>drag=null;
+  site.disabled=locations.length===1;
+  site.onchange=()=>{reset();onLocation(site.selectedIndex);};
+  $('#pf-reset').onclick=reset;
+  function cancel(){if(onCancel&&dialog.open){hold=false;dialog.close();onCancel();}}
+  if(onCancel)$('#pf-cancel').onclick=cancel;
+  dialog.oncancel=e=>{e.preventDefault();cancel();};
+  dialog.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.code==='ArrowUp'&&step===4&&e.target!==site){e.preventDefault();hold=true;}
   };
-  test.onclick = () => { test.disabled = true; refresh(); props.focus(); };
-  pin.onclick = () => { pin.disabled = true; refresh(); altitude.focus(); };
-  props.onchange = area.onchange = altitude.onchange = refresh;
-  find('#pf-reset').onclick = () => { reset(); site.focus(); };
-  launch.onclick = () => {
-    refresh();
-    if (!dialog.open || launch.disabled) return;
-    dialog.close();
-    onLaunch(site.selectedIndex);
-  };
-  function cancel() {
-    if (!onCancel || !dialog.open) return;
-    dialog.close();
-    onCancel();
-  }
-  if (onCancel) find('#pf-cancel').onclick = cancel;
-  if (locations.length === 1) site.disabled = true;
-  dialog.addEventListener('cancel', event => { event.preventDefault(); cancel(); });
-  dialog.addEventListener('keydown', event => event.stopPropagation());
-  return {open};
+  dialog.onkeyup=e=>{if(e.code==='ArrowUp')hold=false;};
+  window.addEventListener('blur',()=>hold=false);
+  return {open(index){
+    site.selectedIndex=index;reset();
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;cancelAnimationFrame(request);
+    last=performance.now();request=requestAnimationFrame(frame);
+  }};
 }

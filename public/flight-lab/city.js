@@ -64,30 +64,28 @@ async function start(){
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set(), left=[0,0],right=[0,0];
-  let phase='prepare', pad, target, liftStart, liftDuration;
+  let phase='prepare', pad, target, redraw=true;
   function stopInput(){
     keys.clear(); left.fill(0); right.fill(0); drag=null;
     for(const thumb of document.querySelectorAll('.stick i'))thumb.style.transform='';
     vx=vz=vy=0;
   }
   function preview(index){
-    stopInput();
+    stopInput();redraw=true;
     el('places').selectedIndex=index;
     const p=locations[index];
     [x,z]=p; yaw=p[3]*rad; pitch=p[4]*rad;
-    pad=world.clearance(x,z);
+    redraw=true;pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
     y=pad;
   }
   const checklist=createPreflight({
     locations:Array.from(el('places').options,o=>o.text),
     onLocation:preview,
-    onLaunch(index){
+    onLaunch(index,height){
       if(phase!=='prepare')return;
       preview(index);
-      phase='lift';liftStart=performance.now();
-      liftDuration=Math.min(4,1.6+(target-pad)/27);
-      document.body.dataset.phase=phase;
+      phase='fly';y=pad+height;pitch=-.035;document.body.dataset.phase=phase;
       view.focus({preventScroll:true});
     }
   });
@@ -144,6 +142,8 @@ async function start(){
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){
+    if(phase==='prepare'&&!redraw){last=now;requestAnimationFrame(frame);return;}
+    redraw=false;
     const dt=clamp((now-last)/1000,0,.085);
     last=now;
     const turn=held('KeyE','ArrowRight')-held('KeyQ','ArrowLeft')+left[0];
@@ -157,15 +157,7 @@ async function start(){
     vz+=((side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-vz)*smooth;
     vy+=(up*13-vy)*smooth;
     let warning='';
-    if(phase==='lift'){
-      const t=clamp((now-liftStart)/(liftDuration*1000),0,1);
-      y=pad+(target-pad)*t*t*(3-2*t);
-      warning='Auto takeoff · Climbing to the launch view';
-      if(t===1){
-        phase='fly';document.body.dataset.phase=phase;
-        warning='';
-      }
-    }else if(phase==='fly'){
+    if(phase==='fly'){
     const nx=clamp(x+vx*dt,-2100,2100),nz=clamp(z+vz*dt,-2100,2100);
     const limit=world.clearance(nx,nz)+2;
     if(limit>y+.8){vx=vz=0;warning='Obstacle ahead · Climb to clear';}
@@ -176,8 +168,8 @@ async function start(){
     if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.
-    camera.position.set(x,phase==='prepare'?target:phase==='lift'?Math.max(y,pad+1.4):y,z);
-    const look=phase==='lift'?pitch*clamp((y-pad)/15,0,1):pitch;
+    camera.position.set(x,phase==='prepare'?target:y,z);
+    const look=pitch;
     camera.rotation.set(look,-yaw+aircraft.angle,-.026*turn,'YXZ');
     sky.position.copy(camera.position);
     world.update(dt,x,z,renderer,camera);

@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the hinged Mavic 3 Pro with separate blade, battery and motor states and a textured ground pad. Model interlock and dimensions tests passed.
-- In progress, integrate the manual preparation sequence with city and lesson controls. Next, verify shared launch state tests.
+- Completed hands-on preparation in both modes. Verified unfolding, four propeller inspections, hold-to-power, motor start, hover at 0.9 m and manual handoff at 2 m. Flight School marked the takeoff lesson complete. All 19 tests passed.
+- Local preview ready at http://localhost:3001/training. Next, check touch controls on a physical mobile device before publishing.
 
 ## Hyderabad Flight Lab — completed
 

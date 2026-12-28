@@ -4,7 +4,7 @@ let state=P.fresh(), paused=false, view='chase', lesson=0, hover=0, route=0, tur
 try{completed=JSON.parse(localStorage.getItem('dronehire-flight-lessons')||localStorage.getItem('lift-lessons')||'[]');if(!Array.isArray(completed))completed=[];completed=completed.filter(x=>Number.isInteger(x)&&x>=0&&x<5);}catch{}
 const keys=new Set(), sticks={left:{x:0,y:0},right:{x:0,y:0}};
 const targets=[{x:0,z:-15},{x:15,z:-15},{x:15,z:0}];
-const lessons=[['Take off','Meet your aircraft','Let’s get off the ground.','Select Preflight or press Space. Complete the checks, then launch to hover at 2 m.'],['Find your hover','Altitude & steady control','Find a steady hover.','Use W to rise to 3–5 m, then release the controls. Hold steady for 5 seconds.'],['Turn with confidence','Yaw & orientation','See where the nose goes.','Hold A or D to turn through 360°. Notice that the forward direction turns with you.'],['Fly a simple route','Pitch & roll','Follow the orange beacons.','Fly within 2.5 m of each beacon at 3–7 m altitude. Arrows move relative to the nose.'],['Bring it home','Controlled landing','Finish with a gentle landing.','Return to the H pad. Brake, then descend with S or Land. Keep descent below 1 m/s.']];
+const lessons=[['Take off','Meet your aircraft','Let’s get off the ground.','Select Preflight or press Space. Prepare the aircraft, then hold the throttle to climb to 2 m.'],['Find your hover','Altitude & steady control','Find a steady hover.','Use W to rise to 3–5 m, then release the controls. Hold steady for 5 seconds.'],['Turn with confidence','Yaw & orientation','See where the nose goes.','Hold A or D to turn through 360°. Notice that the forward direction turns with you.'],['Fly a simple route','Pitch & roll','Follow the orange beacons.','Fly within 2.5 m of each beacon at 3–7 m altitude. Arrows move relative to the nose.'],['Bring it home','Controlled landing','Finish with a gentle landing.','Return to the H pad. Brake, then descend with S or Land. Keep descent below 1 m/s.']];
 function notify(t){$('notice').textContent=t;}
 function save(){try{localStorage.setItem('dronehire-flight-lessons',JSON.stringify(completed));}catch{}}
 function renderLessons(){
@@ -72,9 +72,12 @@ function togglePause(value=!paused){paused=value;clearInput();$('pauseOverlay').
 const lessonChecks=createPreflight({
  locations:['Training pad'],onLocation:()=>{},battery:()=>Math.round(state.battery),
  onCancel:()=>viewport.focus({preventScroll:true}),
- onLaunch(){
+ onLaunch(index,height){
   clearInput();
-  if(!paused&&!state.airborne){P.takeoff(state);notify(state.event||'Reset to start a new flight.');}
+  if(!paused&&!state.airborne&&state.battery>0){
+    state.y=height;state.airborne=true;state.auto=null;
+    notify('Manual takeoff complete. Hold your hover.');
+  }
   viewport.focus({preventScroll:true});
  }
 });

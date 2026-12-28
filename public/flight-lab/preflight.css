@@ -1,50 +1,54 @@
-dialog.pf-dialog {
-  width:min(406px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 20px);
-  margin:auto auto auto clamp(12px, 5vw, 80px); padding:20px 22px 14px;
-  color:#f8fbfc; background:rgba(12,30,41,.96); border:1px solid #ffffff38;
-  border-radius:18px; box-shadow:0 22px 72px #00101e65; color-scheme:dark;
-  font:14px/1.3 Arial,sans-serif; overflow:auto; overscroll-behavior:contain;
+dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:18px;background:#10212b;color:#f8fbfc;width:min(940px,96vw);max-width:none;max-height:min(96dvh,740px);overflow:auto;overscroll-behavior:contain;font:14px/1.35 Arial,sans-serif;box-shadow:0 25px 90px #00101e80;color-scheme:dark}
+.pf-dialog::backdrop{background:#07142394}
+.pf-dialog *{box-sizing:border-box}
+.pf-dialog .pf-head,.pf-dialog .pf-foot,.pf-dialog .pf-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 20px}
+.pf-dialog strong{font:700 19px Arial,sans-serif}
+.pf-dialog small,.pf-dialog .pf-count,.pf-dialog .pf-live{font:700 11px monospace;color:#ffa66d;letter-spacing:.08em;display:block;margin-bottom:4px}
+.pf-dialog .pf-strip{padding:0 20px;gap:5px}
+.pf-strip span{font:600 12px Arial,sans-serif;color:#9eafb8;flex:1;white-space:nowrap;border-bottom:3px solid #364754;padding:5px 0 10px}
+.pf-strip span.current{color:white;border-color:#ff8d47}
+.pf-strip span.done{color:#9ce3bc;border-color:#72c49b}
+.pf-layout{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;margin:16px 20px 0;gap:20px}
+.pf-dialog .pf-stage{position:relative;min-width:0;height:min(55dvh,450px);overflow:hidden;border-radius:12px;background:#4a4843}
+.pf-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.pf-dialog .pf-live{pointer-events:none;position:absolute;left:10px;top:10px;background:#10212bd9;color:white;padding:7px 10px;border-radius:6px}
+.pf-dialog h2{font:700 23px/1.12 Arial,sans-serif;margin:0;color:white;text-transform:none;letter-spacing:-.02em}
+.pf-dialog p{margin:7px 0 0;color:#c5d2d9;font:14px/1.45 Arial,sans-serif}
+.pf-dialog button,.pf-dialog select{cursor:pointer;appearance:auto;display:block;flex:none;background:#243d4c;color:white;border-radius:8px;height:39px;min-width:0;white-space:nowrap;padding:0 12px;border:1px solid #ffffff35;font:600 13px Arial,sans-serif;letter-spacing:normal;text-transform:none;box-shadow:none;touch-action:none;user-select:none}
+.pf-dialog button:hover{background:#395766}
+.pf-dialog button.pf-primary{background:#ff914e;color:#131d27;border:none}
+.pf-dialog button:disabled{opacity:.42;cursor:not-allowed}
+.pf-dialog :focus-visible{outline:3px solid #ffcd73;outline-offset:2px}
+.pf-dialog .pf-pins button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:38px;height:38px;background:#e9580e;border:2px solid white;font:bold 16px Arial;padding:0;box-shadow:0 0 0 6px #ff741f50,0 2px 10px #0007}
+.pf-dialog .pf-pins .pf-power{font-size:25px;width:48px;height:48px}
+.pf-dialog .pf-pins button:active{background:#007a5e}
+.pf-dialog .pf-tools{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pf-tools progress,.pf-tools label{display:flex;gap:9px;align-items:center;width:100%;font:13px Arial,sans-serif;accent-color:#ff914e}
+.pf-tools input{appearance:auto;flex:none;height:18px;width:18px;margin:0}
+.pf-tools output{font:bold 16px monospace}
+.pf-tools [role=status]{color:#ffb781;font-size:12px}
+.pf-tools [role=status]:empty{display:none}
+.pf-dialog .pf-foot{font:12px Arial;color:#b6c6ce}
+.pf-dialog .pf-foot button,.pf-dialog .pf-foot a{background:none;border:none;color:#ffa66d;height:24px;line-height:24px;padding:0}
+@media(max-width:780px){
+ .pf-dialog .pf-head,.pf-dialog .pf-foot{padding:9px 14px}
+ .pf-dialog .pf-strip{padding:0 14px}
+ .pf-dialog .pf-layout{display:block;margin:10px 14px 0}
+ .pf-dialog .pf-stage{height:clamp(205px,44dvh,355px)}
+ .pf-dialog .pf-instructions{padding:12px 0 0}
+ .pf-dialog .pf-tools{margin-top:8px}
+ .pf-dialog h2{font-size:19px}
+ .pf-dialog p{font-size:13px;margin-top:4px}
+ .pf-dialog small{font-size:9px}
+ .pf-dialog strong{font-size:16px}
+ .pf-dialog .pf-head select{max-width:45%;padding:0 5px}
+ .pf-strip span{font-size:10px}
 }
-.pf-dialog::backdrop{background:#00142140;backdrop-filter:none}
-.pf-dialog .pf-kicker{font:600 10px monospace;letter-spacing:.1em;color:#c3d0d7}
-.pf-dialog .pf-kicker span,.pf-dialog output{color:#ff9c5a}
-.pf-dialog h1{font:700 25px/1.12 Arial,sans-serif;letter-spacing:-.035em;margin:8px 0}
-.pf-dialog output{font:600 13px monospace}
-.pf-dialog progress{display:block;height:4px;width:100%;border:none;border-radius:8px;overflow:hidden;accent-color:#ff9049}
-.pf-dialog progress::-webkit-progress-bar{background:#344751}
-.pf-dialog progress::-webkit-progress-value{background:#ff9049;transition:width .18s}
-.pf-dialog .pf-line,.pf-dialog .pf-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.pf-dialog .pf-site{padding:10px 0;font-weight:600}
-.pf-dialog .pf-row{border-top:1px solid #ffffff24;padding:9px 0}
-.pf-dialog .pf-row:has(input){justify-content:flex-start;cursor:pointer}
-.pf-dialog input{appearance:auto;width:19px;height:19px;accent-color:#87ddb3;margin:0;cursor:pointer;flex:none}
-.pf-dialog strong{font:600 14px/1.25 Arial,sans-serif}
-.pf-dialog p,.pf-dialog strong+span{display:block;color:#c3d0d7;font:12px/1.35 Arial,sans-serif;margin:2px 0 0}
-.pf-dialog button,.pf-dialog select{
-  color:white;background:#223e4c;border:1px solid #ffffff35;border-radius:8px;
-  height:35px;padding:0 10px;display:block;font:600 13px Arial,sans-serif;
-  cursor:pointer;box-shadow:none;flex:none;
-}
-.pf-dialog button:enabled:hover,.pf-dialog select:enabled:hover{background:#305365}
-.pf-dialog :focus-visible{outline:2px solid #ffae75;outline-offset:2px}
-.pf-dialog button:disabled{opacity:1;cursor:default;background:#193f3b;color:#9ff2c5;border-color:#81ebbf45}
-.pf-dialog .pf-feedback{font-size:12px;color:#c3d0d7;margin:1px 0 11px}
-.pf-dialog:has([aria-invalid=true]) .pf-feedback{color:#ffac83}
-.pf-dialog:has(#pf-launch:enabled) .pf-feedback{color:#9ff2c5}
-.pf-dialog .pf-actions button{height:42px}
-.pf-dialog #pf-launch{background:#ff9049;color:#152632;flex:1;border:none;font-size:14px}
-.pf-dialog #pf-launch:enabled:hover{background:#ffad77}
-.pf-dialog #pf-launch:disabled{background:#334956;color:#afc0c9;cursor:not-allowed}
-.pf-dialog .pf-note{font-size:11px;color:#b3c2ca;margin-top:8px}
-.pf-dialog .pf-note a,.pf-dialog #pf-cancel{font:600 12px Arial,sans-serif;color:#ffae75;background:none;padding:0;border:0;height:auto;white-space:nowrap;line-height:24px}
-@media(max-width:490px),(max-height:610px){
-  dialog.pf-dialog{margin:auto;padding:14px 16px 10px}
-  .pf-dialog .pf-row{padding:7px 0}
-  .pf-dialog .pf-note{font-size:10px}
-}
-@media(max-height:470px) and (min-width:630px){
-  dialog.pf-dialog[open]{margin:auto;display:grid;grid-template-columns:1fr 1fr;column-gap:20px;width:min(760px,96vw)}
-  .pf-dialog .pf-kicker,.pf-dialog .pf-line:has(h1),.pf-dialog progress,.pf-dialog .pf-note{grid-column:1/-1}
-  .pf-dialog .pf-row,.pf-dialog .pf-site{padding:5px 0}
-  .pf-dialog .pf-feedback{align-self:center;margin:0}
+@media(max-height:480px) and (min-width:570px){
+ .pf-dialog .pf-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .pf-dialog .pf-stage{height:62dvh}
+ .pf-dialog .pf-head{padding:6px 14px}
+ .pf-dialog .pf-foot{padding:4px 14px}
+ .pf-dialog h2{font-size:16px}
+ .pf-dialog p{font-size:12px}
 }

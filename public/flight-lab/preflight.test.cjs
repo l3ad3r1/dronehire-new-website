@@ -1,52 +1,50 @@
-const {test} = require('node:test');
-const assert = require('node:assert/strict');
-const {runInNewContext} = require('node:vm');
-const {readFileSync} = require('node:fs');
-
-function fixture() {
-  const fields = {}, boxes = [{focus(){}},{}], flights=[];
-  const dialog = {
-    setAttribute(){}, addEventListener(){},
-    querySelector(key){return fields[key]??={focus(){},add(){},setAttribute(){}};},
-    querySelectorAll(){return boxes;},
-    showModal(){this.open=true;},close(){this.open=false;}
-  };
-  const document = {createElement:()=>dialog,body:{append(){}}};
-  const setup = runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\ncreatePreflight',
-    {document,Option:class {}});
-  const ui=setup({locations:['Lake','Bridge'],onLocation(){},onLaunch:i=>flights.push(i)});
-  ui.open(0);
-  function prepare(){
-    fields['#pf-test'].onclick();
-    fields['#pf-pin'].onclick();
-    boxes.forEach(box=>{box.checked=true;box.onchange();});
-  }
-  return {fields,flights,prepare,ui,launch:fields['#pf-launch'],alt:fields['.pf-return select']};
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {runInNewContext}=require('node:vm');
+const {readFileSync}=require('node:fs');
+const setup=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\npreparationState');
+function prepared(){
+  const state=setup();
+  for(let i=0;i<4;i++)state.unfold(i);
+  for(let i=0;i<4;i++)state.inspect(i);
+  state.power();
+  return state;
 }
 
-test('launch is gated, the practice height must clear the roof and launch fires once',()=>{
-  const {launch,prepare,alt,flights}=fixture();
-  assert.equal(launch.disabled,true);
-  prepare();
-  for(const height of ['','30','40']){
-    alt.value=height;alt.onchange();launch.onclick();
-    assert.equal(launch.disabled,true);
-    assert.equal(flights.length,0);
+test('all four arms must unfold and all propellers must be inspected before power',()=>{
+  const state=setup();
+  state.inspect(0);
+  assert.equal(state.props[0],false);
+  for(let i=0;i<4;i++)state.unfold(i);
+  for(let i=0;i<4;i++){
+    assert.equal(state.power(),false);
+    state.inspect(i);
   }
-  alt.value='60';alt.onchange();
-  assert.equal(launch.disabled,false);
-  launch.onclick();launch.onclick();
-  assert.deepEqual(flights,[0]);
+  assert.equal(state.power(),true);
 });
 
-test('site changes, reset and reopening invalidate previous checks',()=>{
-  const {fields,prepare,alt,ui,launch}=fixture();
-  const site=fields['.pf-site select'];
-  for(const action of [()=>{site.selectedIndex=1;site.onchange();},fields['#pf-reset'].onclick,()=>ui.open(0)]){
-    prepare();alt.value='60';alt.onchange();
-    assert.equal(launch.disabled,false);
-    action();
-    assert.equal(fields.progress.value,0);
-    assert.equal(launch.disabled,true);
+test('home, area and obstacle exercise gate motor start',()=>{
+  const state=prepared();
+  for(const conditions of [[false,true,60],[true,false,60],[true,true,30],[true,true,40]]){
+    state.check(...conditions);
+    assert.equal(state.arm(),false);
+    assert.equal(state.lift(.1,true),0);
   }
+  state.check(true,true,60);
+  assert.equal(state.arm(),true);
+  assert.equal(state.lift(.1,false),0);
+});
+
+test('manual lift stops on release, hands off at two metres and resets on next session',()=>{
+  const state=prepared();
+  state.check(true,true,60);
+  state.arm();
+  const first=state.lift(.1,true);
+  assert.ok(first>0 && first<2);
+  assert.equal(state.lift(.1,false),first);
+  for(let i=0;i<30;i++)state.lift(.1,true);
+  assert.equal(state.lift(.1,false),2);
+  const fresh=setup();
+  assert.equal(fresh.ready(),false);
+  assert.equal(fresh.lift(.1,true),0);
 });
