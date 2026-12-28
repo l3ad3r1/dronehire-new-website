@@ -10,11 +10,11 @@ function preparationState(){
     power(){return powered=props.every(Boolean);},
     check(clear,pin,metres){if(!armed){area=clear;home=pin;altitude=metres;}},
     arm(){return armed=ready();},
-    lift(dt,input){if(armed && input)height=Math.min(2,height+Math.min(.15,dt)*1.25);return height;}
+    lift(dt,input){if(armed && input)height=Math.min(2,height+Math.min(.15,dt)*1.25*Math.max(0,Math.min(1,Number(input))));return height;}
   };
 }
 
-function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
@@ -35,6 +35,7 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
         <div class="pf-tools"></div>
       </div>
     </div>
+    <div class="remote-dock pf-remote" hidden></div>
     <div class="pf-foot"><button id="pf-reset">Reset</button><span>Simulated flight only</span>
     ${onCancel?'<button id="pf-cancel">Cancel</button>':'<a href="/training/lessons" target="_top">Flight school →</a>'}</div>`;
   document.body.append(dialog);
@@ -42,6 +43,17 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
   const site=$('select'),stage=$('.pf-stage'),canvas=$('canvas'),pins=$('.pf-pins'),tools=$('.pf-tools');
   locations.forEach((name,i)=>site.add(new Option(name,i)));
   const steps=['Arms','Propellers','Power','Checks','Takeoff'];
+  const dock=$('.pf-remote');
+  const trainer=createRemote(dock,{
+    mode:remote.mode,
+    onMode:mode=>{remote.setMode(mode);const menu=document.getElementById('mode');if(menu)menu.value=mode;},
+    onBrake:()=>{hold=false;}
+  });
+  function displayRadio(show){
+    trainer.clear();dock.hidden=!show;
+    dialog.classList.toggle('using-rc',show);
+    trainer.setMode(remote.mode);
+  }
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.outputEncoding=T.sRGBEncoding;
   renderer.shadowMap.enabled=true;
@@ -69,7 +81,7 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
     return button;
   }
   function clear(){
-    hold=false;drag=null;markers=[];pins.replaceChildren();tools.replaceChildren();
+    hold=false;drag=null;pins.hidden=false;markers=[];pins.replaceChildren();tools.replaceChildren();
   }
   function describe(title,body){
     $('.pf-copy').innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
@@ -80,7 +92,7 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
     markers.push({pin,i});
   }
   function show(next){
-    clear();step=next;chosen=-1;
+    clear();displayRadio(next===4);step=next;chosen=-1;
     $('.pf-strip').innerHTML=steps.map((s,i)=>'<span class="'+(i<step?'done':i===step?'current':'')+'">'+(i<step?'✓ ':i+1+' ')+s+'</span>').join('');
     if(step<2){
       const inspecting=step===1;
@@ -96,6 +108,16 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
         });
       });
       tools.innerHTML='<span class="pf-count">'+count+' / 4 '+(inspecting?'inspected':'unfolded')+'</span>';
+      if(!inspecting){
+        const practice=action('Practice sticks',()=>{
+          const open=dock.hidden;
+          displayRadio(open);
+          practice.textContent=open?'Back to arms':'Practice sticks';
+          pins.hidden=open;
+          if(open)describe('Mode 2 · Motors off','Left stick controls lift and yaw. Right stick controls pitch and roll. Drag either one to see its effect.');
+          else show(0);
+        });
+      }
     }else if(step===2){
       describe('Power on','Hold the power button on the battery for one second. Watch for the status lights.');
       powerTime=0;
@@ -124,7 +146,7 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
     }else{
       drone.motors(true);
       $('.pf-live').textContent='MOTORS ON';
-      describe('Lift off manually','Hold ↑ or the throttle below. Release to hover. Reach 2 m to enter the flight view.');
+      describe('Lift off manually','Push the left stick up to climb. Centre it to hover. At 2 m, both sticks control the aircraft.');
       tools.innerHTML='<output>0.0 m / 2 m</output>';
       bindHold(action('↑ Hold to climb',null,true));
     }
@@ -163,12 +185,17 @@ function createPreflight({locations,onLocation,onLaunch,onCancel,battery=()=>100
       tools.querySelector('progress').value=powerTime;
       if(powerTime>=1&&state.power()){drone.power(true);show(3);}
     }
+    if(!dock.hidden){
+      const {left,right}=trainer;
+      const up=hold?1:left[1];
+      trainer.update(height,0,0,{up,yaw:left[0],forward:right[1],right:right[0]});
+    }
     if(step===4){
       drone.motors(true);
-      height=state.lift(dt,hold);
+      height=state.lift(dt,hold?1:trainer.left[1]);
       tools.querySelector('output').textContent=height.toFixed(1)+' m / 2 m';
       if(height>=2){
-        hold=false;dialog.close();onLaunch(site.selectedIndex,height);return;
+        hold=false;trainer.clear();dialog.close();onLaunch(site.selectedIndex,height);return;
       }
     }
     const w=stage.clientWidth,h=stage.clientHeight;

@@ -44,8 +44,8 @@ async function start(){
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(60,1,.28,5500);
   function resize(){
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(innerWidth*innerHeight))));
-    renderer.setSize(innerWidth,innerHeight,false);
-    camera.aspect=innerWidth/innerHeight;
+    renderer.setSize(view.clientWidth,view.clientHeight,false);
+    camera.aspect=view.clientWidth/view.clientHeight;
     camera.fov=camera.aspect<1?78:60;
     camera.updateProjectionMatrix();
   }
@@ -63,11 +63,23 @@ async function start(){
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
-  const rad=Math.PI/180, keys=new Set(), left=[0,0],right=[0,0];
+  const rad=Math.PI/180, keys=new Set();
   let phase='prepare', pad, target, redraw=true;
+  const remote=createRemote(el('city-remote'),{
+    enabled:()=>phase==='fly',mode:'normal',
+    onBrake:()=>{stopInput();view.focus();},
+    onMode:()=>view.focus()
+  });
+  const {left,right}=remote;
+  el('remote-toggle').onclick=()=>{
+    stopInput();
+    const hide=document.body.classList.toggle('rc-hidden');
+    el('remote-toggle').setAttribute('aria-pressed',String(!hide));
+    view.focus();
+  };
+  new ResizeObserver(resize).observe(view);
   function stopInput(){
-    keys.clear(); left.fill(0); right.fill(0); drag=null;
-    for(const thumb of document.querySelectorAll('.stick i'))thumb.style.transform='';
+    keys.clear(); remote.clear(); drag=null;
     vx=vz=vy=0;
   }
   function preview(index){
@@ -75,12 +87,12 @@ async function start(){
     el('places').selectedIndex=index;
     const p=locations[index];
     [x,z]=p; yaw=p[3]*rad; pitch=p[4]*rad;
-    redraw=true;pad=world.clearance(x,z);
+    pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
     y=pad;
   }
   const checklist=createPreflight({
-    locations:Array.from(el('places').options,o=>o.text),
+    remote,locations:Array.from(el('places').options,o=>o.text),
     onLocation:preview,
     onLaunch(index,height){
       if(phase!=='prepare')return;
@@ -127,18 +139,6 @@ async function start(){
   };
   view.onlostpointercapture=()=>{drag=null;};
   view.onwheel=e=>{if(phase==='fly')pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);};
-  for(const [name,state] of [['leftStick',left],['rightStick',right]]){
-    const stick=el(name),thumb=stick.querySelector('i');
-    stick.onpointerdown=e=>{if(phase!=='fly')return;stick.setPointerCapture(e.pointerId);stick.onpointermove(e);};
-    stick.onpointermove=e=>{
-      if(!stick.hasPointerCapture(e.pointerId))return;
-      const b=stick.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2;
-      const length=Math.max(37,Math.hypot(u,v));
-      state[0]=u/length;state[1]=-v/length;
-      thumb.style.transform='translate('+state[0]*37+'px,'+(-state[1]*37)+'px)';
-    };
-    stick.onlostpointercapture=()=>{state[0]=state[1]=0;thumb.style.transform='';};
-  }
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){
@@ -146,16 +146,17 @@ async function start(){
     redraw=false;
     const dt=clamp((now-last)/1000,0,.085);
     last=now;
-    const turn=held('KeyE','ArrowRight')-held('KeyQ','ArrowLeft')+left[0];
+    const turn=clamp(held('KeyE','ArrowRight')-held('KeyQ','ArrowLeft')+left[0],-1,1);
     yaw+=turn*dt*1.08;
     const forward=held('KeyW')-held('KeyS')+right[1];
     const side=held('KeyD')-held('KeyA')+right[0];
-    const up=held('ArrowUp','Space')-held('ArrowDown','KeyC')+left[1];
-    const speed=(held('ShiftLeft','ShiftRight')?50:21)/Math.max(1,Math.hypot(forward,side));
+    const up=clamp(held('ArrowUp','Space')-held('ArrowDown','KeyC')+left[1],-1,1);
+    const [cruise,climb]={cine:[4,1.5],normal:[12,4],sport:[21,7]}[remote.mode];
+    const speed=(held('ShiftLeft','ShiftRight')?50:cruise)/Math.max(1,Math.hypot(forward,side));
     const smooth=1-Math.exp(-5*dt);
     vx+=((forward*Math.sin(yaw)+side*Math.cos(yaw))*speed-vx)*smooth;
     vz+=((side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-vz)*smooth;
-    vy+=(up*13-vy)*smooth;
+    vy+=(up*climb-vy)*smooth;
     let warning='';
     if(phase==='fly'){
     const nx=clamp(x+vx*dt,-2100,2100),nz=clamp(z+vz*dt,-2100,2100);
@@ -175,7 +176,7 @@ async function start(){
     world.update(dt,x,z,renderer,camera);
     renderer.render(scene,camera);
     if(phase!=='prepare')aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
-      clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),vy/13);
+      clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),clamp(vy/climb,-1,1));
     if(now-hudTime>90){
       hudTime=now;
       const deg=((Math.round(yaw/rad)%360)+360)%360;
@@ -185,6 +186,7 @@ async function start(){
       el('coords').textContent=(data.origin[0]-z/110680).toFixed(5)+'° N  '+(data.origin[1]+x/106230).toFixed(5)+'° E';
       el('notice').textContent=warning;
       radar(x,z,yaw);
+      remote.update(y-world.ground(x,z),Math.hypot(vx,vz),yaw,{up,yaw:turn,forward,right:side});
     }
     requestAnimationFrame(frame);
   }

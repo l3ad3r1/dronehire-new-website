@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fly Hyderabad · DroneHire</title>
 <link rel="stylesheet" href="city.css">
-<link rel="stylesheet" href="preflight.css">
+<link rel="stylesheet" href="preflight.css"><link rel="stylesheet" href="rc-shell.css"><link rel="stylesheet" href="remote.css">
 </head>
 <body>
 <canvas id="view" aria-label="Mavic 3 Pro flight over Hyderabad" tabindex="0"></canvas>
@@ -23,7 +23,7 @@
       <option value="6">Madhapur shops</option>
       <option value="7">Bawarchi</option>
     </select>
-    <button id="camera" title="Mavic 3 Pro · Switch to Front (V)" aria-label="Switch drone camera" aria-keyshortcuts="V"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Chase</span></button>
+    <button id="remote-toggle" aria-pressed="true" aria-label="Show or hide controller">RC</button><button id="camera" title="Mavic 3 Pro · Switch to Front (V)" aria-label="Switch drone camera" aria-keyshortcuts="V"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Chase</span></button>
     <a href="/training/lessons" target="_top">Flight school</a>
     <button id="fullscreen" aria-label="Toggle fullscreen" title="Full screen"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20"><path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/></svg></button>
   </nav>
@@ -39,9 +39,7 @@
   <span><kbd>WASD</kbd> Fly</span><span><kbd>Q E</kbd> Turn</span><span><kbd>↑ ↓</kbd> Climb / descend</span>
   <span>Drag to look</span><span><kbd>Shift</kbd> Boost</span><span><kbd>R</kbd> Preflight</span>
 </div>
-<div class="stick" id="leftStick" aria-label="Turn and change altitude"><i></i><span>TURN · LIFT</span></div>
-<div class="stick" id="rightStick" aria-label="Move sideways and forward"><i></i><span>MOVE</span></div>
-<div class="map"><canvas id="radar" width="320" height="320"></canvas><b>N</b></div>
+<div id="city-remote" class="remote-dock"></div><div class="map"><canvas id="radar" width="320" height="320"></canvas><b>N</b></div>
 <footer><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="DATA.md" target="_blank" rel="noopener">Copernicus</a> · <a href="extra-buildings.md" target="_blank" rel="noopener">Microsoft footprints</a></footer>
 <div id="loading"><div class="logo">DRONE<span>HIRE</span></div><p>Preparing the Hyderabad skyline…</p></div>
 <script src="vendor/three.min.js"></script>
@@ -53,7 +51,7 @@
 <script src="district.js"></script>
 <script src="mavic.js"></script>
 <script src="aircraft-view.js"></script>
-<script src="launch-pad.js"></script><script src="preflight.js"></script>
+<script src="launch-pad.js"></script><script src="rc-shell.js"></script><script src="remote.js"></script><script src="preflight.js"></script>
 <script src="city.js"></script>
 </body>
 </html>

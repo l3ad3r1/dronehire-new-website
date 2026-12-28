@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), P=FlightPhysics;
 let state=P.fresh(), paused=false, view='chase', lesson=0, hover=0, route=0, turnStart=0, flew=false, completed=[], free=false, sessionDone=false;
 try{completed=JSON.parse(localStorage.getItem('dronehire-flight-lessons')||localStorage.getItem('lift-lessons')||'[]');if(!Array.isArray(completed))completed=[];completed=completed.filter(x=>Number.isInteger(x)&&x>=0&&x<5);}catch{}
-const keys=new Set(), sticks={left:{x:0,y:0},right:{x:0,y:0}};
+const keys=new Set();
 const targets=[{x:0,z:-15},{x:15,z:-15},{x:15,z:0}];
 const lessons=[['Take off','Meet your aircraft','Let’s get off the ground.','Select Preflight or press Space. Prepare the aircraft, then hold the throttle to climb to 2 m.'],['Find your hover','Altitude & steady control','Find a steady hover.','Use W to rise to 3–5 m, then release the controls. Hold steady for 5 seconds.'],['Turn with confidence','Yaw & orientation','See where the nose goes.','Hold A or D to turn through 360°. Notice that the forward direction turns with you.'],['Fly a simple route','Pitch & roll','Follow the orange beacons.','Fly within 2.5 m of each beacon at 3–7 m altitude. Arrows move relative to the nose.'],['Bring it home','Controlled landing','Finish with a gentle landing.','Return to the H pad. Brake, then descend with S or Land. Keep descent below 1 m/s.']];
 function notify(t){$('notice').textContent=t;}
@@ -66,11 +66,28 @@ function updateLandmarkLabels(dt){
   if(visible){label.style.left=`${(labelPoint.x+1)*50}%`;label.style.top=`${Math.max(28,(1-labelPoint.y)*50)}%`;}
  });
 }
-function input(){return {up:(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-sticks.left.y,yaw:(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+sticks.left.x,forward:(keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-sticks.right.y,right:(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0)+sticks.right.x};}
-function clearInput(){keys.clear();for(const side of ['left','right']){sticks[side].x=sticks[side].y=0;$(side+'Stick').querySelector('.stick-knob').style.transform='';}}
+const remote=createRemote($('school-remote'),{
+  enabled:()=>!paused&&!document.querySelector('dialog[open]'),
+  mode:$('mode').value,
+  onMode:mode=>{$('mode').value=mode;viewport.focus({preventScroll:true});},
+  onBrake:()=>{
+    clearInput();
+    state.auto=null;state.vx=state.vy=state.vz=0;
+    notify('Brake applied. Release the sticks to hover.');
+    viewport.focus({preventScroll:true});
+  }
+});
+$('mode').onchange=()=>remote.setMode($('mode').value);
+function input(){
+ const {left,right}=remote;
+ const key=k=>Number(keys.has(k));
+ return {up:key('KeyW')-key('KeyS')+left[1],yaw:key('KeyD')-key('KeyA')+left[0],
+  forward:key('ArrowUp')-key('ArrowDown')+right[1],right:key('ArrowRight')-key('ArrowLeft')+right[0]};
+}
+function clearInput(){keys.clear();remote.clear();}
 function togglePause(value=!paused){paused=value;clearInput();$('pauseOverlay').hidden=!paused;$('pauseBtn').innerHTML=paused?'▶ <span>Resume</span>':'Ⅱ <span>Pause</span>';}
 const lessonChecks=createPreflight({
- locations:['Training pad'],onLocation:()=>{},battery:()=>Math.round(state.battery),
+ remote,locations:['Training pad'],onLocation:()=>{},battery:()=>Math.round(state.battery),
  onCancel:()=>viewport.focus({preventScroll:true}),
  onLaunch(index,height){
   clearInput();
@@ -114,8 +131,6 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.data
 let wasPaused=false;function openGuide(){wasPaused=paused;togglePause(true);$('guide').showModal();}for(const id of ['guideBtn','helpBtn'])$(id).onclick=openGuide;$('closeGuide').onclick=()=>$('guide').close();$('guide').addEventListener('close',()=>togglePause(wasPaused));$('trainingTab').onclick=()=>{viewport.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});viewport.focus({preventScroll:true});};
 const flightKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='Space'&&e.target.tagName==='BUTTON')return;if(flightKeys.includes(e.code)){e.preventDefault();if(!paused)keys.add(e.code);}if(e.repeat)return;if(e.code==='Space'){e.preventDefault();toggleFlight();}if(e.code==='KeyP')togglePause();if(e.code==='KeyR')reset();if(e.code==='KeyC')setView(['chase','pilot','top'][(['chase','pilot','top'].indexOf(view)+1)%3]);});document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{if(state.airborne)togglePause(true);else clearInput();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.airborne)togglePause(true);});
-for(const side of ['left','right']){const el=$(side+'Stick');let pointer=null;const move=e=>{if(e.pointerId!==pointer||paused)return;const r=el.getBoundingClientRect(),limit=r.width*.33;let x=(e.clientX-r.left-r.width/2)/limit,y=(e.clientY-r.top-r.height/2)/limit;const len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}sticks[side]={x,y};};el.onpointerdown=e=>{if(paused)return;pointer=e.pointerId;el.setPointerCapture(pointer);move(e);};el.onpointermove=move;const release=()=>{pointer=null;sticks[side]={x:0,y:0};};el.onpointerup=release;el.onpointercancel=release;el.onlostpointercapture=release;}
-const stickParents={left:$('leftStick').parentElement,right:$('rightStick').parentElement}; const touchLayout=matchMedia('(max-width:850px), (pointer: coarse)'); function placeSticks(){for(const side of ['left','right']){const el=$(side+'Stick');if(touchLayout.matches)viewport.append(el);else stickParents[side].prepend(el);}} touchLayout.addEventListener('change',placeSticks);placeSticks();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;const controls=input();for(const k in controls)controls[k]=P.clamp(controls[k],-1,1);
  if(!paused){P.update(state,controls,dt,$('mode').value,$('wind').checked,world.obstacles);if(state.event)notify(state.event);if(missionRun){HyderabadMissions.update(missionRun,state,dt);updateMissionUI();}else lessonUpdate(dt);}
  const missionStep=missionRun&&HyderabadMissions.current(missionRun);
@@ -131,7 +146,7 @@ let last=performance.now();function frame(now){requestAnimationFrame(frame);cons
  $('alt').innerHTML=`${state.y.toFixed(1)} <small>m</small>`;$('speed').innerHTML=`${Math.hypot(state.vx,state.vz).toFixed(1)} <small>m/s</small>`;$('distance').innerHTML=`${Math.hypot(state.x,state.z).toFixed(1)} <small>m</small>`;$('timer').textContent=`${String(Math.floor(state.time/60)).padStart(2,'0')}:${String(Math.floor(state.time%60)).padStart(2,'0')}`;$('battery').innerHTML=`${Math.ceil(state.battery)} <small>%</small>`;
  const deg=((state.yaw*180/Math.PI)%360+360)%360;$('heading').textContent=`${['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]} · ${String(Math.floor(deg)).padStart(3,'0')}°`;$('flightState').textContent=paused?'Paused':!state.airborne?'Ready for takeoff':state.auto==='return'?'Returning home':state.auto==='land'?'Landing':state.auto==='takeoff'?'Taking off':'In flight · GPS hold';
  $('takeoffBtn').innerHTML=state.airborne?(state.auto==='land'?'× &nbsp; Cancel landing':'↓ &nbsp; Land <kbd>SPACE</kbd>'):'↑ &nbsp; Preflight <kbd>SPACE</kbd>';$('homeBtn').textContent=state.auto==='return'?'× Cancel return':'⌂ Return home';$('takeoffBtn').disabled=paused;$('homeBtn').disabled=paused;
- for(const [side,x,y] of [['left',controls.yaw,-controls.up],['right',controls.right,-controls.forward]]){$(side+'Stick').querySelector('.stick-knob').style.transform=`translate(${x*$(side+'Stick').clientWidth*.33}px,${y*$(side+'Stick').clientWidth*.33}px)`;}mapDraw();
+ remote.update(state.y,Math.hypot(state.vx,state.vz),state.yaw,controls);mapDraw();
 }
 function reportFrameHeight(){if(window.parent===window)return;const main=document.querySelector('main');if(!main)return;const height=Math.ceil(main.getBoundingClientRect().height);window.parent.postMessage({type:'flight-lab:height',height},window.location.origin)}
 if(window.parent!==window){const frameMain=document.querySelector('main');if(frameMain&&'ResizeObserver'in window)new ResizeObserver(reportFrameHeight).observe(frameMain);window.addEventListener('load',reportFrameHeight);window.addEventListener('resize',reportFrameHeight);window.addEventListener('message',event=>{if(event.origin===window.location.origin&&event.data?.type==='flight-lab:request-height')reportFrameHeight()});document.fonts?.ready.then(reportFrameHeight);requestAnimationFrame(()=>requestAnimationFrame(reportFrameHeight))}

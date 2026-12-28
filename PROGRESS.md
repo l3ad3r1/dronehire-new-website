@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed a shared Mode 2 virtual handset with independent pointer capture, response curves, brake and telemetry. All 21 tests passed.
-- In progress, integrating both simulators. Next, confirm preflight and flight handoff.
+- Completed Mode 2 controller practice, manual lift and flight integration for Hyderabad and Flight School. Verified stick takeoff, forward flight and braking in Hyderabad and controller loading in lessons. All 21 tests passed.
+- Local preview ready at http://localhost:3001/training. Next, check simultaneous two-thumb input on mobile hardware before publishing.
 
 ## Hyderabad Flight Lab — completed
 

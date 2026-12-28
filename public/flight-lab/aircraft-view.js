@@ -26,7 +26,7 @@ function createAircraftView(T, renderer, button) {
     model.position.y=.006*Math.sin(time*3.2)+.012*climb;
     update(dt,pitch-tilt);
     sun.position.set(-.54,1,-.26).applyAxisAngle(scene.up,yaw);
-    const front=mode===1, aspect=innerWidth/innerHeight;
+    const {clientWidth:innerWidth,clientHeight:innerHeight}=renderer.domElement; const front=mode===1, aspect=innerWidth/innerHeight;
     const span=front ? Math.min(.70*aspect,.97) : Math.min(.40*aspect,.52);
     const distance=.525/(2*Math.tan(camera.fov*Math.PI/360)*span);
     const elevation=front ? .21 : Math.max(.19,Math.min(1.35,.14-pitch));
