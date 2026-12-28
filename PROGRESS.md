@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed a continuous 49-tile Hyderabad world with shared elevations, local road and building meshes, satellite colour, landmarks and a single flight coordinate system. In-flight destinations now guide the player without resetting the aircraft.
-- In progress, route validation. Next, check the Durgam Cheruvu to Charminar route, tile cleanup, HUD and preflight changes.
+- Completed automated checks for all 84 shared terrain edges and a single-scene streaming loop from Durgam Cheruvu to Charminar, Hussain Sagar, Golconda and back, sampling every 50 m with a simplified renderer. Both tests passed.
+- In progress, browser verification. Next, verify manual flight across a tile boundary and document continuous map sources.
 
 ## Hyderabad Flight Lab — completed
 
