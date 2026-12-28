@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed hands-on preparation in both modes. Verified unfolding, four propeller inspections, hold-to-power, motor start, hover at 0.9 m and manual handoff at 2 m. Flight School marked the takeoff lesson complete. All 19 tests passed.
-- Local preview ready at http://localhost:3001/training. Next, check touch controls on a physical mobile device before publishing.
+- Completed a shared Mode 2 virtual handset with independent pointer capture, response curves, brake and telemetry. All 21 tests passed.
+- In progress, integrating both simulators. Next, confirm preflight and flight handoff.
 
 ## Hyderabad Flight Lab — completed
 

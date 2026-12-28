@@ -1,0 +1,40 @@
+.remote-dock{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%;color:#fff}
+.remote-dock[hidden]{display:none}
+.remote-dock .dh-rc{width:min(100%,580px);flex:none}
+.remote-dock .rc-feedback{font:600 12px/1.3 Arial,sans-serif;color:#edf5fc;text-align:center;white-space:pre-wrap;min-height:16px}
+#school-remote{padding:12px 8px 8px;background:linear-gradient(#152633,#0a1922)}
+#school-remote .dh-rc{width:min(95%,460px)}
+dialog.pf-dialog.using-rc{max-height:96dvh}
+.pf-dialog.using-rc .pf-stage{height:clamp(138px,32dvh,300px)}
+.pf-dialog .pf-remote{margin:10px 14px 0}
+.pf-remote .dh-rc{width:min(100%,470px,65dvh)}
+.pf-dialog.using-rc .pf-tools{margin-top:6px}
+.pf-dialog.using-rc .pf-tools button{height:32px}
+.pf-dialog.using-rc .pf-foot{padding-block:6px}
+@media(max-width:780px){
+ .pf-dialog.using-rc .pf-stage{height:clamp(125px,29dvh,260px)}
+ .pf-dialog.using-rc .pf-layout{margin-top:6px}
+ .pf-dialog.using-rc .pf-instructions{padding-top:6px}
+ .pf-dialog.using-rc h2{font-size:16px}
+ .pf-dialog.using-rc p{font-size:12px}
+}
+#city-remote{position:absolute;inset:auto 0 0;padding:6px 0 20px;background:linear-gradient(#102531,#09151e);height:var(--deck)}
+#city-remote .dh-rc{width:var(--radio)}
+body:has(#city-remote){--radio:min(94vw,510px,77dvh);--deck:calc(var(--radio)*.3091 + 48px)}
+body[data-phase="prepare"] #city-remote,.rc-hidden #city-remote{display:none}
+body[data-phase="fly"]:not(.rc-hidden) #view{height:calc(100% - var(--deck))}
+body[data-phase="fly"]:not(.rc-hidden) .cross{top:calc((100% - var(--deck))/2)}
+body:not(.rc-hidden) #guide{display:none}
+body:not(.rc-hidden) #readout{bottom:22px}
+@media(max-width:1020px),(pointer:coarse){
+ body:not(.rc-hidden) #readout{display:none}
+ body:not(.rc-hidden) #city-remote~.map{width:86px;height:86px;right:10px;top:auto;bottom:calc(var(--deck) + 8px)}
+}
+@media(max-height:480px){
+ body:not(.rc-hidden) #city-remote~.map,body:not(.rc-hidden) #bearing{display:none}
+ #city-remote .rc-feedback{font-size:10px}
+ body:has(#city-remote){--radio:min(85vw,88dvh)}
+}
+@media(max-width:495px){#fullscreen{display:none}#remote-toggle{padding:0 7px}}
+@media(max-width:365px){nav select#places{max-width:96px}#camera svg{display:none}}
+
