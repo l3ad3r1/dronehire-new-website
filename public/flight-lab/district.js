@@ -172,7 +172,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   ctx.fillStyle='rgba(14,31,24,.38)';
   createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
     ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
-  });
+  },roads);
   const terrain=new T.PlaneGeometry(size,size,200,200);
   terrain.rotateX(-Math.PI/2);
   const vertices=terrain.attributes.position;

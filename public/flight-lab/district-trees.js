@@ -1,5 +1,37 @@
+/* Keep granite footprints clear of the road and its painted shoulder. */
+function createRoadClearance(roads) {
+  const cells = new Map(), cellSize = 32;
+  const key = (x,z) => Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
+  for (const road of roads) {
+    const pad = road.width/2 + 1.3;
+    for (let i=1; i<road.points.length; i++) {
+      const a=road.points[i-1], b=road.points[i];
+      const segment=[a[0],a[2],b[0],b[2],pad];
+      for (let x=Math.floor((Math.min(a[0],b[0])-pad)/cellSize); x<=Math.floor((Math.max(a[0],b[0])+pad)/cellSize); x++) {
+        for (let z=Math.floor((Math.min(a[2],b[2])-pad)/cellSize); z<=Math.floor((Math.max(a[2],b[2])+pad)/cellSize); z++) {
+          const k=x+','+z;
+          if (!cells.has(k)) cells.set(k,[]);
+          cells.get(k).push(segment);
+        }
+      }
+    }
+  }
+  return (x,z,radius=0) => {
+    for (let cx=Math.floor((x-radius)/cellSize); cx<=Math.floor((x+radius)/cellSize); cx++) {
+      for (let cz=Math.floor((z-radius)/cellSize); cz<=Math.floor((z+radius)/cellSize); cz++) {
+        for (const [ax,az,bx,bz,pad] of cells.get(key(cx*cellSize,cz*cellSize))||[]) {
+          const dx=bx-ax,dz=bz-az, length=dx*dx+dz*dz;
+          const t=length ? Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/length)) : 0;
+          if ((x-ax-t*dx)**2+(z-az-t*dz)**2 <= (pad+radius)**2) return false;
+        }
+      }
+    }
+    return true;
+  };
+}
+
 /* Generated foliage and exposed granite for the district flight scene. */
-function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
+function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads) {
   'use strict';
   let seed = 74171;
   function random() {
@@ -101,6 +133,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
   }
 
   const trees = [[], [], []], stones = [];
+  const roadClear = createRoadClearance(roads);
   let treeCount = 0;
   const step = 8;
   function plant(x, z, type, height, width) {
@@ -135,6 +168,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
         const sz = z + Math.sin(angle + i * 2.4) * i * size * .49;
         if (Math.max(Math.abs(sx), Math.abs(sz)) >= extent || cover(sx, sz) !== kind) continue;
         const r = size * (1 - i * .21);
+        if (!roadClear(sx,sz,r)) continue;
         stones.push([sx, ground(sx, sz), sz, r, r * (.5 + random() * .69), r * .87]);
         if (shade) shade(sx, sz, r);
       }
@@ -153,6 +187,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
     const height = type === 2 ? 10 + random() * 7 :
       (kind === 'scrub' ? 4 : 6) + random() * (kind === 'park' ? 10 : 7);
     const width = height * (type === 2 ? .47 : .69 + random() * .56);
+    if (!roadClear(x,z,.65)) continue;
     plant(x, z, type, height, width);
     // Short, spreading shrubs fill gaps below the mature canopy.
     const neighbours = shore ? 4 : wild ? 2 : 0;
@@ -162,6 +197,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade) {
       const sx = x + 5 * Math.cos(angle), sz = z + 5 * Math.sin(angle);
       if (cover(sx, sz) !== kind) continue;
       const h = 1.7 + random() * 4;
+      if (!roadClear(sx,sz,h*.25)) continue;
       plant(sx, sz, i % 2, h, h * (1.14 + random() * .6));
     }
   }
