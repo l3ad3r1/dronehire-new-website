@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed nearby granite masonry detailing for Golconda. Verified revised launch views, island telemetry at 2.0 m and all 30 simulator tests.
-- In progress, source attribution and rebuild instructions. Next, verify final Git state.
+- Completed three new flight districts with mapped streets, building footprints, terrain, businesses and 3D landmarks. Verified manual takeoff at Charminar, Hussain Sagar and Golconda Fort and return to Madhapur. All 30 tests passed. Sources and rebuild steps are in DATA.md.
+- Local preview ready at http://localhost:3001/training. Next, check mobile performance before publishing.
 
 ## Hyderabad Flight Lab — completed
 

@@ -11,3 +11,24 @@ The flight scene is an artistic reconstruction. Estimated building heights, faca
 The bridge follows the mean bearing of the two mapped roadways. The three spans, one median cable plane and 13 stays on each side of each pylon follow the [Indian Roads Congress engineering guide, section 6.5.2, figure 6.35](https://dor.gov.np/qrdc/publication/qrdc-others/force/irc-sp-137-2-23-guidelines-for-design-construction-and-maintenance-of-extradosed-bridges#page=79). The road elevation, anchor placements and tower contours are approximations.
 
 [landscape.json](landscape.json) is an adapted OpenStreetMap database under the same ODbL terms and attribution as madhapur.json. Run `python scripts/build-landscape.py telangana-latest.osm.pbf` with the district dependencies. It includes clipped elevated Metro track alignments, outdoor parking, sports fields and campus boundaries. Deck elevations, supports, paving, parking bays and field markings are illustrative.
+
+## Additional Hyderabad districts
+
+Each district loads independently. The 5 km square includes a 400 m scenery margin along each side. The following machine-readable databases and [monument outlines](monument-map.js) are adapted from the same Telangana extract © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The origin field gives the latitude and longitude at the centre. Coordinates use the same east and south convention as Madhapur.
+
+| District | Roads and footprints | Amenities and tracks | Businesses |
+| --- | --- | --- | --- |
+| Hussain Sagar | [Map](sagar/madhapur.json) | [Landscape](sagar/landscape.json) | [Shops](sagar/shops.json) |
+| Charminar | [Map](charminar/madhapur.json) | [Landscape](charminar/landscape.json) | [Shops](charminar/shops.json) |
+| Golconda Fort | [Map](golconda/madhapur.json) | [Landscape](golconda/landscape.json) | [Shops](golconda/shops.json) |
+
+The Copernicus elevation and Sentinel-2 credits above apply to each district's relief.json and surface.bin. The new districts use the same source tiles, with elevations stored in decimetres relative to 500 m. The simulator flattens the lake, estimates missing heights and interprets the historic buildings, island statue and walls with original 3D geometry. The rendered architecture is approximate.
+
+Rebuild from the repository root with the same inputs and dependencies as Madhapur.
+
+```sh
+python scripts/build-hyderabad.py telangana-latest.osm.pbf Copernicus_DSM_COG_10_N17_00_E078_00_DEM.tif
+python scripts/build-city-details.py telangana-latest.osm.pbf
+python scripts/build-monuments.py telangana-latest.osm.pbf
+python scripts/build-surfaces.py
+```
