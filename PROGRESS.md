@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed a regression test that generates over 15,000 granite meshes on an all-rock district and checks their scaled footprints against mapped roadways. All three clearance tests passed.
-- In progress, final building coverage and simulator checks. Next, rerun the full test suite and verify the local preview.
+- Completed road clearance for rocks and vegetation, Metro viaducts, 89 mapped outdoor areas, parked vehicles and 180 net additional roofs across the 5 km × 5 km district. All 27 tests passed, including a full-grid granite stress test. Verified HITEC City flight and Madhapur startup.
+- Local preview ready at http://localhost:3001/training. Next, check frame rate on mobile hardware before publishing.
 
 ## Hyderabad Flight Lab — completed
 
