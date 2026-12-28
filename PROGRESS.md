@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed three new 5 km district map extracts and integrated district selection, separate elevation frames, lake reflections, radar footprints and skyline heights. Verified 17,300 roads and 75,287 building outlines in the new extracts.
-- In progress, 3D monument models and launch testing. Next, check district switching and run regression tests.
+- Completed Charminar arches and four minarets, Hussain Sagar island and Buddha, and Golconda walls, bastions and palace courtyards. Three new tests pass for mapped geometry, launch positions and clearance.
+- In progress, browser verification. Next, check each flight view and finalise district source notes.
 
 ## Hyderabad Flight Lab — completed
 
