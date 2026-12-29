@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed full city behind controller, Street View link, custom Westin, Trident and Cyber Pearl elevations, and 11 sign styles. Browser checked both launches, controller framing and heading updates. All 36 tests passed.
-- No active work. For exact textures, obtain rights-cleared street photos and match them to the mapped shop fronts.
+- Free flight now supports Skip preflight. Added three credited Commons photos for mapped landmarks.
+- In progress — map photo sections to wall geometry and verify launch sites.
 
 ## Hyderabad Flight Lab — completed
 
