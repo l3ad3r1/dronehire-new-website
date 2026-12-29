@@ -104,7 +104,8 @@ function createCityMap(T,scene,launches,changed){
       const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
       const key=tileKey((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2);
       if(!tiles.has(key))tiles.set(key,[]);
-      tiles.get(key).push([kind,name,h,points]);
+      const [cx,cz]=key.split('_').map(v=>Number(v)*tileSize);
+      tiles.get(key).push([kind,name,h,points.map(([x,z])=>[x-cx,z-cz])]);
     }
     return tiles;
   }
@@ -116,7 +117,8 @@ function createCityMap(T,scene,launches,changed){
       get(prefix+'.json'),get(prefix+'.bin'),get(prefix+'-details.json'),
       get(prefix+'-profiles.json'),get(prefix+'-heights.bin'),signNames,
       Math.abs(cx)<=tileSize&&Math.abs(cz)<=tileSize?
-        (westernRoofs??=supplementalRoofs().catch(error=>{westernRoofs=null;throw error;})):null
+        (westernRoofs??=supplementalRoofs().catch(error=>{westernRoofs=null;throw error;}))
+          .then(tiles=>tiles.get(key)||[]):get(prefix+'-roofs.json')
     ]);
     if(!wanted.has(key))return;
     // Bind by source index before landmark replacements or supplemental roofs change order.
@@ -132,9 +134,7 @@ function createCityMap(T,scene,launches,changed){
     const [a,b]=data.site==='city'?[cx,cz]:siteOffset(data.site);
     data.offset=[a-cx,b-cz];
     data.landscape=details;
-    for(const [kind,name,h,points] of extra?.get(key)||[]){
-      data.buildings.push([kind,name,h,points.map(([x,z])=>[x-cx,z-cz])]);
-    }
+    data.buildings.push(...extra);
     const group=new T.Group();
     group.position.set(cx,0,cz);
     const pads=launches.map(([x,z])=>[x-cx,z-cz]);

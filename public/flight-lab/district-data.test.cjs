@@ -85,7 +85,12 @@ test('supplementary buildings fit the western nine tiles and shops fit Madhapur'
   assert.ok(extras.length > 2800);
   assert.ok(extras.some(([, , , pts]) => pts.every(([x,z]) => Math.max(Math.abs(x),Math.abs(z)) > extent)));
   assert.ok(extras.every(([, , height, pts]) => height >= 0 && pts.length >= 3 &&
-    pts.every(([x,z]) => Math.max(Math.abs(x),Math.abs(z)) <= westExtent)));
+    // Whole roofs can extend over a seam. The bounding-box midpoint owns the roof.
+    [0,1].every(axis => {
+      const values=pts.map(p=>p[axis]);
+      const center=(Math.min(...values)+Math.max(...values))/2;
+      return center>=-westExtent && center<westExtent;
+    })));
   assert.ok(shops.length > 500);
   assert.ok(shops.every(([x,z,name,kind]) => Math.max(Math.abs(x),Math.abs(z)) <= extent && name && kind));
 });

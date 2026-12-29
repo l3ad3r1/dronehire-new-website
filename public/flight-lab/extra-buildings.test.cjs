@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const roofs = require('./extra-buildings.json');
 const { areas, tracks } = require('./landscape.json');
-const launches = [[585,830],[598,546],[135,728],[351,372],[-970,-75],[-420,-530],[257,-495],[692,-430],[-510,-1390],[-1032,-193],[13,232]];
+const launches = [[585,830],[598,546],[135,728],[351,372],[-970,-75],[-420,-530],[257,-495],[692,-430],[-510,-1390],[-1032,-193],[13,232],[-934,-833]];
 const campuses = new Set(['school','hospital','college','university']);
 
 function inside([x,z], points) {
@@ -29,4 +29,23 @@ test('supplemental roofs remain clear of mapped open areas and launch sites', ()
     for (const track of tracks) for (let i=1;i<track.length;i++)
       assert.ok(distance(center,track[i-1],track[i])>7.5);
   }
+});
+
+test('outlying supplemental roofs have a single owner and tile-local metre coordinates', () => {
+  const covered = new Set();
+  for(let i=-1;i<=5;i++)for(let j=-1;j<=5;j++){
+    if(i<=1 && j<=1)continue;
+    const key=i+'_'+j;
+    const rings=require('./map/'+key+'-roofs.json');
+    if(rings.length)covered.add(key);
+    for(const [,,height,points] of rings){
+      assert.ok(height>=0 && points.length>=3);
+      for(const axis of [0,1]){
+        const values=points.map(p=>p[axis]);
+        const midpoint=(Math.min(...values)+Math.max(...values))/2;
+        assert.ok(midpoint>=-1250 && midpoint<1250,key);
+      }
+    }
+  }
+  assert.equal(covered.size,40);
 });

@@ -18,15 +18,15 @@ OPEN_SPACE = {
 
 # Camera launch sites in city.js. Keep their landing areas clear.
 LAUNCH_SITES = [(585,830),(598,546),(135,728),(351,372),(-970,-75),
-                (-420,-530),(257,-495),(692,-430),(-510,-1390),(-1032,-193),(13,232)]
+                (-420,-530),(257,-495),(692,-430),(-510,-1390),(-1032,-193),(13,232),(-934,-833)]
 
 
-def western_grid():
-    # Merge all nine tiles before filtering to protect features across seams.
-    district = dict(origin=[17.437, 78.386], extent=3750, roads=[], buildings=[], land=[])
+def city_grid():
+    # Merge all 49 tiles before filtering to protect features across seams.
+    district = dict(origin=[17.437, 78.386], roads=[], buildings=[], land=[])
     landscape = dict(tracks=[], areas=[])
-    for i in range(-1, 2):
-        for j in range(-1, 2):
+    for i in range(-1, 6):
+        for j in range(-1, 6):
             key = f"{i}_{j}"
             tile = json.loads((OUT / "map" / f"{key}.json").read_text(encoding="utf-8"))
             detail = json.loads((OUT / "map" / f"{key}-details.json").read_text(encoding="utf-8"))
@@ -51,6 +51,14 @@ def exclusions(district, landscape):
         if len(points) >= 3:
             yield Polygon(points).buffer(2, quad_segs=2)
     from shapely.geometry import Point
+    # Reserve hand-built monument areas and the three outlying launch pads.
+    fort_x, fort_z = (78.4011-78.386)*106230, (17.437-17.3833)*110680
+    yield Point(fort_x, fort_z).buffer(460)
+    monument = json.loads((OUT / "monument-map.js").read_text(encoding="utf-8").split("const monumentMap=")[1].strip().rstrip(";"))
+    for wall in monument["walls"]:
+        yield LineString([(x+fort_x, z+fort_z) for x, z in wall]).buffer(12)
+    yield Point((78.4747-78.386)*106230, (17.437-17.3616)*110680).buffer(120)
+    yield Point((78.4738-78.386)*106230+164, (17.437-17.4239)*110680+920).buffer(65)
     for x, z in LAUNCH_SITES:
         yield Point(x, z).buffer(15, quad_segs=4)
 
@@ -65,8 +73,7 @@ def exclusions(district, landscape):
 
 def candidates(filename, district):
     lat, lon = district["origin"]
-    extent = district["extent"]
-    bounds = box(-extent, -extent, extent, extent)
+    bounds = box(-3750, -3750, 13750, 13750)
     with gzip.open(filename) as tile:
         for row in tile:
             feature = json.loads(row)
@@ -74,7 +81,7 @@ def candidates(filename, district):
             if geometry["type"] != "Polygon" or len(geometry["coordinates"]) != 1:
                 continue
             ring = geometry["coordinates"][0]
-            if abs(ring[0][0] - lon) * 106230 >= extent or abs(ring[0][1] - lat) * 110680 >= extent:
+            if not (-3750 <= (ring[0][0]-lon)*106230 <= 13750 and -3750 <= (lat-ring[0][1])*110680 <= 13750):
                 continue
             if props["confidence"] is not None and props["confidence"] < .7:
                 continue
@@ -87,7 +94,7 @@ def candidates(filename, district):
 
 
 def supplement(filename):
-    district, landscape = western_grid()
+    district, landscape = city_grid()
     blocked = STRtree(list(exclusions(district, landscape)))
     available = [(p, h) for p, h in candidates(filename, district)
                  if not blocked.query(p, predicate="intersects").size]
@@ -102,7 +109,21 @@ def supplement(filename):
             buildings.append(["yes", "", height, list(polygon.exterior.coords)[:-1]])
     if not buildings:
         raise ValueError("Check the source tile and district coordinates")
-    (OUT / "extra-buildings.json").write_text(json.dumps(buildings, separators=(",", ":")))
+    western = []
+    outer = {(i,j): [] for i in range(-1,6) for j in range(-1,6) if max(i,j)>1}
+    for building in buildings:
+        *tags, points = building
+        x, z = zip(*points)
+        i, j = (int(((min(axis)+max(axis))/2 + 1250)//2500) for axis in (x,z))
+        if (i,j) in outer:
+            local = [(round(a-i*2500,1),round(b-j*2500,1)) for a,b in points]
+            outer[i,j].append([*tags, local])
+        else:
+            western.append(building)
+    (OUT / "extra-buildings.json").write_text(json.dumps(western, separators=(",", ":")))
+    for (i,j), roofs in outer.items():
+        (OUT / "map" / f"{i}_{j}-roofs.json").write_text(json.dumps(roofs, separators=(",", ":")))
+    print(f"Western grid: {len(western)}; outlying tiles: {sum(map(len,outer.values()))}")
     print(f"Added {len(buildings)} footprints, {sum(bool(b[2]) for b in buildings)} with height estimates")
 
 
