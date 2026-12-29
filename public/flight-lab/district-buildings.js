@@ -168,7 +168,7 @@
     // underlying wall visible until its local photo has decoded.
     const crops = {
       cyber: [640, 388,297, 608,295, 608,171, 388,171],
-      ikea: [640, 310,379, 542,410, 542,254, 310,155],
+      ikea: [640, 321,383, 497,405, 497,348, 321,294],
       inorbit: [720, 83,565, 606,719, 599,498, 98,286]
     };
     function photo(id, a, c, bottom, top, start, end, u0=0, u1=1) {
@@ -259,6 +259,9 @@
       }
     }
     // Landmark panels reuse the district's cladding and glazing batches.
+    function ikeaFront(a,c,length) {
+      return length>70 && length<80 && a.x>-1080 && c.x>-1080;
+    }
     function landmarkWall(landmark, walls, roof, a, c, base, height, length) {
       const panel = (from, to, color, start = 0, end = 1) => {
         const glass = color === teal || color === glazing[0];
@@ -271,7 +274,7 @@
         panel(0, .26, glazing[0]);
         panel(.26, .32, yellow);
         panel(.32, 1, blue);
-        if (length > 32) {
+        if (length > 32 && !ikeaFront(a,c,length)) {
           // Plain yellow block lettering on the broad blue elevations.
           const letters = ['11101100101111001110','01001101001100011011','01001110001110011111',
             '01001101001100011011','11101100101111011011'];
@@ -480,10 +483,10 @@
           continue;
         }
         if (landmark==='inorbit' && length>145) {
-          photo('inorbit',a,c,base+height*.42,base+height*.73,.34,.54);
+          photo('inorbit',a,c,base+height*.42,base+height*.73,.395,.565);
         }
-        if (landmark==='ikea' && length>70 && length<80 && a.x>-1080 && c.x>-1080) {
-          photo('ikea',a,c,base,top,.42,.58);
+        if (landmark==='ikea' && ikeaFront(a,c,length)) {
+          photo('ikea',a,c,base+height*.56,top,.446,.554);
         }
         if (landmark) {
           landmarkWall(landmark, walls, roof, a, c, base, height, length);

@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Free flight skip and three photo-textured buildings with direct launch positions.
-- In progress — verify UV mapping and framing at each site.
+- Skip preflight and three local Wikimedia Commons photo textures. Verified Cyber Towers, IKEA and Inorbit from browser hover. All 38 tests passed.
+- No work in progress. For wider coverage match more licensed photos to street-facing walls.
 
 ## Hyderabad Flight Lab — completed
 

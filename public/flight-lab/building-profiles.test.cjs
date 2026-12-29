@@ -40,3 +40,26 @@ test('different residential styles share one wall material with finite geometry'
   assert.ok(patterns.has(3)&&patterns.has(4));
   for(const mesh of group.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
 });
+
+test('street photos attach to the three mapped facades with valid image coordinates',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('./district-buildings.js'),'utf8'),ctx);
+  const rows=[['0_-1',0],['0_0',49],['0_0',2]].map(([tile,i])=>{
+    const [kind,name,,points]=require('./map/'+tile+'.json').buildings[i];
+    return {kind,name,points,base:2,height:24};
+  });
+  class TextureLoader {
+    load(path,onLoad){
+      assert.ok(fs.existsSync(require.resolve('./'+path)));
+      onLoad();
+      return new T.Texture();
+    }
+  }
+  const group=ctx.createDistrictBuildings({...T,TextureLoader},new T.Scene(),rows);
+  for(const id of ['cyber','ikea','inorbit']){
+    const mesh=group.children.find(m=>m.name===id);
+    assert.ok(mesh?.material.visible,id);
+    assert.ok(mesh.geometry.attributes.uv.array.every(v=>v>=0 && v<=1));
+    assert.equal(mesh.geometry.attributes.position.count,id==='cyber'?152:4);
+  }
+});
