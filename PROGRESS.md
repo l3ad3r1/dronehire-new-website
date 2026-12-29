@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Free flight now supports Skip preflight. Added three credited Commons photos for mapped landmarks.
-- In progress — map photo sections to wall geometry and verify launch sites.
+- Free flight skip and three photo-textured buildings with direct launch positions.
+- In progress — verify UV mapping and framing at each site.
 
 ## Hyderabad Flight Lab — completed
 

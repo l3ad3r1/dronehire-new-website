@@ -163,6 +163,32 @@
       vertex(b, upperA.x, top, upperA.y, u0, v0+v, color, 1);
       b.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
     }
+    // Sample only the building sections of the original Commons photographs.
+    // Corners in source pixels, bottom left clockwise in UV space. Keep the
+    // underlying wall visible until its local photo has decoded.
+    const crops = {
+      cyber: [640, 388,297, 608,295, 608,171, 388,171],
+      ikea: [640, 310,379, 542,410, 542,254, 310,155],
+      inorbit: [720, 83,565, 606,719, 599,498, 98,286]
+    };
+    function photo(id, a, c, bottom, top, start, end, u0=0, u1=1) {
+      if (!materials[id]) {
+        const mat = materials[id] = new T.MeshBasicMaterial({visible:false});
+        mat.map = new T.TextureLoader().load('photos/'+id+'.jpg', () => { mat.visible=true; });
+        mat.map.encoding=T.sRGBEncoding;
+        mat.map.anisotropy=4;
+      }
+      const [h,lx,ly,rx,ry,tx,ty,sx,sy] = crops[id];
+      const b=batch('photo',id), i=b.points.length/3;
+      const outward=new T.Vector2(a.y-c.y,c.x-a.x).normalize().multiplyScalar(.24);
+      for (const [t,y,u,upper] of [[start,bottom,u0,false],[end,bottom,u1,false],[end,top,u1,true],[start,top,u0,true]]) {
+        const p=a.clone().lerp(c,t).add(outward);
+        const x=upper?sx+(tx-sx)*u:lx+(rx-lx)*u;
+        const v=upper?sy+(ty-sy)*u:ly+(ry-ly)*u;
+        vertex(b,p.x,y,p.y,x/960,1-v/h,silver,1);
+      }
+      b.indices.push(i,i+1,i+2,i,i+2,i+3);
+    }
     function surface(b, ring, triangles, top, color) {
       const first = b.points.length / 3;
       for (const p of ring) vertex(b, p.x, top, p.y, p.x / 12, p.y / 12, color, 1);
@@ -406,6 +432,8 @@
       const landmark = name && (/\bikea\b/i.test(name) ? 'ikea' : /inorbit/i.test(name) ? 'inorbit'
         : /^Cyber Pearl II?$/i.test(name) ? 'pearl' : /^Westin Hotel$/i.test(name) ? 'westin'
         : /^Trident$/i.test(name) ? 'trident' : /sattva knowledge|knowledge city/i.test(name) ? 'sattva' : /\bt[- ]?hub\b/i.test(name) ? 'thub' : '');
+      // This footprint is labelled with a Cyber Towers tenant in the source tile.
+      const cyber = name === 'PeopleLink Unified Communications Pvt.Ltd' && ring.length===25;
       const old = areaName==='old'||areaName==='fort';
       const material = profile.material || '';
       const retail = building.hasShop || /retail|shop|market/.test(kind+' '+profile.style);
@@ -439,6 +467,24 @@
         const a = ring[j], c = ring[(j + 1) % ring.length];
         const length = a.distanceTo(c);
         if (length < .02) continue;
+        if (cyber) {
+          side(roof,a,c,base,top,copper,length/12,height/12,.75);
+          // Leave the two recessed entrances clear. Each three-storey band
+          // wraps continuously across three adjacent sections of the curve.
+          if ((j<5 || j>7) && (j<17 || j>19)) {
+            const u=(j%3)/3;
+            for(let row=0;row<2;row++){
+              photo('cyber',a,c,base+height*(.08+.445*row),base+height*(.525+.445*row),0,1,u,u+1/3);
+            }
+          }
+          continue;
+        }
+        if (landmark==='inorbit' && length>145) {
+          photo('inorbit',a,c,base+height*.42,base+height*.73,.34,.54);
+        }
+        if (landmark==='ikea' && length>70 && length<80 && a.x>-1080 && c.x>-1080) {
+          photo('ikea',a,c,base,top,.42,.58);
+        }
         if (landmark) {
           landmarkWall(landmark, walls, roof, a, c, base, height, length);
         } else if (style === 'glass' && large) {

@@ -13,7 +13,10 @@ const locations=[
   [692,-430,16.6,-174,-14],
   [164,920,34,-90,-12,'sagar'],
   [21,94,38,-16,-14,'charminar'],
-  [220,-105,122,-85,-12,'golconda']
+  [220,-105,122,-85,-12,'golconda'],
+  [-510,-1390,39,-5,-9],
+  [-1020,-179,15,-137,-10],
+  [-10,236,36,106,-8]
 ].map(([x,z,h,yaw,pitch,site])=>{
   const [dx,dz]=siteOffset(site);
   return [x+dx,z+dz,h+(site?0:56),yaw,pitch,site];
@@ -121,7 +124,7 @@ async function start(){
       if(phase!=='prepare')return;
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
-      phase='fly';y=pad+height;pitch=index===6 ? -.30 : locations[index][5] ? .19 : -.035;
+      phase='fly';y=pad+height;pitch=index===6 ? -.30 : index===13 ? .27 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
       document.body.dataset.phase=phase;
       view.focus();
     }
