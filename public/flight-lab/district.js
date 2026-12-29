@@ -197,14 +197,46 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   const tex=new T.CanvasTexture(canvas);
   tex.anisotropy=4;tex.encoding=T.sRGBEncoding;
   const soil=new T.MeshLambertMaterial({map:tex});
-  // Fine-scale grain breaks up smooth transitions between satellite samples.
+  // Separate the shoulder from the asphalt before applying close-range detail.
+  const paving=document.createElement('canvas');
+  paving.width=paving.height=canvas.width;
+  const pc=paving.getContext('2d');
+  pc.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+  pc.lineJoin=pc.lineCap='round';
+  for(const r of roads)if(!r.bridge&&r.width>=3)stroke(pc,r.p,r.width+2.6,'#00ff00');
+  for(const r of roads)if(!r.bridge)stroke(pc,r.p,r.width,r.width>=3?'#ff0000':'#000');
+  const roadMask=new T.CanvasTexture(paving);
+  soil.addEventListener('dispose',()=>roadMask.dispose());
   soil.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.uniforms.roadMask={value:roadMask};
+    shader.fragmentShader='uniform sampler2D roadMask;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       vec2 p=vUv*2500.;
+      vec2 surface=texture2D(roadMask,vUv).rg;
       vec2 h=fract(vec2(dot(floor(p*2.),vec2(.1031,.11369)),dot(floor(p*.25),vec2(.13787,.09943))));
       h=fract(h*(h.yx+19.19)*131.7);
-      diffuseColor.rgb*=.80+.23*h.x+.14*h.y;
+      float depthMetres=1./gl_FragCoord.w;
+      float detail=1.-smoothstep(12.,85.,depthMetres);
+      float grain=.80+.23*h.x+.14*h.y;
+      if(detail>0.){
+        // Fade fine aggregate before the grains become smaller than a pixel.
+        vec2 chip=floor(p*32.);
+        vec3 q=fract(chip.xyx*vec3(.1031,.1030,.0973));
+        q+=dot(q,q.yzx+33.33);
+        float stone=fract((q.x+q.y)*q.z)-.5;
+        float grit=stone*(1.-smoothstep(4.,20.,depthMetres));
+        grain=mix(grain,.96+.08*h.y+.22*grit,detail);
+        float asphalt=.96+.08*h.y+grit*.48;
+        vec2 block=p*vec2(2.,4.);
+        block.x+=.5*mod(floor(block.y),2.);
+        vec2 joint=abs(fract(block)-.5);
+        float edge=smoothstep(.445,.495,max(joint.x,joint.y));
+        float slab=fract(dot(floor(block),vec2(.371,.641)));
+        float paving=.91+.16*slab-.29*edge+.08*grit;
+        grain=mix(grain,asphalt,surface.r*detail);
+        grain=mix(grain,paving,surface.g*detail);
+      }
+      diffuseColor.rgb*=grain;
     `);
   };
   const floor=new T.Mesh(terrain,soil);

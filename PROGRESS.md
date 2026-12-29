@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Street and metro detail
+
+- Added fine asphalt grain and staggered paving with distance fading. Checked the Madhapur flight and street cameras in Chromium. Metro cars now have detailed cabins, doors, windows and roof equipment with smoother stops and reversals. Five metro checks passed.
+- Next, verify vehicle and pedestrian updates together and run the full flight suite.
+
 ## Street-level exploration
 
 - Added facade and roof detail, 1,544 supplemental roof outlines in western Hyderabad, and a street-level camera. Press G to enter or return, drag to look and use W/S to move along the road.
