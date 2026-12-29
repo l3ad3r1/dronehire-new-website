@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- DroneHire theme applied to lessons, simulator, preflight and free flight. Checked desktop, tablet and mobile layouts. All 38 tests passed and TypeScript reported no errors.
-- No work in progress. Local review routes are /training/lessons and /training.
+- Restored the original simulator and lesson layouts and visual styling. Retained the floating chat overlap fix and circular controller controls. All 38 flight tests passed.
+- No active work.
 
 ## Hyderabad Flight Lab — completed
 

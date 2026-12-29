@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -94,41 +93,43 @@ export default function TrainingPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div className="min-h-screen overflow-x-hidden bg-[#0a0a0a]">
       <Navbar links={NAV_LINKS} hideCta={true} />
 
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <Image src="/images/hero-cityscape.webp" alt="" fill priority unoptimized className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/90 to-background/60 lg:via-background/70 lg:to-background/20" />
-        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 pt-28 lg:pt-36 pb-14 lg:pb-20">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="h-px w-8 shrink-0 bg-primary" />
-            <span className="font-mono text-[10px] sm:text-xs tracking-[0.15em] sm:tracking-[0.2em] text-primary uppercase">Free · Browser-based · No download</span>
+      <section className="relative flex flex-col items-center justify-center text-center px-6 pt-36 pb-20">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+        </div>
+        <div className="relative z-10 max-w-3xl mx-auto">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-8 bg-primary" />
+            <span className="font-mono text-[10px] tracking-[0.3em] text-primary uppercase">Free · Browser-based · No download</span>
+            <div className="h-px w-8 bg-primary" />
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1] mb-6">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.1] mb-6">
             DRONE<br /><span className="text-primary">TRAINING</span>
           </h1>
-          <p className="text-base sm:text-lg text-foreground/80 max-w-lg leading-relaxed mb-3">
+          <p className="text-lg text-white/60 max-w-xl mx-auto leading-relaxed mb-3">
             Explore a stylized Hyderabad flight range and learn Mode 2 controls before touching a real aircraft.
           </p>
-          <p className="text-sm text-foreground/75 max-w-lg leading-relaxed mb-8">
+          <p className="font-mono text-sm text-white/40 max-w-lg mx-auto leading-relaxed mb-10">
             Practice five guided skills or fly scored HITEC City surveys and Durgam Cheruvu bridge inspections in daylight, sunset or monsoon rain.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={scrollToSim}
-              className="inline-flex items-center justify-center gap-2 h-12 px-6 bg-primary text-primary-foreground font-mono text-xs tracking-[0.15em] uppercase hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center justify-center gap-2 h-12 px-8 bg-primary text-white font-mono text-xs tracking-[0.15em] uppercase hover:bg-primary/90 transition-colors"
             >
               START TRAINING →
             </button>
-            <a className="inline-flex items-center justify-center h-12 px-6 border border-border bg-background/60 font-mono text-xs tracking-[0.15em] text-foreground hover:border-primary hover:text-primary transition-colors" href="/training">FLY HYDERABAD →</a>
+            <a className="font-mono text-xs text-white/80 tracking-wide" href="/training">FLY HYDERABAD →</a>
           </div>
         </div>
       </section>
 
       {/* Training modules */}
-      <section className="py-12 lg:py-16 bg-[#121212]">
+      <section className="py-16 bg-[#121212]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-primary" />
@@ -139,12 +140,12 @@ export default function TrainingPage() {
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {MODULES.map((m) => (
-              <div key={m.title} className="border border-white/15 p-6 lg:p-8 hover:border-primary transition-colors">
+              <div key={m.title} className="border border-white/10 p-6 hover:border-primary/40 transition-colors">
                 <div className="font-mono text-xs tracking-[0.2em] text-primary mb-4">MODULE / {m.step}</div>
                 <h3 className="font-display text-sm font-bold tracking-[0.1em] uppercase text-white mb-2">
                   {m.title}
                 </h3>
-                <p className="text-sm text-white/70 leading-relaxed">{m.description}</p>
+                <p className="font-mono text-xs text-white/50 leading-relaxed">{m.description}</p>
               </div>
             ))}
           </div>
@@ -152,13 +153,13 @@ export default function TrainingPage() {
       </section>
 
       {/* Controls reference */}
-      <section className="py-12 bg-background">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+      <section className="py-12 bg-[#0a0a0a]">
+        <div className="max-w-3xl mx-auto px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="h-px w-8 bg-primary" />
             <span className="font-mono text-[10px] tracking-[0.3em] text-primary uppercase">Controls</span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { key: "W / S", action: "Altitude up / down" },
               { key: "A / D", action: "Turn left / right" },
@@ -169,9 +170,9 @@ export default function TrainingPage() {
               { key: "R", action: "Reset flight" },
               { key: "TOUCH", action: "Drag both sticks" },
             ].map(({ key, action }) => (
-              <div key={key} className="border border-border bg-card p-4 sm:p-5">
-                <p className="font-mono text-sm font-bold text-foreground mb-1">{key}</p>
-                <p className="text-xs text-foreground/70 leading-snug">{action}</p>
+              <div key={key} className="border border-white/10 p-4 text-center">
+                <p className="font-mono text-sm font-bold text-primary mb-1">{key}</p>
+                <p className="font-mono text-[10px] text-white/40 leading-snug">{action}</p>
               </div>
             ))}
           </div>

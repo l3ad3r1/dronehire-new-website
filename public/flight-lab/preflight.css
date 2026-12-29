@@ -1,10 +1,5 @@
-dialog.pf-dialog{
- --pf-orange:#ff5500;
- --pf-body:Inter,Arial,sans-serif;
- --pf-mono:'JetBrains Mono',monospace;
- --pf-display:Syncopate,Arial,sans-serif;
- margin:auto;padding:0;border:1px solid #ffffff32;border-radius:4px;background:#121212;color:white;width:min(940px,96vw);max-width:none;max-height:min(96dvh,740px);overflow:auto;overscroll-behavior:contain;font:14px/1.35 var(--pf-body);box-shadow:0 25px 90px #0008;color-scheme:dark}
-.pf-dialog::backdrop{background:#12121299}
+dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:18px;background:#10212b;color:#f8fbfc;width:min(940px,96vw);max-width:none;max-height:min(96dvh,740px);overflow:auto;overscroll-behavior:contain;font:14px/1.35 Arial,sans-serif;box-shadow:0 25px 90px #00101e80;color-scheme:dark}
+.pf-dialog::backdrop{background:#07142394}
 .pf-dialog *{box-sizing:border-box}
 .pf-dialog .pf-head,.pf-dialog .pf-foot,.pf-dialog .pf-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 20px}
 .pf-dialog .pf-head:has(button){flex-wrap:wrap}
@@ -13,46 +8,37 @@ dialog.pf-dialog{
  .pf-dialog .pf-head:has(button)>div{width:100%}
  .pf-dialog .pf-head:has(button) select{margin-left:0;flex:auto;max-width:none}
 }
-.pf-dialog strong{font:700 18px/1.2 var(--pf-display);letter-spacing:-.03em;text-transform:uppercase}
-.pf-dialog small,.pf-dialog .pf-count,.pf-dialog .pf-live{font:600 11px/1.4 var(--pf-mono);color:#ff8040;letter-spacing:.1em;display:block;margin-bottom:4px}
-.pf-dialog small{font-size:10px;letter-spacing:.18em}
-.pf-dialog small::before{content:'';display:inline-block;width:24px;height:1px;background:var(--pf-orange);vertical-align:middle;margin-right:9px}
+.pf-dialog strong{font:700 19px Arial,sans-serif}
+.pf-dialog small,.pf-dialog .pf-count,.pf-dialog .pf-live{font:700 11px monospace;color:#ffa66d;letter-spacing:.08em;display:block;margin-bottom:4px}
 .pf-dialog .pf-strip{padding:0 20px;gap:5px}
-.pf-strip span{font:600 11px var(--pf-mono);color:#aaa;text-transform:uppercase;flex:1;white-space:nowrap;border-bottom:3px solid #363636;padding:5px 0 10px}
-.pf-strip span.current{color:white;border-color:var(--pf-orange)}
+.pf-strip span{font:600 12px Arial,sans-serif;color:#9eafb8;flex:1;white-space:nowrap;border-bottom:3px solid #364754;padding:5px 0 10px}
+.pf-strip span.current{color:white;border-color:#ff8d47}
 .pf-strip span.done{color:#9ce3bc;border-color:#72c49b}
 .pf-layout{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;margin:16px 20px 0;gap:20px}
-.pf-dialog .pf-stage{position:relative;min-width:0;height:min(55dvh,450px);overflow:hidden;border-radius:2px;background:#4a4843}
+.pf-dialog .pf-stage{position:relative;min-width:0;height:min(55dvh,450px);overflow:hidden;border-radius:12px;background:#4a4843}
 .pf-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-.pf-dialog .pf-live{pointer-events:none;position:absolute;left:10px;top:10px;background:#121212e6;color:white;padding:6px 9px;border-left:2px solid var(--pf-orange)}
-.pf-dialog h2{font:700 20px/1.22 var(--pf-display);margin:0;color:white;text-transform:uppercase;letter-spacing:-.03em}
-.pf-dialog p{margin:7px 0 0;color:#ccc;font:14px/1.45 var(--pf-body)}
-.pf-dialog button,.pf-dialog select{cursor:pointer;appearance:auto;display:block;flex:none;background:#242424;color:white;border-radius:2px;height:39px;min-width:0;white-space:nowrap;padding:0 12px;border:1px solid #ffffff35;font:600 13px var(--pf-body);letter-spacing:normal;text-transform:none;box-shadow:none;touch-action:none;user-select:none}
-.pf-dialog button:not(:disabled):hover,.pf-dialog select:not(:disabled):hover{background:#333;border-color:var(--pf-orange)}
-.pf-dialog .pf-head button,.pf-dialog .pf-tools button{font:700 11px var(--pf-mono);letter-spacing:.06em;text-transform:uppercase}
-.pf-dialog .pf-head button{border-color:var(--pf-orange)}
-.pf-dialog button.pf-primary,.pf-dialog .pf-head button:hover{background:var(--pf-orange);color:#121212;border-color:var(--pf-orange)}
-.pf-dialog button.pf-primary:not(:disabled):hover{background:#ff803f}
+.pf-dialog .pf-live{pointer-events:none;position:absolute;left:10px;top:10px;background:#10212bd9;color:white;padding:7px 10px;border-radius:6px}
+.pf-dialog h2{font:700 23px/1.12 Arial,sans-serif;margin:0;color:white;text-transform:none;letter-spacing:-.02em}
+.pf-dialog p{margin:7px 0 0;color:#c5d2d9;font:14px/1.45 Arial,sans-serif}
+.pf-dialog button,.pf-dialog select{cursor:pointer;appearance:auto;display:block;flex:none;background:#243d4c;color:white;border-radius:8px;height:39px;min-width:0;white-space:nowrap;padding:0 12px;border:1px solid #ffffff35;font:600 13px Arial,sans-serif;letter-spacing:normal;text-transform:none;box-shadow:none;touch-action:none;user-select:none}
+.pf-dialog button:hover{background:#395766}
+.pf-dialog button.pf-primary{background:#ff914e;color:#131d27;border:none}
 .pf-dialog button:disabled{opacity:.42;cursor:not-allowed}
-.pf-dialog :focus-visible{outline:3px solid #ffa676;outline-offset:2px}
-.pf-dialog .pf-pins button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:38px;height:38px;background:var(--pf-orange);color:#121212;border:2px solid white;font:bold 16px var(--pf-mono);padding:0;box-shadow:0 0 0 6px #ff55004d,0 2px 10px #0007}
+.pf-dialog :focus-visible{outline:3px solid #ffcd73;outline-offset:2px}
+.pf-dialog .pf-pins button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:38px;height:38px;background:#e9580e;border:2px solid white;font:bold 16px Arial;padding:0;box-shadow:0 0 0 6px #ff741f50,0 2px 10px #0007}
 .pf-dialog .pf-pins .pf-power{font-size:25px;width:48px;height:48px}
-.pf-dialog .pf-pins button:not(:disabled):hover{background:#ff904f;border-color:white}
-.pf-dialog .pf-pins button:not(:disabled):active{background:#007a5e;color:white}
+.pf-dialog .pf-pins button:active{background:#007a5e}
 .pf-dialog .pf-tools{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.pf-tools progress,.pf-tools label{display:flex;gap:9px;align-items:center;width:100%;font:13px var(--pf-body);accent-color:var(--pf-orange)}
+.pf-tools progress,.pf-tools label{display:flex;gap:9px;align-items:center;width:100%;font:13px Arial,sans-serif;accent-color:#ff914e}
 .pf-tools input{appearance:auto;flex:none;height:18px;width:18px;margin:0}
-.pf-tools output{font:bold 16px var(--pf-mono)}
+.pf-tools output{font:bold 16px monospace}
 .pf-tools [role=status]{color:#ffb781;font-size:12px}
 .pf-tools [role=status]:empty{display:none}
-.pf-dialog .pf-foot{font:12px var(--pf-body);color:#bbb}
-.pf-dialog .pf-foot button,.pf-dialog .pf-foot a{background:none;border:none;color:#ff8040;height:24px;line-height:24px;padding:0}
-.pf-dialog .pf-foot button:not(:disabled):hover,.pf-dialog .pf-foot a:hover{background:none;color:white;text-decoration:underline}
+.pf-dialog .pf-foot{font:12px Arial;color:#b6c6ce}
+.pf-dialog .pf-foot button,.pf-dialog .pf-foot a{background:none;border:none;color:#ffa66d;height:24px;line-height:24px;padding:0}
 @media(max-width:780px){
  .pf-dialog .pf-head,.pf-dialog .pf-foot{padding:9px 14px}
- .pf-dialog small{font-size:10px;letter-spacing:.18em}
-.pf-dialog small::before{content:'';display:inline-block;width:24px;height:1px;background:var(--pf-orange);vertical-align:middle;margin-right:9px}
-.pf-dialog .pf-strip{padding:0 14px}
+ .pf-dialog .pf-strip{padding:0 14px}
  .pf-dialog .pf-layout{display:block;margin:10px 14px 0}
  .pf-dialog .pf-stage{height:clamp(205px,44dvh,355px)}
  .pf-dialog .pf-instructions{padding:12px 0 0}
@@ -62,14 +48,7 @@ dialog.pf-dialog{
  .pf-dialog small{font-size:9px}
  .pf-dialog strong{font-size:16px}
  .pf-dialog .pf-head select{max-width:45%;padding:0 5px}
- .pf-strip span{font-size:clamp(8px,2.3vw,10px)}
-}
-@media(max-width:420px){
- .pf-dialog .pf-head{flex-wrap:wrap}
- .pf-dialog .pf-head select{flex:1;max-width:none}
- .pf-dialog .pf-head button{padding:0 8px;letter-spacing:0}
- .pf-dialog .pf-foot{font-size:11px}
- .pf-dialog .pf-foot button{font-size:inherit}
+ .pf-strip span{font-size:10px}
 }
 @media(max-height:480px) and (min-width:570px){
  .pf-dialog .pf-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
