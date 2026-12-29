@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Simulator website styling
+
+- Matched the flight HUD and preflight dialog to DroneHire typography, dark surfaces, orange accents and square controls. The remote controller is unchanged.
+- Verified the preflight and flight views in the local browser and ran 42 flight tests. No active work.
+
 ## Madhapur free flight
 
 - Set training and lessons to launch at the verified Madhapur view after the default hillside obscured the scene. Embedded browser check, TypeScript and 42 flight tests passed.

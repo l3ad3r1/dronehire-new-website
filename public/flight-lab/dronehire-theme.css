@@ -1,0 +1,88 @@
+@font-face{font-family:DH Inter;src:url("fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:DH Mono;src:url("fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:DH Display;src:url("fonts/syncopate-bold.woff2") format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  --dh-orange:#ff5500;
+  --dh-surface:#121212;
+  --dh-line:rgba(255,255,255,.14);
+  --dh-mono:"DH Mono",ui-monospace,monospace;
+  --dh-body:"DH Inter",Arial,sans-serif;
+  --dh-display:"DH Display",Arial,sans-serif;
+}
+#flight-scene{font-family:var(--dh-body)}
+#flight-scene header{
+  min-height:70px;padding:14px 26px 20px;
+  background:linear-gradient(#121212ed,#121212b8 68%,transparent);
+}
+#flight-scene .logo,#loading .logo{
+  font:700 15px/1.3 var(--dh-display);
+  letter-spacing:.12em;font-style:normal;color:#fff;
+}
+#flight-scene .logo span,#loading .logo span{color:#fff}
+#flight-scene .identity small{
+  display:flex;align-items:center;gap:8px;margin-top:7px;
+  color:#ff9a66;font:500 10px/1.4 var(--dh-mono);letter-spacing:.14em;
+}
+#flight-scene .identity small:before{content:"";width:20px;height:2px;background:var(--dh-orange)}
+#flight-scene :is(nav a,nav button,nav select){
+  background:#121212ed;border:1px solid var(--dh-line);border-radius:0;
+  box-shadow:none;color:#fff;font:600 11px var(--dh-mono);
+  letter-spacing:.045em;text-transform:uppercase;height:38px;
+}
+#flight-scene :is(nav a,nav button,nav select):hover{
+  background:#242424;border-color:var(--dh-orange);
+}
+#flight-scene #remote-toggle[aria-pressed="true"]{border-color:var(--dh-orange);color:#ff9a66}
+#flight-scene #street-view{color:#fff;border-bottom:2px solid var(--dh-orange)}
+#flight-scene :is(.panel,#notice:not(:empty)){
+  border:1px solid var(--dh-line);border-radius:0;background:#121212e8;
+  box-shadow:none;color:#fff;
+}
+#flight-scene #bearing,#flight-scene #readout,#flight-scene #guide{font-family:var(--dh-mono)}
+#flight-scene #bearing:after{border-top-color:var(--dh-orange)}
+#flight-scene #readout{border-left:2px solid var(--dh-orange)}
+#flight-scene #readout small{font-family:var(--dh-mono);color:#b3b3b3;letter-spacing:.14em}
+#flight-scene #readout b{color:#fff}
+#flight-scene #coords{color:#b3b3b3}
+#flight-scene #route{color:#ff9a66}
+#flight-scene .map{border:2px solid #ff5500;box-shadow:0 0 0 3px #121212b3}
+#flight-scene footer{background:#121212df;color:#d7d7d7;font:10px var(--dh-mono)}
+#flight-scene footer a:hover,.pf-dialog .pf-foot a:hover{color:#ff9a66}
+#loading{background:var(--dh-surface)}
+#loading p{font:12px var(--dh-mono);color:#c4c4c4}
+
+dialog.pf-dialog{
+  background:#121212;border:1px solid var(--dh-line);border-radius:0;
+  color:#fff;font-family:var(--dh-body);box-shadow:0 20px 70px #0008;
+}
+.pf-dialog .pf-head{border-bottom:1px solid var(--dh-line)}
+.pf-dialog strong,.pf-dialog h2{font-family:var(--dh-display);font-weight:700}
+.pf-dialog h2{font-size:clamp(15px,2vw,21px);line-height:1.35}
+.pf-dialog small,.pf-dialog .pf-count,.pf-dialog .pf-live{
+  font-family:var(--dh-mono);color:#ff9a66;
+}
+.pf-dialog .pf-stage,.pf-dialog .pf-live{border-radius:0}
+.pf-strip span,.pf-dialog .pf-foot{font-family:var(--dh-mono)}
+.pf-strip span.current{border-color:var(--dh-orange)}
+.pf-dialog p{font-family:var(--dh-body);color:#c4c4c4}
+.pf-dialog :is(button,select):not(.pf-pins button):not(.pf-foot button):not(.pf-remote *){
+  border-radius:0;background:#242424;color:#fff;border:1px solid var(--dh-line);
+  font:600 11px var(--dh-mono);letter-spacing:.035em;text-transform:uppercase;
+}
+.pf-dialog button.pf-primary:not(.pf-pins button){
+  background:var(--dh-orange);border-color:var(--dh-orange);color:#121212;
+}
+.pf-dialog button:hover:not(:disabled):not(.pf-remote *){border-color:var(--dh-orange)}
+.pf-dialog .pf-pins button{background:var(--dh-orange)}
+.pf-dialog .pf-foot{border-top:1px solid var(--dh-line)}
+.pf-dialog .pf-foot a,.pf-dialog .pf-foot button{color:#ff9a66}
+#flight-scene :focus-visible,.pf-dialog :focus-visible:not(.pf-remote *){outline:2px solid var(--dh-orange);outline-offset:3px}
+@media(max-width:730px){
+  #flight-scene header{padding:12px 10px 18px}
+  #flight-scene :is(nav a,nav button,nav select){font-size:10px;height:34px}
+  #flight-scene #street-view{height:30px}
+}
+@media(prefers-reduced-motion:reduce){
+  #flight-scene :is(nav a,nav button,nav select){transition:none}
+}
