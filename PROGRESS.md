@@ -1,5 +1,11 @@
 # DroneHirePlatform — Progress
 
+## Building and street detail
+
+- Added TCS Deccan Park to preflight with recessed glazing on its mapped footprint. The radar links to Google Maps and Street View follows the street camera. Checked the launch and link coordinates locally.
+- Added balcony returns, sunshades, solar racks, awnings and shop entrance details. Building and shop tests passed.
+- Next, verify the expanded supplemental building data and run the complete flight suite.
+
 ## Hyderabad flight physics
 
 - Added fixed 120 Hz assisted flight with thrust, gravity, angular response, drag and active braking. City contacts check terrain and mapped obstacles in steps of at most 20 cm, preserving the two-metre safety floor.

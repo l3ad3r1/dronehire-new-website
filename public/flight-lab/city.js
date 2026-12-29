@@ -16,7 +16,8 @@ const locations=[
   [220,-105,122,-85,-12,'golconda'],
   [-510,-1390,39,-5,-9],
   [-1032,-193,15,-24,-10],
-  [13,232,36,88,-8]
+  [13,232,36,88,-8],
+  [-934,-833,82,103,-8]
 ].map(([x,z,h,yaw,pitch,site])=>{
   const [dx,dz]=siteOffset(site);
   return [x+dx,z+dz,h+(site?0:56),yaw,pitch,site];
@@ -114,6 +115,9 @@ async function start(){
     document.querySelector('.identity small').textContent=street?'HYDERABAD  /  STREET LEVEL':'HYDERABAD  /  FREE FLIGHT';
     el('street-mode').textContent=street?'Return to drone':'Street level';
     if(street){
+      // Keep the building in sight when switching from flight to the pavement.
+      street.yaw=yaw;
+      street.pitch=clamp(pitch,-.12,.45);
       el('street-name').textContent=street.name;
       el('notice').textContent='';
       moveStreet(0);
@@ -153,7 +157,7 @@ async function start(){
       if(phase!=='prepare')return;
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
-      phase='fly';y=pad+height;pitch=index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
+      phase='fly';y=pad+height;pitch=index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
       Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();
@@ -251,7 +255,9 @@ async function start(){
       el('speed').textContent=Math.round(3.6*Math.hypot(flight.vx,flight.vz));
       const lat=(cityOrigin[0]-(street?.z??z)/110680).toFixed(5), lon=(cityOrigin[1]+(street?.x??x)/106230).toFixed(5);
       el('coords').textContent=lat+'° N  '+lon+'° E';
-      const panorama='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lon+'&heading='+deg+'&pitch=0';
+      const panorama='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lon+'&heading='+deg+'&pitch='+Math.round((street?.pitch??0)/rad);
+      const map='https://www.google.com/maps/search/?api=1&query='+lat+'%2C'+lon;
+      if(el('google-map').href!==map)el('google-map').href=map;
       if(el('street-view').href!==panorama)el('street-view').href=panorama;
       el('notice').textContent=warning;
       if(street)radar(street.x,street.z,street.yaw,null);

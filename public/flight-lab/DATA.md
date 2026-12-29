@@ -14,6 +14,10 @@ python scripts/build-map-details.py telangana-latest.osm.pbf
 python scripts/build-map-surfaces.py
 ```
 
+## TCS Deccan Park
+
+The Madhapur tile supplies the OpenStreetMap footprint, including the cut into its circular plan. The red cladding follows the [Archnet project description](https://next.archnet.org/sites/6619). Recessed glazing and panel spacing are modeled approximations. The radar opens the current position in Google Maps and the Street View link requests a nearby panorama. Google imagery is not bundled.
+
 ## Building heights and shopfronts
 
 The simulator uses recorded heights first. For buildings with a recorded storey count alone it estimates 3.95 m per office storey or 3.25 m otherwise. The sparse `map/{east}_{south}-profiles.json` records and [local business names](map/local-signs.json) are adapted from the Telangana OpenStreetMap extract under the same ODbL terms above. The profiles follow the order of the original building footprints. Local names follow the shop order in the corresponding detail file.

@@ -63,3 +63,18 @@ test('street photos attach to the three mapped facades with valid image coordina
     assert.equal(mesh.geometry.attributes.position.count,id==='cyber'?152:4);
   }
 });
+
+test('Deccan Park has recessed glazing within the mapped red stone shell',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('./district-buildings.js'),'utf8'),ctx);
+  const [kind,name,height,points]=require('./map/0_0.json').buildings.find(b=>b[1]==='TCS Deccan Park');
+  const group=ctx.createDistrictBuildings(T,new T.Scene(),[{kind,name,height,points,base:0}]);
+  const glass=group.children.find(m=>m.name==='glass').geometry.attributes.position;
+  const shell=group.children.find(m=>m.name==='roof').geometry.attributes.position;
+  assert.ok(glass.count>points.length*4);
+  for(let i=0;i<glass.count;i++){
+    assert.ok(glass.getY(i)>0 && glass.getY(i)<height);
+    assert.ok(glass.getX(i)>-901 && glass.getX(i)<-799);
+  }
+  assert.ok(shell.array.every(Number.isFinite));
+});

@@ -311,7 +311,30 @@
           base + height * from, base + height * to, color,
           span / (glass ? 28 : 12), glass ? Math.max(1, Math.round(height * (to - from) / 4)) / 8 : 1, .73);
       };
-      if (landmark === 'ikea') {
+      if (landmark === 'deccan') {
+        // The mapped ring opens into two long, glazed courtyard walls.
+        const court=length>45;
+        const count=Math.max(1,Math.round(length/(court?5.2:3.5)));
+        panel(0,.08,bronze);
+        panel(.94,1,copper);
+        const inset=new T.Vector2(c.y-a.y,a.x-c.x).multiplyScalar(.42/length);
+        for(let i=0;i<count;i++){
+          const start=i/count,end=(i+1)/count;
+          const gap=(court?.10:.31)/count;
+          panel(.08,.94,copper,start,start+gap);
+          panel(.08,.94,copper,end-gap,end);
+          const l=a.clone().lerp(c,start+gap),r=a.clone().lerp(c,end-gap);
+          const u=l.clone().add(inset),v=r.clone().add(inset);
+          const lo=base+.08*height,hi=base+.94*height;
+          side(roof,l,u,lo,hi,bronze,.06,2,.5);
+          side(roof,v,r,lo,hi,bronze,.06,2,.5);
+          side(walls,u,v,lo,hi,glazing[2],court?.21:.07,1,.65);
+          for(let row=1;row<8;row++){
+            const y=lo+(hi-lo)*row/8;
+            side(roof,l,r,y-.12,y+.12,court?steel:copper,.3,.04,.8);
+          }
+        }
+      } else if (landmark === 'ikea') {
         panel(0, .26, glazing[0]);
         panel(.26, .32, yellow);
         panel(.32, 1, blue);
@@ -483,7 +506,7 @@
       const area = Math.abs(T.ShapeUtils.area(ring));
       const office = /office|commercial|tech park|business|t-hub|corporate|cyber|mindspace/i.test(kind + ' ' + name + ' ' + (profile.style || ''));
       const housing = /apartment|residential|house|hostel|dormitory/i.test(kind);
-      const landmark = name && (/\bikea\b/i.test(name) ? 'ikea' : /inorbit/i.test(name) ? 'inorbit'
+      const landmark = name && (name==='TCS Deccan Park' ? 'deccan' : /\bikea\b/i.test(name) ? 'ikea' : /inorbit/i.test(name) ? 'inorbit'
         : /^Cyber Pearl II?$/i.test(name) ? 'pearl' : /^Westin Hotel$/i.test(name) ? 'westin'
         : /^Trident$/i.test(name) ? 'trident' : /sattva knowledge|knowledge city/i.test(name) ? 'sattva' : /\bt[- ]?hub\b/i.test(name) ? 'thub' : '');
       // This footprint is labelled with a Cyber Towers tenant in the source tile.
