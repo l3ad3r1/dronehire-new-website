@@ -113,7 +113,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
     [/^Brickwood( Pizza)?$/i,'#44241e','#fff1cf',serif,'#db572f'],
     [/^Mahavir Isuzu( Showroom)?$/i,'#f6f6f4','#c61d29',sans,'#555862'],
     [/^Himalaya$/i,'#ffffff','#006b61',sans,'#f48731'],
-    [/^Dunkin['’]?$/i,'#fffaf4','#e96209',sans,'#e61978'],
+    [/^Dunkin['\u2019]?$/i,'#fffaf4','#e96209',sans,'#e61978'],
     [/^State Bank of India$/i,'#123781','#ffffff',sans,'#27b9ef'],
     [/^ICICI Bank$/i,'#a72b14','#ffffff',sans,'#ff9032'],
     [/^Westin Hotel$/i,'#343839','#fcfbf6',serif,'#b9c5be'],
