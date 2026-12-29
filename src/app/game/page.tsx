@@ -41,51 +41,20 @@ const MODULES = [
   {
     step: "∞",
     title: "Free flight",
-    description: "Change camera views, add light wind and explore the field after completing the basics.",
+    description: "Switch camera views and explore the Hyderabad flight map after practicing the basics.",
   },
 ];
 
 export default function TrainingPage() {
   const simulatorRef = useRef<HTMLDivElement>(null);
-  const simulatorIframeRef = useRef<HTMLIFrameElement>(null);
   const [simulatorVisible, setSimulatorVisible] = useState(false);
-  const [simulatorHeight, setSimulatorHeight] = useState(1100);
 
   useEffect(() => {
     const simulator = simulatorRef.current;
     const observer = new IntersectionObserver(([entry]) => setSimulatorVisible(entry.isIntersecting));
     if (simulator) observer.observe(simulator);
 
-    const handleSimulatorHeight = (event: MessageEvent) => {
-      if (
-        event.origin !== window.location.origin ||
-        event.source !== simulatorIframeRef.current?.contentWindow ||
-        event.data?.type !== "flight-lab:height"
-      ) {
-        return;
-      }
-
-      const nextHeight = Number(event.data.height);
-      if (Number.isFinite(nextHeight) && nextHeight >= 600 && nextHeight <= 3000) {
-        setSimulatorHeight(Math.ceil(nextHeight));
-      }
-    };
-
-    window.addEventListener("message", handleSimulatorHeight);
-    const requestHeight = () =>
-      simulatorIframeRef.current?.contentWindow?.postMessage(
-        { type: "flight-lab:request-height" },
-        window.location.origin,
-      );
-    const requestFrame = window.requestAnimationFrame(requestHeight);
-    const retryRequest = window.setTimeout(requestHeight, 500);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("message", handleSimulatorHeight);
-      window.cancelAnimationFrame(requestFrame);
-      window.clearTimeout(retryRequest);
-    };
+    return () => observer.disconnect();
   }, []);
 
   function scrollToSim() {
@@ -111,10 +80,10 @@ export default function TrainingPage() {
             DRONE<br /><span className="text-primary">TRAINING</span>
           </h1>
           <p className="text-lg text-white/60 max-w-xl mx-auto leading-relaxed mb-3">
-            Explore a stylized Hyderabad flight range and learn Mode 2 controls before touching a real aircraft.
+            Explore the Hyderabad flight simulator and practice Mode 2 controls before flying a real aircraft.
           </p>
           <p className="font-mono text-sm text-white/40 max-w-lg mx-auto leading-relaxed mb-10">
-            Practice five guided skills or fly scored HITEC City surveys and Durgam Cheruvu bridge inspections in daylight, sunset or monsoon rain.
+            Use the interactive preflight checklist, explore Hyderabad landmarks, and practice with the Mode 2 controller.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
@@ -161,14 +130,14 @@ export default function TrainingPage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { key: "W / S", action: "Altitude up / down" },
-              { key: "A / D", action: "Turn left / right" },
-              { key: "ARROWS", action: "Move in any direction" },
-              { key: "SPACE", action: "Take off / land" },
-              { key: "P", action: "Pause / resume" },
-              { key: "C", action: "Change camera" },
-              { key: "R", action: "Reset flight" },
-              { key: "TOUCH", action: "Drag both sticks" },
+              { key: "W / S", action: "Fly forward / backward" },
+              { key: "A / D", action: "Move left / right" },
+              { key: "Q / E", action: "Turn left / right" },
+              { key: "UP / DOWN", action: "Climb / descend" },
+              { key: "V", action: "Change camera" },
+              { key: "R", action: "Restart preflight" },
+              { key: "SHIFT", action: "Boost speed" },
+              { key: "TOUCH", action: "Drag the controller sticks" },
             ].map(({ key, action }) => (
               <div key={key} className="border border-white/10 p-4 text-center">
                 <p className="font-mono text-sm font-bold text-primary mb-1">{key}</p>
@@ -182,19 +151,11 @@ export default function TrainingPage() {
       {/* Simulator */}
       <div ref={simulatorRef} className="bg-[#fafafa] scroll-mt-16">
         <iframe
-          ref={simulatorIframeRef}
-          src="/flight-lab/index.html"
-          className="block w-full border-0"
-          style={{ height: `${simulatorHeight}px` }}
-          title="DroneHire Flight Lab — Mavic-style pilot trainer"
+          src="/flight-lab/city.html"
+          className="block h-dvh w-full border-0 bg-[#172932]"
+          title="DroneHire Hyderabad Flight Lab"
           allow="fullscreen"
           allowFullScreen
-          onLoad={() =>
-            simulatorIframeRef.current?.contentWindow?.postMessage(
-              { type: "flight-lab:request-height" },
-              window.location.origin,
-            )
-          }
         />
       </div>
 

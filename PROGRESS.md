@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Extended vegetation exclusion to the full canopy footprint around elevated road decks and metro tracks. Added a wide-deck regression test. Browser checked Madhapur and all 42 tests pass.
+- Replaced the legacy simulator embed on the training lessons and game pages with the Hyderabad flight game. Updated the controls reference. Browser and TypeScript checks passed, along with 42 flight tests.
 - No active work.
 
 ## Hyderabad Flight Lab — completed
