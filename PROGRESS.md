@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Placed the controller below the screen in normal document flow. Browser verified full-screen flight and scroll-to-controller behavior.
+- Added animated three-car metro trains along mapped rails and excluded tree crowns and rocks from the metro corridor. Browser checked Madhapur and all 41 tests pass.
 - No active work.
 
 ## Hyderabad Flight Lab — completed

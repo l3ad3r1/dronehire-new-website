@@ -31,7 +31,27 @@ function createRoadClearance(roads) {
 }
 
 /* Generated foliage and exposed granite for the district flight scene. */
-function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, center) {
+// Exclude crowns as well as trunks from the elevated metro corridor.
+function createMetroTreeClearance(lines) {
+  const cells=new Map(), size=48;
+  const key=(x,z)=>Math.floor(x/size)+','+Math.floor(z/size);
+  for(const line of lines) for(let i=1;i<line.length;i++){
+    const [a,b]=[line[i-1],line[i]], pad=20;
+    for(let x=Math.floor((Math.min(a[0],b[0])-pad)/size);x<=Math.floor((Math.max(a[0],b[0])+pad)/size);x++)
+      for(let z=Math.floor((Math.min(a[1],b[1])-pad)/size);z<=Math.floor((Math.max(a[1],b[1])+pad)/size);z++){
+        const k=x+','+z;
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push([a,b]);
+      }
+  }
+  return (x,z,radius)=>!(cells.get(key(x,z))||[]).some(([a,b])=>{
+    const dx=b[0]-a[0], dz=b[1]-a[1], d=dx*dx+dz*dz;
+    const t=d?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/d)):0;
+    return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)<=2.8+radius;
+  });
+}
+
+function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, center, tracks) {
   'use strict';
   const [east,south] = center || [0,0];
   let seed = 74171 ^ Math.imul(east,73856093) ^ Math.imul(south,19349663);
@@ -135,9 +155,11 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, 
 
   const trees = [[], [], []], stones = [];
   const roadClear = createRoadClearance(roads);
+  const metroClear = createMetroTreeClearance(tracks || []);
   let treeCount = 0;
   const step = 8;
   function plant(x, z, type, height, width) {
+    if(!metroClear(x,z,width*.55)) return;
     trees[type].push([x, ground(x,z)-.28, z, width, height, width]);
     if (shade) shade(x, z, width * .46);
     treeCount++;
@@ -169,7 +191,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, 
         const sz = z + Math.sin(angle + i * 2.4) * i * size * .49;
         if (Math.max(Math.abs(sx), Math.abs(sz)) >= extent || cover(sx, sz) !== kind) continue;
         const r = size * (1 - i * .21);
-        if (!roadClear(sx,sz,r)) continue;
+        if (!roadClear(sx,sz,r) || !metroClear(sx,sz,r)) continue;
         stones.push([sx, ground(sx, sz), sz, r, r * (.5 + random() * .69), r * .87]);
         if (shade) shade(sx, sz, r);
       }

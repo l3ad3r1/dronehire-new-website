@@ -188,7 +188,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   ctx.fillStyle='rgba(14,31,24,.38)';
   createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
     ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
-  },roads,data.center);
+  },roads,data.center,data.landscape.tracks);
   const terrain=new T.PlaneGeometry(size,size,relief.length-1,relief.length-1);
   terrain.rotateX(-Math.PI/2);
   const vertices=terrain.attributes.position;
@@ -258,6 +258,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     dispose(){if(reflect)reflect.dispose();},
     update(dt,x,z,renderer,camera){
       traffic.update(dt,x,z);
+      metroClearance.update?.(dt,x,z);
       if(reflect)reflect.update(dt,renderer,camera);
     }
   };

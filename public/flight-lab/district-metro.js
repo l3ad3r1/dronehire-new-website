@@ -63,6 +63,7 @@ function createMetro(T, scene, lines, ground, roads) {
       face('concrete',tile,p(a,bottom,1.15),p(b,bottom,1.15),p(b,top,.85),p(a,top,.85));
     }
   }
+  const routes=[];
   for(const line of lines) {
     if(line.length<2) continue;
     const distance=[0];
@@ -94,6 +95,7 @@ function createMetro(T, scene, lines, ground, roads) {
       samples[i].nx=-(b.z-a.z)/d;
       samples[i].nz=(b.x-a.x)/d;
     }
+    if(length>100) routes.push({samples, length});
     const cross=(p,offset,y,w,h)=>section(p.x+p.nx*offset,p.y+y,p.z+p.nz*offset,p.nx,p.nz,w,h);
     for(let i=1;i<samples.length;i++) {
       const a=samples[i-1],b=samples[i],tile=tileAt(a.x,a.z);
@@ -121,13 +123,64 @@ function createMetro(T, scene, lines, ground, roads) {
     geometry.computeVertexNormals();
     group.add(new T.Mesh(geometry,materials[kind]));
   }
-  return (x,z)=>{
+  const clearance=(x,z)=>{
     let h=-Infinity;
     for(const [a,b] of trackCells.get(key(x,z))||[]) {
       const t=nearest(x,z,a.x,a.z,b.x,b.z);
       if(Math.hypot(x-a.x-(b.x-a.x)*t,z-a.z-(b.z-a.z)*t)<=2.7)
-        h=Math.max(h,a.y+(b.y-a.y)*t+2);
+        h=Math.max(h,a.y+(b.y-a.y)*t+5.5);
     }
     return h;
   };
+  // Three-car trains follow the same sampled elevations as the rails.
+  const trainParts=[
+    [0xd4dce0,0,1.7,0,2.9,2.55,17.6],
+    [0x173b54,0,2.12,0,2.94,1.05,17.15],
+    [0x237fba,0,1.42,0,2.97,.32,17.55],
+    [0x647782,0,3.03,0,2.7,.18,16.8],
+    [0x30383c,0,.49,0,2.1,.38,14],
+    [0xa6b6be,0,3.2,-3,1.65,.2,3.8],
+    [0xa6b6be,0,3.2,3,1.65,.2,3.8],
+    [0x94b8cf,0,2.2,8.61,2.35,1.05,.12],
+    [0xffe8ae,0,.99,8.83,1.8,.17,.08]
+  ];
+  const maxTrains=Math.min(24,routes.reduce((n,r)=>n+Math.max(1,Math.floor(r.length/650)),0));
+  const boxes=new T.BoxGeometry(1,1,1), pose=new T.Object3D();
+  const parts=trainParts.map(([color])=>{
+    const mesh=new T.InstancedMesh(boxes,new T.MeshLambertMaterial({color}),Math.max(1,maxTrains*3));
+    mesh.frustumCulled=false;mesh.count=0;group.add(mesh);return mesh;
+  });
+  let time=0;
+  function sample(route,s){
+    const a=route.samples, u=Math.max(0,Math.min(a.length-1.000001,s/route.length*(a.length-1)));
+    const i=Math.floor(u), t=u-i, p=a[i], q=a[i+1];
+    return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t,
+      yaw:Math.atan2(q.x-p.x,q.z-p.z),pitch:-Math.atan2(q.y-p.y,Math.hypot(q.x-p.x,q.z-p.z))};
+  }
+  clearance.update=(dt,x,z)=>{
+    time+=dt;
+    let n=0;
+    for(let r=0;r<routes.length && n<maxTrains*3;r++){
+      const route=routes[r], usable=route.length-60;
+      for(let j=0;j<Math.max(1,Math.floor(route.length/650)) && n<maxTrains*3;j++){
+        const cycle=(time*9+r*81+j*usable/Math.max(1,Math.floor(route.length/650)))%(usable*2);
+        const reverse=cycle>usable, head=30+(reverse?2*usable-cycle:cycle);
+        const center=sample(route,head);
+        if(Math.hypot(center.x-x,center.z-z)>650)continue;
+        for(let car=-1;car<=1;car++){
+          const p=sample(route,head+car*18.6);
+          const yaw=p.yaw+(reverse?Math.PI:0), pitch=p.pitch*(reverse?-1:1);
+          for(let k=0;k<parts.length;k++){
+            const [,dx,dy,dz,w,h,d]=trainParts[k];
+            pose.position.set(p.x+Math.cos(yaw)*dx+Math.sin(yaw)*dz,p.y+.4+dy,p.z-Math.sin(yaw)*dx+Math.cos(yaw)*dz);
+            pose.rotation.set(pitch,yaw,0,'YXZ');pose.scale.set(w,h,d);pose.updateMatrix();
+            parts[k].setMatrixAt(n,pose.matrix);
+          }
+          n++;
+        }
+      }
+    }
+    for(const mesh of parts){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;}
+  };
+  return clearance;
 }
