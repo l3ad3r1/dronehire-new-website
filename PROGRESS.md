@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed browser checks of Madhapur storefronts, varied elevations and roofs. Oriented the shop launch toward the street, documented OSM and Google source coverage, and verified all 36 tests including profiles for all 49 tiles.
-- Local preview ready at http://localhost:3001/flight-lab/city.html?launch=6. Next, evaluate rendering on mobile hardware before publishing.
+- Completed full city behind controller and Street View comparison from current drone coordinates and heading.
+- In progress — check Madhapur and HITEC landmarks, shop signs and browser flight.
 
 ## Hyderabad Flight Lab — completed
 

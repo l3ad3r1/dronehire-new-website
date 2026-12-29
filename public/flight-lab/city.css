@@ -80,6 +80,8 @@ footer a:hover{text-decoration:underline}
 }
 @media(max-width:395px){#bearing{font-size:11px;padding:8px 10px}}
 @media(pointer:coarse){#readout{bottom:auto}}
+#street-view{position:absolute;top:70px;right:26px;height:32px;font-size:12px}
+@media(max-width:830px){#street-view{top:61px;right:12px;padding:0 8px}}
 #camera{gap:6px;min-width:94px;justify-content:center}
 @media(max-width:1060px){#bearing{top:66px}}
 @media(max-width:730px){.identity{display:none}nav{margin-left:auto;margin-right:auto}}

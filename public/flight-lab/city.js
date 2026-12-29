@@ -214,7 +214,10 @@ async function start(){
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';
       el('height').textContent=Math.round(y-world.ground(x,z));
       el('speed').textContent=Math.round(3.6*Math.hypot(vx,vz));
-      el('coords').textContent=(cityOrigin[0]-z/110680).toFixed(5)+'° N  '+(cityOrigin[1]+x/106230).toFixed(5)+'° E';
+      const lat=(cityOrigin[0]-z/110680).toFixed(5), lon=(cityOrigin[1]+x/106230).toFixed(5);
+      el('coords').textContent=lat+'° N  '+lon+'° E';
+      const panorama='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lon+'&heading='+deg+'&pitch=0';
+      if(el('street-view').href!==panorama)el('street-view').href=panorama;
       el('notice').textContent=warning;
       radar(x,z,yaw,destination);
       remote.update(y-world.ground(x,z),Math.hypot(vx,vz),yaw,{up,yaw:turn,forward,right:side});
