@@ -2,6 +2,19 @@
  * These are ambient actors following mapped curves, not a traffic simulation. */
 (function (root) {
   'use strict';
+  // Separating axes of two oriented vehicle footprints, including a safety gap.
+  function vehiclesOverlap(a, b) {
+    const dx=b.x-a.x, dz=b.z-a.z;
+    const ax=Math.sin(a.yaw), az=Math.cos(a.yaw);
+    const bx=Math.sin(b.yaw), bz=Math.cos(b.yaw);
+    for (const [ux,uz] of [[ax,az], [az,-ax], [bx,bz], [bz,-bx]]) {
+      const extent = v => Math.abs(ux*Math.sin(v.yaw)+uz*Math.cos(v.yaw))*v.halfLength +
+        Math.abs(ux*Math.cos(v.yaw)-uz*Math.sin(v.yaw))*v.halfWidth;
+      if (Math.abs(dx*ux+dz*uz) >= extent(a)+extent(b)) return false;
+    }
+    return true;
+  }
+  root.vehiclesOverlap = vehiclesOverlap;
   function createStreetLife(T, scene, roads, parked = []) {
     const group = new T.Group();
     group.name = 'Street life';
@@ -244,6 +257,20 @@
       }
       for (const mesh of batches) mesh.count = 0;
       let people = 0, vehicles = 0;
+      const candidates = [], occupied = new Map();
+      function reserve(v) {
+        const ix=Math.floor(v.x/16), iz=Math.floor(v.z/16);
+        for(let i=ix-1;i<=ix+1;i++) for(let j=iz-1;j<=iz+1;j++) {
+          const list=occupied.get(i+','+j);
+          if(list && list.some(other=>Math.abs(v.y-other.y)<2.5 && vehiclesOverlap(v,other))) return false;
+        }
+        const key=ix+','+iz;
+        if(!occupied.has(key))occupied.set(key,[]);
+        occupied.get(key).push(v);
+        return true;
+      }
+      for(const car of parked) if((car.x-x)**2+(car.z-z)**2<370**2)
+        reserve({...car,halfLength:2.35,halfWidth:1.15});
       for (const edge of nearby) {
         if ((edge.cx - x) ** 2 + (edge.cz - z) ** 2 > 395 ** 2) continue;
         for (const lane of edge.lanes) {
@@ -265,11 +292,11 @@
               const roll = n % 100;
               const vehicle = roll < 5 && edge.major && edge.width > 5 ? bus :
                 roll < 31 ? scooter : roll < 51 ? auto : cars[(n >>> 8) % cars.length];
-              draw(vehicle, ax, ay, az, yaw, pitch);
-              const w = vehicle === bus ? 4.6 : vehicle === scooter ? 1.5 : vehicle === auto ? 2.7 : 3.6;
-              const d = vehicle === bus ? 15 : vehicle === scooter ? 2.9 : vehicle === auto ? 4.3 : 7;
-              draw(shadows, ax, ay - .01, az, yaw, pitch, w, d);
-              vehicles++;
+              const halfLength = vehicle===bus ? 4.9 : vehicle===scooter ? .9 : vehicle===auto ? 1.4 : 2.3;
+              const halfWidth = vehicle===bus ? 1.38 : vehicle===scooter ? .42 : vehicle===auto ? .95 : 1.08;
+              candidates.push({x:ax,y:ay,z:az,yaw,pitch,vehicle,halfLength,halfWidth,
+                priority:n, w:vehicle===bus?4.6:vehicle===scooter?1.5:vehicle===auto?2.7:3.6,
+                d:vehicle===bus?15:vehicle===scooter?2.9:vehicle===auto?4.3:7});
               continue;
             }
             people++;
@@ -286,6 +313,15 @@
             }
           }
         }
+      }
+      // Resolve intersecting lanes and overlapping mapped ways with stable priorities.
+      // Use the full vehicle length, particularly for buses at junctions.
+      candidates.sort((a,b)=>a.priority-b.priority);
+      for(const v of candidates) {
+        if(vehicles>=225 || !reserve(v)) continue;
+        draw(v.vehicle,v.x,v.y,v.z,v.yaw,v.pitch);
+        draw(shadows,v.x,v.y-.01,v.z,v.yaw,v.pitch,v.w,v.d);
+        vehicles++;
       }
       for (const car of parked) {
         if ((car.x-x)**2+(car.z-z)**2 > 350**2) continue;

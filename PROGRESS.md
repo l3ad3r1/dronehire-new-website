@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Improved road markings with consistent lane widths and continuous dash spacing across map segments. Removed duplicate painted centre lines. All 38 flight tests pass.
-- No active work.
+- Added oriented vehicle footprint reservations to prevent cars and buses overlapping at junctions. Added traffic spacing tests. All 40 flight tests pass.
+- No active work. Traffic uses visibility suppression at conflicts and can pop at junctions.
 
 ## Hyderabad Flight Lab — completed
 
