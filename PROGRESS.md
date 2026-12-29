@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed full city behind controller and Street View comparison from current drone coordinates and heading.
-- In progress — check Madhapur and HITEC landmarks, shop signs and browser flight.
+- Completed full city behind controller, Street View comparison link, custom Westin, Trident and Cyber Pearl elevations. All 36 tests passed.
+- In progress — verify controller and comparison link in flight and review local signage.
 
 ## Hyderabad Flight Lab — completed
 

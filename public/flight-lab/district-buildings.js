@@ -268,6 +268,32 @@
           panel(.31, .94, glazing[0], (i + .73) / spans, (i + 1) / spans);
         }
         panel(.94, 1, copper);
+      } else if (landmark === 'pearl') {
+        // Cyber Pearl I and II share red stone piers and broad reflective bays.
+        const bays = Math.max(1, Math.round(length / 15));
+        panel(0, .14, glazing[0]);
+        for (let i = 0; i < bays; i++) {
+          panel(.14, .95, copper, i/bays, (i+.18)/bays);
+          panel(.14, .95, teal, (i+.18)/bays, (i+.92)/bays);
+          panel(.14, .95, copper, (i+.92)/bays, (i+1)/bays);
+        }
+        panel(.95, 1, copper);
+      } else if (landmark === 'westin') {
+        const rooms = Math.max(1, Math.round(length / 4.4));
+        panel(0, .12, teal);
+        for (let i = 0; i < rooms; i++) {
+          panel(.12, .93, stone, i/rooms, (i+.24)/rooms);
+          panel(.12, .93, glazing[0], (i+.24)/rooms, (i+1)/rooms);
+        }
+        panel(.93, .95, concrete[3]);
+        panel(.95, 1, stone);
+      } else if (landmark === 'trident') {
+        const levels = Math.max(1, Math.round(height / 4));
+        for (let i = 0; i < levels; i++) {
+          panel(i/levels, (i+.89)/levels, glazing[0], 0, .76);
+          panel((i+.89)/levels, (i+1)/levels, concrete[3], 0, .76);
+        }
+        panel(0, 1, concrete[1], .76, 1);
       } else if (landmark === 'sattva') {
         const spans = Math.max(1, Math.round(length / 14));
         for (let i = 0; i < spans; i++) {
@@ -378,7 +404,8 @@
       const office = /office|commercial|tech park|business|t-hub|corporate|cyber|mindspace/i.test(kind + ' ' + name + ' ' + (profile.style || ''));
       const housing = /apartment|residential|house|hostel|dormitory/i.test(kind);
       const landmark = name && (/\bikea\b/i.test(name) ? 'ikea' : /inorbit/i.test(name) ? 'inorbit'
-        : /sattva knowledge|knowledge city/i.test(name) ? 'sattva' : /\bt[- ]?hub\b/i.test(name) ? 'thub' : '');
+        : /^Cyber Pearl II?$/i.test(name) ? 'pearl' : /^Westin Hotel$/i.test(name) ? 'westin'
+        : /^Trident$/i.test(name) ? 'trident' : /sattva knowledge|knowledge city/i.test(name) ? 'sattva' : /\bt[- ]?hub\b/i.test(name) ? 'thub' : '');
       const old = areaName==='old'||areaName==='fort';
       const material = profile.material || '';
       const retail = building.hasShop || /retail|shop|market/.test(kind+' '+profile.style);
