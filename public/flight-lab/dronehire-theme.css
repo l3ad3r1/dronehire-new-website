@@ -86,3 +86,21 @@ dialog.pf-dialog{
 @media(prefers-reduced-motion:reduce){
   #flight-scene :is(nav a,nav button,nav select){transition:none}
 }
+#flight-scene #street-mode{position:absolute;right:212px;top:70px;border-bottom:2px solid var(--dh-orange)}
+#flight-scene #street-tools{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);padding:8px;gap:12px;text-align:center;font:12px var(--dh-mono)}
+#street-tools[hidden],body[data-phase="street"] :is(#camera,#places,#guide,#readout,.cross,#remote-toggle){display:none}
+#street-tools b{display:block;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#street-tools small{color:#ff9a66;letter-spacing:0}
+#street-tools button{border-radius:0;font-size:18px}
+#street-tools button:disabled{opacity:.35}
+body[data-phase="street"] #flight-scene #street-mode{background:var(--dh-orange);color:#121212}
+@media(max-width:1060px){
+  #flight-scene #street-mode{right:12px;top:112px;height:32px}
+  #flight-scene #street-view{right:12px;top:70px}
+}
+@media(max-width:610px){
+  #flight-scene #street-mode{top:106px}
+  #flight-scene #street-view{top:144px}
+  #flight-scene #street-tools{left:10px;transform:none;bottom:28px;gap:5px;max-width:calc(100% - 20px)}
+  body[data-phase="street"] .map{display:none}
+}

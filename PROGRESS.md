@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Street-level exploration
+
+- Added facade and roof detail, 1,544 supplemental roof outlines in western Hyderabad, and a street-level camera. Press G to enter or return, drag to look and use W/S to move along the road.
+- Verified the Madhapur street view, panorama link coordinates and return to the flight position in Chromium. All 44 tests passed. Local only, ready for deployment when requested.
+
 ## Simulator website styling
 
 - Matched the flight HUD and preflight dialog to DroneHire typography, dark surfaces, orange accents and square controls. The remote controller is unchanged.

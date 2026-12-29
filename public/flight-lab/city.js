@@ -77,6 +77,7 @@ async function start(){
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
   const rad=Math.PI/180, keys=new Set();
+  let street;
   let phase='prepare', pad, target, redraw=true;
   const remote=createRemote(el('city-remote'),{
     enabled:()=>phase==='fly',mode:'normal',
@@ -95,6 +96,32 @@ async function start(){
     keys.clear(); remote.clear(); drag=null;
     vx=vz=vy=0;
   }
+  function moveStreet(step){
+    street.step(step);
+    el('street-back').disabled=!street.back;
+    el('street-next').disabled=!street.next;
+    view.focus({preventScroll:true});
+  }
+  function toggleStreet(){
+    if(phase==='prepare')return;
+    stopInput();
+    street=street?null:streetCamera(world.tiles,x,z,yaw);
+    phase=street?'street':'fly';
+    document.body.dataset.phase=phase;
+    el('street-tools').hidden=!street;
+    document.querySelector('.identity small').textContent=street?'HYDERABAD  /  STREET LEVEL':'HYDERABAD  /  FREE FLIGHT';
+    el('street-mode').textContent=street?'Return to drone':'Street level';
+    if(street){
+      el('street-name').textContent=street.name;
+      el('notice').textContent='';
+      moveStreet(0);
+    }
+    hudTime=-Infinity;
+    view.focus({preventScroll:true});
+  }
+  el('street-mode').onclick=toggleStreet;
+  el('street-back').onclick=()=>moveStreet(-10);
+  el('street-next').onclick=()=>moveStreet(10);
   let selection=0;
   async function preview(index){
     const id=++selection;
@@ -150,7 +177,15 @@ async function start(){
   };
   if(!document.fullscreenEnabled)el('fullscreen').style.display='none';
   addEventListener('keydown',e=>{
-    if(phase!=='fly'||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+    if(phase==='prepare'||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+    if(e.code==='KeyG'||(street&&e.code==='Escape')){if(!e.repeat)toggleStreet();return;}
+    if(street){
+      if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(e.code)){
+        e.preventDefault();
+        if(!e.repeat)moveStreet(['ArrowUp','KeyW'].includes(e.code)?10:-10);
+      }
+      return;
+    }
     if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
     if(e.code.startsWith('Arrow'))e.preventDefault();
@@ -159,14 +194,19 @@ async function start(){
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{stopInput();});
   view.onpointerdown=e=>{
-    if(phase!=='fly')return;
+    if(phase==='prepare')return;
     view.setPointerCapture(e.pointerId);
     drag={x:e.clientX,y:e.clientY,id:e.pointerId};
   };
   view.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return;
-    yaw+=(e.clientX-drag.x)*.004;
-    pitch=clamp(pitch-(e.clientY-drag.y)*.004,-1.54,1.25);
+    if(street){
+      street.yaw+=(e.clientX-drag.x)*.004;
+      street.pitch=clamp(street.pitch-(e.clientY-drag.y)*.004,-1.4,1.4);
+    }else{
+      yaw+=(e.clientX-drag.x)*.004;
+      pitch=clamp(pitch-(e.clientY-drag.y)*.004,-1.54,1.25);
+    }
     drag.x=e.clientX;drag.y=e.clientY;
   };
   view.onlostpointercapture=()=>{drag=null;};
@@ -203,26 +243,29 @@ async function start(){
     if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.
-    camera.position.set(x,phase==='prepare'?target:y,z);
+    if(street)camera.position.set(street.x,street.y,street.z);
+    else camera.position.set(x,phase==='prepare'?target:y,z);
     const look=pitch;
-    camera.rotation.set(look,-yaw+aircraft.angle,-.026*turn,'YXZ');
+    if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
+    else camera.rotation.set(look,-yaw+aircraft.angle,-.026*turn,'YXZ');
     sky.position.copy(camera.position);
-    world.update(dt,x,z,renderer,camera);
+    world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);
-    if(phase!=='prepare')aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
+    if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
       clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),clamp(vy/climb,-1,1));
     if(now-hudTime>90){
       hudTime=now;
-      const deg=((Math.round(yaw/rad)%360)+360)%360;
+      const deg=((Math.round((street?.yaw??yaw)/rad)%360)+360)%360;
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';
       el('height').textContent=Math.round(y-world.ground(x,z));
       el('speed').textContent=Math.round(3.6*Math.hypot(vx,vz));
-      const lat=(cityOrigin[0]-z/110680).toFixed(5), lon=(cityOrigin[1]+x/106230).toFixed(5);
+      const lat=(cityOrigin[0]-(street?.z??z)/110680).toFixed(5), lon=(cityOrigin[1]+(street?.x??x)/106230).toFixed(5);
       el('coords').textContent=lat+'° N  '+lon+'° E';
       const panorama='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lon+'&heading='+deg+'&pitch=0';
       if(el('street-view').href!==panorama)el('street-view').href=panorama;
       el('notice').textContent=warning;
-      radar(x,z,yaw,destination);
+      if(street)radar(street.x,street.z,street.yaw,null);
+      else radar(x,z,yaw,destination);
       remote.update(y-world.ground(x,z),Math.hypot(vx,vz),yaw,{up,yaw:turn,forward,right:side});
     }
     requestAnimationFrame(frame);
