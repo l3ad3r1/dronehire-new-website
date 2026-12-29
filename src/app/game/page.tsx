@@ -151,7 +151,7 @@ export default function TrainingPage() {
       {/* Simulator */}
       <div ref={simulatorRef} className="bg-[#fafafa] scroll-mt-16">
         <iframe
-          src="/flight-lab/city.html"
+          src="/flight-lab/city.html?launch=6"
           className="block h-dvh w-full border-0 bg-[#172932]"
           title="DroneHire Hyderabad Flight Lab"
           allow="fullscreen"

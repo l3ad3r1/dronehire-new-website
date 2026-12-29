@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Replaced the legacy simulator embed on the training lessons and game pages with the Hyderabad flight game. Updated the controls reference. Browser and TypeScript checks passed, along with 42 flight tests.
+- Set training and lessons to launch at the verified Madhapur view after the default hillside obscured the scene. Embedded browser check, TypeScript and 42 flight tests passed.
 - No active work.
 
 ## Hyderabad Flight Lab — completed
