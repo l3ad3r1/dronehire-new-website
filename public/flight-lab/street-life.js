@@ -15,6 +15,33 @@
     return true;
   }
   root.vehiclesOverlap = vehiclesOverlap;
+  // Retain the same vehicle while it queues. Probe ahead along its mapped
+  // lane, then test the actual proposed move against cross traffic as well.
+  function advanceVehicle(v, dt, blocked) {
+    const {sign, offset} = v.lane;
+    const desired = v.cruise;
+    const look = (v.speed===0 ? 2 : 1.25) + v.speed * .75;
+    const ahead = {...v, x:v.x+Math.sin(v.yaw)*look/2, z:v.z+Math.cos(v.yaw)*look/2,
+      halfLength:v.halfLength+look/2};
+    const following = blocked(ahead,v,true);
+    const speed = following ? Math.max(0,v.speed-5*dt) : Math.min(desired,v.speed+2.2*dt);
+    let edge=v.edge, t=v.t+sign*speed*dt;
+    while (t<0 || t>=edge.span) {
+      if (sign>0) { t-=edge.span; edge=edge.next; }
+      else { edge=edge.prev; if(edge)t+=edge.span; }
+      if (!edge) return false;
+    }
+    const mix=(edge.s+t)/edge.length;
+    const ox=edge.from.x+mix*(edge.to.x-edge.from.x);
+    const oz=edge.from.z+mix*(edge.to.z-edge.from.z);
+    const next={...v,edge,t,speed,
+      x:edge.x+edge.ux*t+ox*offset, z:edge.z+edge.uz*t+oz*offset,
+      y:edge.y+edge.grade*t+.035, yaw:Math.atan2(-oz*sign,ox*sign),
+      pitch:-Math.atan(edge.grade)*sign};
+    if (blocked(next,v,false)) v.speed=0;
+    else Object.assign(v,next);
+    return true;
+  }
   function createStreetLife(T, scene, roads, parked = []) {
     const group = new T.Group();
     group.name = 'Street life';
@@ -74,63 +101,172 @@
       }
       part(0xe5ab12, 0, y - .22, tail, .44, .12, .05);
     }
-    const cars = [0xededdf, 0x0e314c, 0xb01c15, 0x919a9e].map((paint, i) => design(80, part => {
-      const suv = i === 1 || i === 3, roof = suv ? 1.7 : 1.42, rear = suv ? -1.86 : -1.48;
-      part(black, 0, .38, 0, 1.68, .25, 3.78);
-      part(paint, 0, .72, 0, 1.82, .63, 4.1);
-      part(glass, 0, (roof + 1) / 2, (rear + .78) / 2, 1.68, roof - 1, .78 - rear);
-      part(glass, 0, (roof + 1) / 2, .78, 1.62, roof - .78, .49, -.72);
-      part(paint, 0, roof, (rear + .75) / 2, 1.68, .095, .82 - rear);
-      for (const z of [rear, -.35, .64]) part(paint, 0, (roof + 1) / 2, z, 1.7, roof - 1, .09);
-      part(black, 0, .66, 2.055, .96, .24, .04);
-      lamps(part, .69, .79, 2.05, -2.05);
-      for (const z of [-1.32, 1.32]) axle(part, .835, z, .33);
+    // Eight-sided body panels with inset upper edges and a raked windscreen.
+    function panel(part, tint, y, height, width, back, front, topWidth=width, topBack=back, topFront=front) {
+      const shape = new T.BufferGeometry(), vertices = [], indices = [];
+      function ring(w,a,b,h) {
+        const x=w/2, k=Math.min(w*.12,(b-a)*.15);
+        return [[-x+k,h,a],[x-k,h,a],[x,h,a+k],[x,h,b-k],[x-k,h,b],[-x+k,h,b],[-x,h,b-k],[-x,h,a+k]];
+      }
+      const low=ring(width,back,front,y), high=ring(topWidth,topBack,topFront,y+height);
+      for(let i=0;i<8;i++) {
+        const j=(i+1)%8, n=4*i;
+        vertices.push(...low[i],...high[i],...high[j],...low[j]);
+        indices.push(n,n+1,n+2,n,n+2,n+3);
+      }
+      for(const p of high)vertices.push(...p);
+      for(let i=1;i<7;i++)indices.push(32,33+i,32+i);
+      shape.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      shape.setIndex(indices);
+      shape.computeVertexNormals();
+      part(tint,0,0,0,1,1,1,0,shape);
+      shape.dispose();
+    }
+    const cars = [0xeeeede, 0x133954, 0xb51e19, 0x929ca1].map((paint, i) => design(80, part => {
+      const suv=i%2===1, roof=suv?1.67:1.46, rear=suv?-1.84:-1.18;
+      part(black,0,.36,0,1.65,.22,3.92);
+      panel(part,paint,.38,.44,1.78,-2.05,2.06,1.86,-2.07,2.03);
+      panel(part,paint,.82,.18,1.86,-2.07,2.03,1.76,-2,1.72);
+      panel(part,glass,1,roof-1,1.72,-1.93,1.24,1.48,rear,.59);
+      panel(part,paint,roof,.085,1.52,rear-.04,.63,1.38,rear+.06,.54);
+      for(const s of [-1,1]) {
+        part(black,s*.814,(roof+1)/2,-.33,.04,roof-1,.095,0,box,s*.12/(roof-1));
+        part(paint,s*.94,1.05,.85,.22,.11,.16);
+        for(const z of [-1.28,-.14])part(chrome,s*.914,.85,z,.04,.04,.21);
+        if(suv)part(black,s*.59,roof+.102,-.59,.045,.055,1.99);
+      }
+      if(i===3)part(glass,0,roof+.09,-.38,1.08,.02,1.24);
+      part(black,0,.62,2.06,1.01,.24,.04);
+      part(chrome,0,.71,2.086,1.05,.035,.025);
+      part(i===0?0xeebf29:0xe8e7df,0,.53,2.09,.44,.12,.025);
+      lamps(part,.65,.76,2.04,-2.065);
+      for(const z of [-1.32,1.32])axle(part,.835,z,.33);
     }));
     const auto = design(90, part => {
-      part(0x075326, 0, .58, -.06, 1.34, .54, 2.3);
-      part(0xf1a006, 0, .93, -.15, 1.36, .35, 2.08);
-      part(black, 0, 1.39, -.98, 1.4, .88, .4);
-      part(black, 0, 1.82, -.14, 1.45, .25, 2.24);
-      part(0xf7ae08, 0, 1.9, -.12, 1.48, .16, 2.25);
-      part(glass, 0, 1.41, .91, 1.29, .71, .12, -.23);
-      part(black, 0, 1.45, -.07, 1.28, .65, .08);
-      part(0xd9d1b6, 0, 1.16, .38, .46, .5, .34);
-      part(0x492013, 0, 1.51, .42, .27, .34, .26, 0, oval);
-      part(black, 0, .27, 1.05, .24, .27, .27, 0, wheel);
-      axle(part, .59, -.79, .27);
-      lamps(part, .44, .66, 1.08, -1.2);
-    });
-    const bus = design(20, part => {
-      part(0xab170e, 0, 1.02, 0, 2.46, 1.36, 9.4);
-      part(0xe6d5ad, 0, 1.56, 0, 2.48, .26, 9.42);
-      part(glass, 0, 2.17, 0, 2.44, 1, 9.32);
-      for (let z = -4.5; z <= 4.5; z += 1.12) part(0xf1dcb5, 0, 2.12, z, 2.47, .98, .115);
-      part(0xe7c69a, 0, 2.78, 0, 2.49, .37, 9.4);
-      part(0x647775, 0, 3.02, -1, 1.53, .2, 2.8);
-      part(black, 0, 2.79, 4.71, 1.96, .24, .08);
-      axle(part, 1.14, 2.97, .49);
-      axle(part, 1.14, -2.85, .49);
-      lamps(part, .88, .87, 4.7, -4.7);
-    });
-    const scooter = design(120, part => {
-      for (const z of [-.61, .61]) part(black, 0, .26, z, .19, .26, .26, 0, wheel);
-      part(0x185499, 0, .46, -.16, .5, .39, 1.07);
-      part(black, 0, .71, -.21, .48, .15, .79);
-      part(0x185499, 0, .74, .51, .49, .72, .15, -.32);
-      part(0xfff3c7, 0, 1, .54, .27, .15, .1);
-      part(0xee2110, 0, .59, -.7, .24, .14, .06);
-      part(0xeca13d, 0, 1.05, -.05, .38, .62, .29, .22);
-      part(black, 0, 1.49, .03, .34, .36, .37, 0, oval);
-      for (const side of [-1, 1]) {
-        part(0x172134, side * .24, .57, 0, .13, .52, .21, .2);
-        part(0x7d3d22, side * .22, 1.13, .22, .11, .5, .11, -1.18);
+      panel(part,0x087136,.31,.51,1.34,-1.23,1.11,1.39,-1.24,1.14);
+      panel(part,0xffb115,.82,.21,1.39,-1.24,1.14,1.37,-1.24,1.08);
+      part(black,0,1.37,-1.14,1.38,.81,.18);
+      part(0x435766,0,1.4,-1.24,.93,.34,.025);
+      part(black,0,1.04,-.75,1.15,.16,.55);
+      part(black,0,1.35,-.08,1.25,.63,.08);
+      panel(part,0xffb115,1.73,.23,1.47,-1.27,.94,1.29,-1.18,.78);
+      part(glass,0,1.39,.967,1.24,.76,.09,-.31);
+      for(const s of [-1,1]){
+        part(0xffac0a,s*.635,1.38,.96,.066,.79,.08,-.31);
+        part(black,s*.64,1.4,-.12,.075,.73,.083);
+        part(black,s*.72,1.28,.88,.13,.16,.08);
       }
+      part(0xe1ccab,0,1.19,.33,.46,.54,.36);
+      part(0x63331a,0,1.56,.38,.25,.3,.24,0,oval);
+      part(black,0,.27,1.07,.21,.27,.27,0,wheel);
+      part(0x0b662d,0,.53,1.16,.33,.15,.36);
+      axle(part,.59,-.79,.27);
+      lamps(part,.42,.7,1.135,-1.24);
     });
+    const bus = design(24, part => {
+      const cream=0xf0deb9, scarlet=0xb92619;
+      panel(part,scarlet,.34,1.17,2.46,-4.7,4.7);
+      part(cream,0,1.51,0,2.48,.32,9.32);
+      part(glass,0,2.15,0,2.44,1.02,9.32);
+      for(let z=-4.53;z<4.6;z+=1.13)part(cream,0,2.17,z,2.46,1.01,.095);
+      panel(part,cream,2.65,.36,2.51,-4.72,4.72,2.36,-4.64,4.64);
+      for(const s of [-1,1]){
+        part(cream,s*1.232,1.17,0,.026,.08,8.94);
+        part(black,s*1.228,2.38,0,.027,.036,8.95);
+        part(black,s*1.29,2.2,4.49,.14,.36,.13);
+        part(black,0,.51,s*4.71,1.94,.14,.075);
+      }
+      for(const z of [-3.9,3.94]){
+        part(black,1.25,1.54,z,.05,2.28,1.08);
+        for(const d of [-.25,.25])part(0x395568,1.283,1.79,z+d,.025,1.47,.42);
+        part(chrome,1.29,.46,z,.04,.088,1.03);
+      }
+      part(cream,0,2.15,4.67,.074,1,.04);
+      part(black,0,2.8,4.7,1.87,.28,.06);
+      // Amber destination board, route 10.
+      for(const x of [-.28,-.075,.06])part(0xffb525,x,2.8,4.74,.029,.18,.02);
+      for(const y of [2.72,2.88])part(0xffb525,0,y,4.74,.145,.024,.02);
+      part(black,0,1.03,4.706,1.2,.28,.04);
+      for(const y of [.99,1.08])part(chrome,0,y,4.74,1.08,.025,.025);
+      part(0xc7c9c0,0,3.1,-1,1.53,.21,2.8);
+      for(const z of [-1.68,-.32])part(0x526267,0,3.21,z,1.13,.025,.68);
+      for(const z of [2.97,-2.85])axle(part,1.14,z,.49);
+      lamps(part,.84,.88,4.7,-4.7);
+    });
+    const truck = design(26,part=>{
+      part(black,0,.59,0,2.1,.38,6.88);
+      part(0xd06529,0,1.2,2.34,2.34,1.4,2.08);
+      panel(part,glass,1.9,.81,2.31,1.37,3.37,2.24,1.37,3.2);
+      part(0xffc245,0,2.77,2.32,2.4,.16,2.05);
+      part(black,0,1.32,3.4,1.4,.64,.06);
+      for(const y of [1.17,1.34,1.51])part(chrome,0,y,3.444,1.36,.045,.03);
+      part(0xded8b8,0,.66,3.44,2.36,.23,.16);
+      part(0x893617,0,1.53,-1.14,2.42,1.39,4.54);
+      panel(part,0x185c69,2.22,.85,2.45,-3.43,1.15,2.16,-3.32,1.06);
+      for(const side of [-1,1]){
+        part(black,side*1.225,2.21,3.09,.15,.36,.1);
+        part(0xf3b62e,side*1.22,1.08,-1.14,.035,.085,4.54);
+        for(let z=-3.32;z<1.15;z+=.88)part(0xbc602d,side*1.225,1.58,z,.064,1.32,.093);
+        part(0xffc342,side*.67,1.32,-3.433,.77,.28,.05);
+      }
+      for(const z of [-2.63,-1.53,2.33])axle(part,1.086,z,.49);
+      lamps(part,.89,1.09,3.39,-3.42);
+    });
+    function twoWheeler(motorcycle){
+      return design(90,part=>{
+        const paint=motorcycle?0xb82620:0x256cb0, r=motorcycle ? .31 : .25;
+        for(const z of [-.61,.61]){
+          part(black,0,r,z,.155,r,r,0,wheel);
+          part(chrome,0,r,z,.16,r*.62,r*.62,0,wheel);
+        }
+        part(black,0,.745,-.23,.44,.14,.83);
+        if(motorcycle){
+          part(0x60666b,0,.5,0,.38,.43,.57);
+          part(paint,0,.8,.15,.49,.41,.62,0,oval);
+          part(paint,0,.66,-.48,.38,.2,.56,.16);
+          part(chrome,0,.68,.55,.12,.77,.11,-.25);
+          part(chrome,-.23,.39,-.4,.11,.12,.66,.18);
+        }else{
+          part(paint,0,.52,-.33,.54,.46,1.12,0,oval);
+          part(black,0,.31,.13,.42,.09,.72);
+          part(paint,0,.69,.49,.47,.72,.16,-.25);
+        }
+        part(black,0,1.05,.42,.74,.07,.08);
+        part(0xfff3c7,0,1,.55,.24,.17,.13);
+        part(red,0,.64,-.76,.23,.11,.05);
+        part(motorcycle?0xf1e2cb:0xf2a52c,0,1.1,-.05,.4,.63,.3,motorcycle ? .3 : .16);
+        part(black,0,1.55,.04,.36,.4,.4,0,oval);
+        part(0x425565,0,1.57,.176,.335,.17,.156,0,oval);
+        for(const s of [-1,1]){
+          part(0x192b44,s*.232,.74,.016,.132,.17,.46,.37);
+          part(0x192b44,s*.232,.529,.152,.138,.36,.16,.1);
+          part(black,s*.23,.37,.2,.138,.1,.264);
+          part(0x834929,s*.246,1.16,.222,.106,.49,.111,-1.09);
+          part(black,s*.34,1.18,.44,.035,.22,.04);
+          part(black,s*.34,1.29,.44,.133,.075,.051);
+        }
+      });
+    }
+    const scooter=twoWheeler(false), bike=twoWheeler(true);
+    function vehicleSpec(n,edge){
+      const roll=n%100, wide=edge.major&&edge.width>=5.6&&edge.laneWidth>=2.8;
+      if(wide&&roll<5)return {vehicle:bus,halfLength:4.9,halfWidth:1.38,w:4.6,d:15};
+      if(wide&&roll<10)return {vehicle:truck,halfLength:3.68,halfWidth:1.36,w:4.4,d:11};
+      if(roll<37)return {vehicle:roll<23?bike:scooter,halfLength:1,halfWidth:.45,w:1.5,d:3};
+      if(roll<55)return {vehicle:auto,halfLength:1.45,halfWidth:.95,w:2.7,d:4.3};
+      return {vehicle:cars[(n>>>8)%cars.length],halfLength:2.3,halfWidth:1.1,w:3.6,d:7};
+    }
 
     const outfits = [0x0b6588, 0xe5dad1, 0xc3193f, 0x04764b, 0xf8a50a, 0x522473];
     const torsos = outfits.map((tint, i) => design(100, part => {
       const skin = i % 2 ? 0x793615 : 0xb66230;
       part(tint, 0, 1.143, 0, .4, .62, .265);
+      part(tint, 0, 1.37, 0, .46, .18, .29, 0, oval);
+      part(skin, 0, 1.61, .143, .05, .063, .042);
+      if (i===0 || i===4) {
+        part(0x182536, 0, 1.652, .13, .21, .049, .032);
+        part(0x182536, 0, 1.76, .03, .27, .08, .32, 0, oval);
+      }
       part(skin, 0, 1.476, 0, .13, .16, .13);
       part(skin, 0, 1.62, .018, .237, .298, .25, 0, oval);
       part(0x100c09, 0, 1.704, -.006, .26, .194, .27, 0, oval);
@@ -146,16 +282,21 @@
     const arm = design(500, part => {
       part(0x834425, 0, -.152, 0, .113, .313, .128);
       part(0x9e552c, 0, -.438, .046, .093, .303, .104, -.28);
+      part(0xa75c34, 0, -.601, .089, .104, .143, .117, 0, oval);
     });
     const leg = design(500, part => {
-      part(0x141f2c, 0, -.38, 0, .155, .77, .175);
-      part(black, 0, -.775, .05, .154, .118, .27);
+      part(0x192633, 0, -.205, 0, .163, .425, .19);
     });
-    const distantPerson = design(290, part => {
+    const shin = design(500, part => {
+      part(0x141f2c, 0, -.18, 0, .143, .39, .16);
+      part(black, 0, -.375, .05, .154, .118, .27);
+      part(0xa1a29a, 0, -.428, .05, .155, .027, .27);
+    });
+    const distantPeople = outfits.slice(0,3).map(tint => design(290, part => {
       part(0x24201d, 0, .42, 0, .34, .82, .21);
-      part(0xaa5941, 0, 1.14, 0, .47, .75, .29);
+      part(tint, 0, 1.14, 0, .47, .75, .29);
       part(black, 0, 1.63, 0, .235, .26, .22);
-    });
+    }));
     box.dispose(); wheel.dispose(); oval.dispose();
 
     // One soft footprint per actor, aligned with the surface and shared across all designs.
@@ -191,6 +332,8 @@
       const walk = path || (!/^(motorway|trunk)/.test(kind) && width >= 4 && kind !== 'service');
       const oneWay = [true, 1, 'yes', '1', -1, '-1'].includes(road.oneway);
       const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
+      const totalLanes = major && width>=5.8 ? (width>=12 ? 4 : width>=8 && oneWay ? 3 : oneWay ? 1 : 2) : oneWay ? 1 : 2;
+      const laneWidth = width/totalLanes;
       const lanes = [];
       for (const sign of [-1, 1]) {
         // Both mapped carriageways run with the outer sidewalk on their left.
@@ -199,7 +342,7 @@
           speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
         if (path || width < 2.8) continue;
         if (oneWay && sign !== (Number(road.oneway) === -1 ? -1 : 1)) continue;
-        const count = width >= (oneWay ? 6.6 : 13.2) && major ? 2 : 1;
+        const count = oneWay ? totalLanes : totalLanes/2;
         for (let i = 0; i < count; i++) {
           const offset = oneWay ? ((i + .5) / count - .5) * width : (i + .5) * width / (count * 2);
           lanes.push({ sign, foot: false, offset: sign * offset, speed: (major ? 7.4 : 3.6) + random() * 2.2 + i,
@@ -207,7 +350,7 @@
         }
       }
       if (!lanes.length) continue;
-      let distance = 0, previous = null;
+      let distance = 0, previous = null, lastSpan = null;
       for (let i = 1; i < road.points.length; i++) {
         const [x, y, z] = road.points[i - 1], [bx, by, bz] = road.points[i];
         const length = Math.hypot(bx - x, bz - z);
@@ -225,9 +368,12 @@
           const span = Math.min(70, length - s), cx = x + ux * (s + span / 2), cz = z + uz * (s + span / 2);
           const id = key(Math.floor(cx / tile), Math.floor(cz / tile));
           if (!grid.has(id)) grid.set(id, []);
-          grid.get(id).push({ x: x + ux * s, y: y + grade * s, z: z + uz * s, ux, uz, grade, cx, cz,
-            angle: Math.atan2(ux, uz), span, start: distance + s, lanes, major, width,
-            from, to: previous.to, s, length });
+          const edge = { x: x + ux * s, y: y + grade * s, z: z + uz * s, ux, uz, grade, cx, cz,
+            span, start: distance + s, lanes, major, width, laneWidth,
+            from, to: previous.to, s, length, prev:lastSpan };
+          if(lastSpan)lastSpan.next=edge;
+          lastSpan=edge;
+          grid.get(id).push(edge);
         }
         distance += length;
       }
@@ -241,6 +387,7 @@
       transform.updateMatrix();
       mesh.setMatrixAt(mesh.count++, transform.matrix);
     }
+    let moving = [], initialized = false;
     function update(dt, x, z) {
       if (!dt && x === lastX && z === lastZ) return;
       time += dt;
@@ -258,25 +405,52 @@
       for (const mesh of batches) mesh.count = 0;
       let people = 0, vehicles = 0;
       const candidates = [], occupied = new Map();
-      function reserve(v) {
+      function blocked(v, self, following) {
         const ix=Math.floor(v.x/16), iz=Math.floor(v.z/16);
         for(let i=ix-1;i<=ix+1;i++) for(let j=iz-1;j<=iz+1;j++) {
-          const list=occupied.get(i+','+j);
-          if(list && list.some(other=>Math.abs(v.y-other.y)<2.5 && vehiclesOverlap(v,other))) return false;
+          const list=occupied.get(key(i,j));
+          if(!list)continue;
+          for(const other of list) {
+            if(other===self || Math.abs(v.y-other.y)>=2.5)continue;
+            if(following && Math.cos(other.yaw-v.yaw)<.7)continue;
+            if(vehiclesOverlap(v,other))return true;
+          }
         }
-        const key=ix+','+iz;
-        if(!occupied.has(key))occupied.set(key,[]);
-        occupied.get(key).push(v);
-        return true;
+        return false;
+      }
+      function reserve(v) {
+        const id=key(Math.floor(v.x/16), Math.floor(v.z/16));
+        if(!occupied.has(id))occupied.set(id,[]);
+        occupied.get(id).push(v);
+        return id;
       }
       for(const car of parked) if((car.x-x)**2+(car.z-z)**2<370**2)
         reserve({...car,halfLength:2.35,halfWidth:1.15});
+      moving=moving.filter(v=>{
+        if((v.x-x)**2+(v.z-z)**2>360**2){
+          v.lane.active.delete(v.id);
+          return false;
+        }
+        v.cell=reserve(v);
+        return true;
+      });
+      moving=moving.filter(v=>{
+        if(!advanceVehicle(v,dt,blocked)){
+          v.lane.active.delete(v.id);
+          return false;
+        }
+        // Old cell references expire at the end of this frame.
+        if(v.cell!==key(Math.floor(v.x/16),Math.floor(v.z/16)))reserve(v);
+        return true;
+      });
+      vehicles=moving.length;
       for (const edge of nearby) {
         if ((edge.cx - x) ** 2 + (edge.cz - z) ** 2 > 395 ** 2) continue;
         for (const lane of edge.lanes) {
           const { sign, offset, spacing, foot } = lane;
           if (foot ? people >= 245 : vehicles >= 225) continue;
-          const cursor = lane.phase * spacing + sign * lane.speed * time - edge.start;
+          const walkTime = foot ? time + .52*Math.sin(time*.42+lane.phase*17) : time;
+          const cursor = lane.phase * spacing + sign * lane.speed * walkTime - edge.start;
           for (let id = Math.ceil(-cursor / spacing); id * spacing + cursor < edge.span; id++) {
             const t = id * spacing + cursor;
             const mix = (edge.s + t) / edge.length;
@@ -285,30 +459,38 @@
             const r2 = (ax - x) ** 2 + (az - z) ** 2;
             if (r2 > (foot ? 240 ** 2 : 350 ** 2)) continue;
             const ay = edge.y + t * edge.grade + (foot ? lane.curb : 0) + .035;
-            const yaw = edge.angle + (sign < 0 ? Math.PI : 0);
+            const yaw = Math.atan2(-sign*(edge.from.z+mix*(edge.to.z-edge.from.z)),
+              sign*(edge.from.x+mix*(edge.to.x-edge.from.x)));
             const pitch = -Math.atan(edge.grade) * sign;
             const n = (Math.imul(id, 2654435761) + Math.floor(lane.phase * 4294967296)) >>> 0;
             if (!foot) {
-              const roll = n % 100;
-              const vehicle = roll < 5 && edge.major && edge.width > 5 ? bus :
-                roll < 31 ? scooter : roll < 51 ? auto : cars[(n >>> 8) % cars.length];
-              const halfLength = vehicle===bus ? 4.9 : vehicle===scooter ? .9 : vehicle===auto ? 1.4 : 2.3;
-              const halfWidth = vehicle===bus ? 1.38 : vehicle===scooter ? .42 : vehicle===auto ? .95 : 1.08;
-              candidates.push({x:ax,y:ay,z:az,yaw,pitch,vehicle,halfLength,halfWidth,
-                priority:n, w:vehicle===bus?4.6:vehicle===scooter?1.5:vehicle===auto?2.7:3.6,
-                d:vehicle===bus?15:vehicle===scooter?2.9:vehicle===auto?4.3:7});
+              // Seed the first view, then admit traffic at the lane entrance
+              // or at the edge of visibility. Never retry mid-queue spawns.
+              const entering=sign>0 ? !edge.prev && t<lane.speed*dt : !edge.next && edge.span-t<=lane.speed*dt;
+              if(initialized && !entering && r2<325**2)continue;
+              if(lane.active?.has(id))continue;
+              const spec=vehicleSpec(n,edge);
+              if(spec.halfWidth*2>edge.laneWidth)continue;
+              const cruise=lane.speed*(.88+(n%17)/100);
+              candidates.push({x:ax,y:ay,z:az,yaw,pitch,...spec,priority:n,
+                edge,lane,id,t,cruise,speed:cruise});
               continue;
             }
             people++;
             draw(shadows, ax, ay - .01, az, yaw, pitch, 1, 1.4);
-            if (r2 > 130 ** 2) { draw(distantPerson, ax, ay, az, yaw, 0); continue; }
+            if (r2 > 130 ** 2) { draw(distantPeople[n % distantPeople.length], ax, ay, az, yaw, 0); continue; }
             const scale = .89 + (n % 14) / 100;
-            const swing = Math.sin(time * lane.speed * 4.8 + n % 17) * .4;
-            const hip = ay + scale * (.845 - .32 * swing * swing);
+            const cycle = walkTime * lane.speed * 4.8 / scale + n % 17;
+            const swing = Math.sin(cycle) * .39;
+            const hip = ay + scale * (.842 - .34 * swing * swing);
             draw(torsos[n % torsos.length], ax, hip - .845 * scale, az, yaw, -.035, scale);
             for (const side of [-1, 1]) {
-              const dx = edge.uz * side * scale, dz = -edge.ux * side * scale;
+              const dx = Math.cos(yaw) * side * scale, dz = -Math.sin(yaw) * side * scale;
+              const knee = .4 * scale * Math.sin(side*swing);
+              const bend = .57 * Math.max(0,-side*Math.cos(cycle));
               draw(leg, ax + dx * .093, hip, az + dz * .093, yaw, side * swing, scale);
+              draw(shin, ax + dx*.093 - Math.sin(yaw)*knee, hip-.4*scale*Math.cos(swing),
+                az + dz*.093 - Math.cos(yaw)*knee, yaw, side*swing+bend, scale);
               draw(arm, ax + dx * .235, hip + .563 * scale, az + dz * .235, yaw, -side * swing * .8, scale);
             }
           }
@@ -316,12 +498,20 @@
       }
       // Resolve intersecting lanes and overlapping mapped ways with stable priorities.
       // Use the full vehicle length, particularly for buses at junctions.
+      initialized=true;
       candidates.sort((a,b)=>a.priority-b.priority);
       for(const v of candidates) {
-        if(vehicles>=225 || !reserve(v)) continue;
+        if(vehicles>=225)break;
+        if(blocked(v))continue;
+        reserve(v);
+        v.lane.active??=new Set();
+        v.lane.active.add(v.id);
+        moving.push(v);
+        vehicles++;
+      }
+      for(const v of moving){
         draw(v.vehicle,v.x,v.y,v.z,v.yaw,v.pitch);
         draw(shadows,v.x,v.y-.01,v.z,v.yaw,v.pitch,v.w,v.d);
-        vehicles++;
       }
       for (const car of parked) {
         if ((car.x-x)**2+(car.z-z)**2 > 350**2) continue;

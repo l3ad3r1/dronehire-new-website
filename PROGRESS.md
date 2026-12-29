@@ -3,7 +3,8 @@
 ## Street and metro detail
 
 - Added fine asphalt grain and staggered paving with distance fading. Checked the Madhapur flight and street cameras in Chromium. Metro cars now have detailed cabins, doors, windows and roof equipment with smoother stops and reversals. Five metro checks passed.
-- Next, verify vehicle and pedestrian updates together and run the full flight suite.
+- Redesigned cars, autos, trucks, buses, motorcycles and scooters. Added persistent traffic queues, lane alignment, pedestrian gait and outfit variation. Complex junctions can still stall and disconnected ways end routes.
+- Verified street and aerial views in Madhapur. All 48 flight tests passed. Local changes ready for deployment when requested.
 
 ## Street-level exploration
 
