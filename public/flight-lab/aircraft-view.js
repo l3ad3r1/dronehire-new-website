@@ -8,7 +8,7 @@ function createAircraftView(T, renderer, button) {
   edge.position.set(1,.7,-1);
   scene.add(model, new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
   const modes = ['Chase','Front','FPV'];
-  let mode = 0, tilt = 0, bank = 0;
+  let mode = 0;
   function cycle() {
     mode=(mode+1)%modes.length;
     document.querySelector('.cross').hidden=mode!==2;
@@ -17,14 +17,12 @@ function createAircraftView(T, renderer, button) {
     document.getElementById('view').focus({preventScroll:true});
   }
   button.onclick=cycle;
-  function draw(dt,time,yaw,pitch,turn,forward,side,climb) {
+  function draw(dt,time,yaw,pitch,flight) {
     if (mode===2) return;
-    const follow=1-Math.exp(-6*dt);
-    tilt+=(-forward*.19-tilt)*follow;
-    bank+=(-side*.22-turn*.12-bank)*follow;
-    model.rotation.set(tilt+.012*Math.sin(time*2.7),.025*Math.sin(time*1.15),bank+.009*Math.cos(time*2));
-    model.position.y=.006*Math.sin(time*3.2)+.012*climb;
-    update(dt,pitch-tilt);
+    model.rotation.set(flight.pitch+.006*Math.sin(time*2.7),.012*Math.sin(time*1.15),
+      flight.roll+.005*Math.cos(time*2),'YXZ');
+    model.position.y=.006*Math.sin(time*3.2)+.002*flight.vy;
+    update(dt,pitch-flight.pitch);
     sun.position.set(-.54,1,-.26).applyAxisAngle(scene.up,yaw);
     const {clientWidth:innerWidth,clientHeight:innerHeight}=renderer.domElement; const front=mode===1, aspect=innerWidth/innerHeight;
     // Frame the aircraft within the flight viewport.

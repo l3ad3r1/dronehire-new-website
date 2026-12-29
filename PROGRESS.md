@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Hyderabad flight physics
+
+- Added fixed 120 Hz assisted flight with thrust, gravity, angular response, drag and active braking. City contacts check terrain and mapped obstacles in steps of at most 20 cm, preserving the two-metre safety floor.
+- All 60 simulator tests passed. In Chromium, verified hover, forward movement and the remote brake. Local only. Next step is deployment when requested.
+
 ## Street and metro detail
 
 - Added fine asphalt grain and staggered paving with distance fading. Checked the Madhapur flight and street cameras in Chromium. Metro cars now have detailed cabins, doors, windows and roof equipment with smoother stops and reversals. Five metro checks passed.

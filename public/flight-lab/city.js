@@ -75,7 +75,9 @@ async function start(){
   const world=createCityMap(T,scene,locations,()=>{redraw=true;});
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
-  let x,y,z,yaw,pitch,vx,vz,vy,drag=null;
+  let x,y,z,yaw,pitch,drag=null;
+  const flight=CityDynamics.createDynamics();
+  const contact=(state,dt)=>resolveCityContact(state,dt,world,inMap);
   const rad=Math.PI/180, keys=new Set();
   let street;
   let phase='prepare', pad, target, redraw=true;
@@ -94,7 +96,7 @@ async function start(){
   new ResizeObserver(resize).observe(view);
   function stopInput(){
     keys.clear(); remote.clear(); drag=null;
-    vx=vz=vy=0;
+    CityDynamics.resetDynamics(flight);
   }
   function moveStreet(step){
     street.step(step);
@@ -152,6 +154,7 @@ async function start(){
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
       phase='fly';y=pad+height;pitch=index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
+      Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();
     }
@@ -204,7 +207,7 @@ async function start(){
       street.yaw+=(e.clientX-drag.x)*.004;
       street.pitch=clamp(street.pitch-(e.clientY-drag.y)*.004,-1.4,1.4);
     }else{
-      yaw+=(e.clientX-drag.x)*.004;
+      flight.yaw+=(e.clientX-drag.x)*.004;
       pitch=clamp(pitch-(e.clientY-drag.y)*.004,-1.54,1.25);
     }
     drag.x=e.clientX;drag.y=e.clientY;
@@ -220,45 +223,32 @@ async function start(){
     const dt=clamp((now-last)/1000,0,.085);
     last=now;
     const turn=clamp(held('KeyE','ArrowRight')-held('KeyQ','ArrowLeft')+left[0],-1,1);
-    yaw+=turn*dt*1.08;
     const forward=held('KeyW')-held('KeyS')+right[1];
     const side=held('KeyD')-held('KeyA')+right[0];
     const up=clamp(held('ArrowUp','Space')-held('ArrowDown','KeyC')+left[1],-1,1);
-    const [cruise,climb]={cine:[4,1.5],normal:[12,4],sport:[21,7]}[remote.mode];
-    const speed=(held('ShiftLeft','ShiftRight')?50:cruise)/Math.max(1,Math.hypot(forward,side));
-    const smooth=1-Math.exp(-5*dt);
-    vx+=((forward*Math.sin(yaw)+side*Math.cos(yaw))*speed-vx)*smooth;
-    vz+=((side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-vz)*smooth;
-    vy+=(up*climb-vy)*smooth;
     let warning='';
     if(phase==='fly'){
-    const nx=x+vx*dt,nz=z+vz*dt;
-    const limit=world.clearance(nx,nz)+2;
-    if(!inMap(nx,nz)){vx=vz=0;warning='Map edge · Turn back';}
-    else if(!Number.isFinite(limit)){vx=vz=0;warning='Loading terrain ahead…';}
-    else if(limit>y+.8){vx=vz=0;warning='Obstacle ahead · Climb to clear';}
-    else{x=nx;z=nz;}
-    const min=world.clearance(x,z)+2;
-    y=clamp(y+vy*dt,min,230);
-    if((y===min&&vy<0)||(y===230&&vy>0))vy=0;
+      warning=CityDynamics.advanceDynamics(flight,{
+        forward,right:side,up,yaw:turn,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
+      },dt,contact);
+      ({x,y,z,yaw}=flight);
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.
     if(street)camera.position.set(street.x,street.y,street.z);
     else camera.position.set(x,phase==='prepare'?target:y,z);
     const look=pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
-    else camera.rotation.set(look,-yaw+aircraft.angle,-.026*turn,'YXZ');
+    else camera.rotation.set(look,-yaw+aircraft.angle,-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);
-    if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,turn,clamp((vx*Math.sin(yaw)-vz*Math.cos(yaw))/speed,-1,1),
-      clamp((vx*Math.cos(yaw)+vz*Math.sin(yaw))/speed,-1,1),clamp(vy/climb,-1,1));
+    if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);
     if(now-hudTime>90){
       hudTime=now;
       const deg=((Math.round((street?.yaw??yaw)/rad)%360)+360)%360;
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';
       el('height').textContent=Math.round(y-world.ground(x,z));
-      el('speed').textContent=Math.round(3.6*Math.hypot(vx,vz));
+      el('speed').textContent=Math.round(3.6*Math.hypot(flight.vx,flight.vz));
       const lat=(cityOrigin[0]-(street?.z??z)/110680).toFixed(5), lon=(cityOrigin[1]+(street?.x??x)/106230).toFixed(5);
       el('coords').textContent=lat+'° N  '+lon+'° E';
       const panorama='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lon+'&heading='+deg+'&pitch=0';
@@ -266,7 +256,7 @@ async function start(){
       el('notice').textContent=warning;
       if(street)radar(street.x,street.z,street.yaw,null);
       else radar(x,z,yaw,destination);
-      remote.update(y-world.ground(x,z),Math.hypot(vx,vz),yaw,{up,yaw:turn,forward,right:side});
+      remote.update(y-world.ground(x,z),Math.hypot(flight.vx,flight.vz),yaw,{up,yaw:turn,forward,right:side});
     }
     requestAnimationFrame(frame);
   }
