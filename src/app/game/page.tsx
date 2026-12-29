@@ -49,9 +49,14 @@ const MODULES = [
 export default function TrainingPage() {
   const simulatorRef = useRef<HTMLDivElement>(null);
   const simulatorIframeRef = useRef<HTMLIFrameElement>(null);
+  const [simulatorVisible, setSimulatorVisible] = useState(false);
   const [simulatorHeight, setSimulatorHeight] = useState(1100);
 
   useEffect(() => {
+    const simulator = simulatorRef.current;
+    const observer = new IntersectionObserver(([entry]) => setSimulatorVisible(entry.isIntersecting));
+    if (simulator) observer.observe(simulator);
+
     const handleSimulatorHeight = (event: MessageEvent) => {
       if (
         event.origin !== window.location.origin ||
@@ -77,6 +82,7 @@ export default function TrainingPage() {
     const retryRequest = window.setTimeout(requestHeight, 500);
 
     return () => {
+      observer.disconnect();
       window.removeEventListener("message", handleSimulatorHeight);
       window.cancelAnimationFrame(requestFrame);
       window.clearTimeout(retryRequest);
@@ -192,7 +198,7 @@ export default function TrainingPage() {
       </div>
 
       <Footer />
-      <WhatsAppButton />
+      {!simulatorVisible && <WhatsAppButton />}
     </div>
   );
 }

@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Matched preflight, free-flight controls and controller feedback to DroneHire brand typography and colors.
-- In progress — check lesson page and simulator at desktop and phone widths.
+- DroneHire theme applied to lessons, simulator, preflight and free flight. Checked desktop, tablet and mobile layouts. All 38 tests passed and TypeScript reported no errors.
+- No work in progress. Local review routes are /training/lessons and /training.
 
 ## Hyderabad Flight Lab — completed
 
