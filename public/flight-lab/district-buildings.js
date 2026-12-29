@@ -21,10 +21,32 @@
     // Texture rows start at the bottom of each floor.
     if (style === 'roof') {
       for (let y = 0; y < n; y += 64) for (let x = 0; x < n; x += 64) {
-        rect(x, y, 64, 64, 0xb7afa0);
-        rect(x + 1, y + 1, 63, 63, 0xe9e5d9, .94 + random() * .06);
+        // Recessed expansion joints, with a sunlit lip on the opposite edge.
+        const tone = .91 + random() * .09;
+        rect(x, y, 64, 64, 0x958d81, tone);
+        rect(x + 1, y + 1, 63, 63, 0xfff9ed, tone);
+        rect(x + 2, y + 2, 62, 62, 0xe9e5d9, tone);
+      }
+      // Wrapped value noise keeps weathered concrete continuous across repeats.
+      for (const size of [64, 16, 4]) {
+        const count = n / size;
+        const field = Array.from({length:count*count}, () => random() - .5);
+        for (let y=0; y<n; y++) {
+          const a = Math.floor(y/size)*count, b = (a+count)%field.length;
+          const fy = y%size/size;
+          for (let x=0; x<n; x++) {
+            const left = Math.floor(x/size), right = (left+1)%count, fx = x%size/size;
+            const low = field[a+left]*(1-fx) + field[a+right]*fx;
+            const high = field[b+left]*(1-fx) + field[b+right]*fx;
+            const shade = 1 + (low*(1-fy)+high*fy) * (size === 64 ? .16 : .08);
+            const i = (y*n+x)*4;
+            for (let c=i; c<i+3; c++) bytes[c] = Math.min(255,bytes[c]*shade);
+          }
+        }
       }
     } else if (style === 'glass') {
+      // Adjacent panes share reflected silhouettes and vary in blind height.
+      const skyline = Array.from({length:8}, () => 19 + Math.floor(random()*20));
       for (let y = 0; y < n; y += 64) for (let x = 0; x < n; x += 32) {
         const brightness = .82 + random() * .25;
         rect(x, y, 32, 64, 0x273846);
@@ -32,7 +54,15 @@
         for (let j = 14; j < 63; j++) {
           rect(x + 1, y + j, 30, 1, 0x88b0c7, brightness * (.78 + j * .005));
         }
-        if (random() < .24) rect(x + 2, y + 43, 28, 19, 0x91a1a8, brightness);
+        const horizon = skyline[x >> 6] - (y >> 6)*3;
+        if (horizon > 14) rect(x+1,y+14,30,horizon-14,0x56788a,brightness);
+        if (random() < .26) {
+          const blind = 28 + Math.floor(random()*24);
+          rect(x+2,y+blind,28,62-blind,0xa4afb0,brightness);
+          for (let j=blind; j<62; j+=3) rect(x+2,y+j,28,1,0x829092,brightness);
+        }
+        rect(x+1,y+14,1,48,0xcee4e6,brightness);
+        rect(x+2,y+60,28,3,0x374e5a,brightness);
         rect(x, y, 1, 64, 0xb2c5c8);
         rect(x, y + 13, 32, 1, 0xb8c5c8);
         if (x % 128 === 0) rect(x, y, 3, 64, 0xcfd8d6);
@@ -74,10 +104,21 @@
         const left = [12,5,8,16,15,10][row] || 0, width = 64-2*left;
         const low = row === 1 ? 4 : 14, high = row === 3 ? 44 : 51;
         fill(left,low,width,high-low,0x303b41);
-        fill(left+2,low+2,width-4,high-low-5,0x6e8b96,.42+random()*.7);
-        if (random()<.35) fill(left+3,low+2,11,high-low-6,0xd9c8ab,.55+random()*.4);
+        const light = .48 + random()*.62;
+        for (let v=low+2; v<high-3; v++) {
+          fill(left+2,v,width-4,1,0x7597a6,light*(.72+.48*(v-low)/(high-low)));
+        }
+        if (random()<.35) {
+          const fabric = .55+random()*.4;
+          fill(left+3,low+2,11,high-low-6,0xd9c8ab,fabric);
+          for (let i=4;i<14;i+=3) fill(left+i,low+2,1,high-low-6,0xa79983,fabric);
+        }
+        fill(left+2,high-6,width-4,3,0x34434a,light);
+        fill(left+2,low+2,1,high-low-5,0xcbd3ce);
+        fill(left,low-4,width,2,0x69635b);
+        fill(left,low-2,width,1,0xfff6dc);
         fill(31,low,2,high-low,0xa8aeaa);
-        fill(left,low-2,width,2,0x968b7c);
+        fill(left,low-1,width,1,0x968b7c);
         if (row === 4) {
           // Recessed arched openings and a contrasting surround.
           for(let i=0;i<12;i++){
