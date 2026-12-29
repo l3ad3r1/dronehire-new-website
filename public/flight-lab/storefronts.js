@@ -117,7 +117,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
     [/^State Bank of India$/i,'#123781','#ffffff',sans,'#27b9ef'],
     [/^ICICI Bank$/i,'#a72b14','#ffffff',sans,'#ff9032'],
     [/^Westin Hotel$/i,'#343839','#fcfbf6',serif,'#b9c5be'],
-    [/^Trident$/i,'#242222','#f9e6bb',serif,'#c1975e'],
+    [/^Trident$/i,'#ece9df','#b51d26',serif,'#ccc6b9'],
     [/^Cyber Pearl (I|II)$/i,'#143a4b','#ffffff',sans,'#55c5c2']
   ];
   const group=new T.Group();
