@@ -4,7 +4,7 @@
 
 - Added TCS Deccan Park to preflight with recessed glazing on its mapped footprint. The radar links to Google Maps and Street View follows the street camera. Checked the launch and link coordinates locally.
 - Added balcony returns, sunshades, solar racks, awnings and shop entrance details. Building and shop tests passed.
-- Next, verify the expanded supplemental building data and run the complete flight suite.
+- Added 20,906 Microsoft roof outlines across the grid. Verified all 63 flight tests. Local only, ready for deployment when requested.
 
 ## Hyderabad flight physics
 
