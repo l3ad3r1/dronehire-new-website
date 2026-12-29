@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed varied residential facades, window patterns, 3D balconies, roof styles, ground-floor parking and commercial storefronts. Connected mapped heights, colours, construction materials, Google height estimates and 269 locally named businesses. All 34 simulator tests passed.
-- In progress, live visual review. Next, verify the street-level signs and building exteriors and document sources.
+- Completed browser checks of Madhapur storefronts, varied elevations and roofs. Oriented the shop launch toward the street, documented OSM and Google source coverage, and verified all 36 tests including profiles for all 49 tiles.
+- Local preview ready at http://localhost:3001/flight-lab/city.html?launch=6. Next, evaluate rendering on mobile hardware before publishing.
 
 ## Hyderabad Flight Lab — completed
 

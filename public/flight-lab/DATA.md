@@ -14,6 +14,22 @@ python scripts/build-map-details.py telangana-latest.osm.pbf
 python scripts/build-map-surfaces.py
 ```
 
+## Building heights and shopfronts
+
+The simulator uses recorded heights first. For buildings with a recorded storey count alone it estimates 3.95 m per office storey or 3.25 m otherwise. The sparse `map/{east}_{south}-profiles.json` records and [local business names](map/local-signs.json) are adapted from the Telangana OpenStreetMap extract under the same ODbL terms above. The profiles follow the order of the original building footprints. Local names follow the shop order in the corresponding detail file.
+
+The `map/{east}_{south}-heights.bin` layer contains modified [Google Open Buildings 2.5D Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) data from 2023, using Copernicus Sentinel-2 imagery, under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adaptation averages predicted roof heights from the 4 m grid within each footprint when at least two pixel centres have building confidence of 0.65 or higher and predicted height of 2.5 to 100 m. Each footprint has one little-endian unsigned 16-bit value in decimetres. Zero means no estimate. Satellite heights are approximate and can lag newer construction. Where no source is available, simulated heights depend on the footprint, area and use.
+
+Wall materials, colours and roof shapes use mapped tags where supported. Windows, balconies, store interiors and sign graphics are illustrative. Business names come from the map and may be out of date. The nearest suitable street-facing wall can differ from the actual entrance.
+
+Rebuild after the base tiles and detail files. The height script takes a local cache directory for the six source raster windows.
+
+```sh
+python scripts/build-building-profiles.py telangana-latest.osm.pbf
+python scripts/build-local-signs.py telangana-latest.osm.pbf
+python scripts/build-height-grid.py /path/to/raster-cache
+```
+
 ## Madhapur district data
 
 - [madhapur.json](madhapur.json) and [shops.json](shops.json) form an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Downloaded December 27, 2026 from the [OpenStreetMap France Telangana extract](https://download.openstreetmap.fr/extracts/asia/india/telangana-latest.osm.pbf). Download the JSON directly for the machine-readable derivative. Coordinates in metres east and south of 17.437° N, 78.386° E. Includes ways crossing the 5 km square, simplified outlines and estimated road widths. Building heights of zero represent missing data.

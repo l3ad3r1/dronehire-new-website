@@ -9,7 +9,7 @@ const locations=[
   [351,372,85,-69,-15],
   [-970,-75,94,-47,-17],
   [-420,-530,111,-54,-12],
-  [257,-495,20.8,-154,-14],
+  [257,-495,20.8,136,-14],
   [692,-430,16.6,-174,-14],
   [164,920,34,-90,-12,'sagar'],
   [21,94,38,-16,-14,'charminar'],
@@ -121,7 +121,7 @@ async function start(){
       if(phase!=='prepare')return;
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
-      phase='fly';y=pad+height;pitch=locations[index][5] ? .19 : -.035;
+      phase='fly';y=pad+height;pitch=index===6 ? -.30 : locations[index][5] ? .19 : -.035;
       document.body.dataset.phase=phase;
       view.focus();
     }
