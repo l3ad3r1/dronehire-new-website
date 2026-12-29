@@ -170,7 +170,7 @@ async function start(){
     drag.x=e.clientX;drag.y=e.clientY;
   };
   view.onlostpointercapture=()=>{drag=null;};
-  view.onwheel=e=>{if(phase==='fly')pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);};
+  view.onwheel=e=>{if(phase==='fly'&&e.altKey){e.preventDefault();pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);}};
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){

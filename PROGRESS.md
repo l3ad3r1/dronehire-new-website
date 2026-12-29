@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Moved the controller into a separate bottom row, with a dedicated flight viewport. Browser verified the layout in Madhapur. All 40 flight tests pass.
+- Placed the controller below the screen in normal document flow. Browser verified full-screen flight and scroll-to-controller behavior.
 - No active work.
 
 ## Hyderabad Flight Lab — completed

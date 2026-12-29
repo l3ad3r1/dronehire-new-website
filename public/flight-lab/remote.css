@@ -45,16 +45,17 @@ body:not(.rc-hidden) #readout{bottom:22px}
 @media(max-width:495px){#fullscreen{display:none}#remote-toggle{padding:0 7px}}
 @media(max-width:365px){nav select#places{max-width:96px}#camera svg{display:none}}
 
-/* The controller occupies its own row below the flight viewport. */
+/* Scroll down past the full-screen flight scene to reach the controller. */
 body:has(#city-remote) {
   --radio:min(94vw,510px,58dvh);
   --deck:calc(var(--radio)*.3091 + 42px);
 
 }
-body {--flight-deck:0px}
-body[data-phase="fly"]:not(.rc-hidden) {--flight-deck:var(--deck)}
-#flight-scene {position:absolute;inset:0 0 var(--flight-deck);overflow:hidden}
+html {height:auto;min-height:100%}
+body {height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+#flight-scene {position:relative;width:100%;height:100dvh;overflow:hidden}
 #city-remote {
+  position:relative;inset:auto;
   height:var(--deck);
   padding:5px 0 8px;
   background:#10232e;
