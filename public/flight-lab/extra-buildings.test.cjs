@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const roofs = require('./extra-buildings.json');
 const { areas, tracks } = require('./landscape.json');
-const launches = [[585,830],[598,546],[135,728],[351,372],[-970,-75],[-420,-530],[257,-495],[692,-430]];
+const launches = [[585,830],[598,546],[135,728],[351,372],[-970,-75],[-420,-530],[257,-495],[692,-430],[-510,-1390],[-1032,-193],[13,232]];
 const campuses = new Set(['school','hospital','college','university']);
 
 function inside([x,z], points) {

@@ -18,11 +18,30 @@ OPEN_SPACE = {
 
 # Camera launch sites in city.js. Keep their landing areas clear.
 LAUNCH_SITES = [(585,830),(598,546),(135,728),(351,372),(-970,-75),
-                (-420,-530),(257,-495),(692,-430)]
+                (-420,-530),(257,-495),(692,-430),(-510,-1390),(-1032,-193),(13,232)]
 
 
-def exclusions(district):
-    landscape = json.loads((OUT / "landscape.json").read_text())
+def western_grid():
+    # Merge all nine tiles before filtering to protect features across seams.
+    district = dict(origin=[17.437, 78.386], extent=3750, roads=[], buildings=[], land=[])
+    landscape = dict(tracks=[], areas=[])
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            key = f"{i}_{j}"
+            tile = json.loads((OUT / "map" / f"{key}.json").read_text(encoding="utf-8"))
+            detail = json.loads((OUT / "map" / f"{key}-details.json").read_text(encoding="utf-8"))
+
+            def world(points):
+                return [(x + i*2500, z + j*2500) for x, z in points]
+
+            for layer in ("buildings", "roads", "land"):
+                district[layer].extend([*tags, world(points)] for *tags, points in tile[layer])
+            landscape["tracks"].extend(world(track) for track in detail["tracks"])
+            landscape["areas"].extend([kind, world(points)] for kind, points, *_ in detail["areas"])
+    return district, landscape
+
+
+def exclusions(district, landscape):
     for track in landscape["tracks"]:
         if len(track) > 1:
             yield LineString(track).buffer(8, quad_segs=2)
@@ -68,8 +87,8 @@ def candidates(filename, district):
 
 
 def supplement(filename):
-    district = json.loads((OUT / "madhapur.json").read_text())
-    blocked = STRtree(list(exclusions(district)))
+    district, landscape = western_grid()
+    blocked = STRtree(list(exclusions(district, landscape)))
     available = [(p, h) for p, h in candidates(filename, district)
                  if not blocked.query(p, predicate="intersects").size]
     # Prefer larger detections where neighbouring roof outlines overlap.

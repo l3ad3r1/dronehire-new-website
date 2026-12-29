@@ -97,7 +97,17 @@ function createCityMap(T,scene,launches,changed){
     if(!res.ok)throw new Error('Missing '+url);
     return url.endsWith('.bin')?new Uint8Array(await res.arrayBuffer()):res.json();
   }
-  let signNames;
+  let signNames,westernRoofs;
+  async function supplementalRoofs(){
+    const tiles=new Map();
+    for(const [kind,name,h,points] of await get('extra-buildings.json')){
+      const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+      const key=tileKey((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2);
+      if(!tiles.has(key))tiles.set(key,[]);
+      tiles.get(key).push([kind,name,h,points]);
+    }
+    return tiles;
+  }
   async function build(key){
     const [cx,cz]=key.split('_').map(v=>Number(v)*tileSize);
     const prefix='map/'+key;
@@ -105,7 +115,8 @@ function createCityMap(T,scene,launches,changed){
     const [data,surface,details,profiles,heights,signs,extra]=await Promise.all([
       get(prefix+'.json'),get(prefix+'.bin'),get(prefix+'-details.json'),
       get(prefix+'-profiles.json'),get(prefix+'-heights.bin'),signNames,
-      Math.abs(cx)<=2500&&Math.abs(cz)<=2500?get('extra-buildings.json'):[]
+      Math.abs(cx)<=tileSize&&Math.abs(cz)<=tileSize?
+        (westernRoofs??=supplementalRoofs().catch(error=>{westernRoofs=null;throw error;})):null
     ]);
     if(!wanted.has(key))return;
     // Bind by source index before landmark replacements or supplemental roofs change order.
@@ -121,10 +132,8 @@ function createCityMap(T,scene,launches,changed){
     const [a,b]=data.site==='city'?[cx,cz]:siteOffset(data.site);
     data.offset=[a-cx,b-cz];
     data.landscape=details;
-    for(const [kind,name,h,points] of extra){
-      const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-      if(tileKey((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2)===key)
-        data.buildings.push([kind,name,h,points.map(([x,z])=>[x-cx,z-cz])]);
+    for(const [kind,name,h,points] of extra?.get(key)||[]){
+      data.buildings.push([kind,name,h,points.map(([x,z])=>[x-cx,z-cz])]);
     }
     const group=new T.Group();
     group.position.set(cx,0,cz);
