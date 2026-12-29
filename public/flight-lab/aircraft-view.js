@@ -7,6 +7,7 @@ function createAircraftView(T, renderer, button) {
   const edge = new T.DirectionalLight(0xcce6ff, .72);
   edge.position.set(1,.7,-1);
   scene.add(model, new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
+  const remote=document.getElementById('city-remote');
   const modes = ['Chase','Front','FPV'];
   let mode = 0, tilt = 0, bank = 0;
   function cycle() {
@@ -27,13 +28,16 @@ function createAircraftView(T, renderer, button) {
     update(dt,pitch-tilt);
     sun.position.set(-.54,1,-.26).applyAxisAngle(scene.up,yaw);
     const {clientWidth:innerWidth,clientHeight:innerHeight}=renderer.domElement; const front=mode===1, aspect=innerWidth/innerHeight;
-    const span=front ? Math.min(.70*aspect,.97) : Math.min(.40*aspect,.52);
+    // Keep the aircraft framed above the remote while the city fills the canvas.
+    const flightHeight=innerHeight-(remote?.offsetHeight||0);
+    const fraction=flightHeight/innerHeight;
+    const span=front ? Math.min(.70*aspect,.97*fraction) : Math.min(.40*aspect,.52*fraction);
     const distance=.525/(2*Math.tan(camera.fov*Math.PI/360)*span);
     const elevation=front ? .21 : Math.max(.19,Math.min(1.35,.14-pitch));
     const azimuth=front?Math.PI-.55:0;
     camera.position.setFromSphericalCoords(distance, Math.PI/2-elevation, azimuth);
     camera.lookAt(0,0,0);
-    camera.setViewOffset(innerWidth,innerHeight,0,-innerHeight*(front ? .04 : .17),innerWidth,innerHeight);
+    camera.setViewOffset(innerWidth,innerHeight,0,innerHeight/2-flightHeight*(front ? .54 : .67),innerWidth,innerHeight);
     renderer.autoClear=false;
     renderer.clearDepth();
     renderer.render(scene,camera);

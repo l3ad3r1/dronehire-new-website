@@ -18,12 +18,11 @@ dialog.pf-dialog.using-rc{max-height:96dvh}
  .pf-dialog.using-rc h2{font-size:16px}
  .pf-dialog.using-rc p{font-size:12px}
 }
-#city-remote{position:absolute;inset:auto 0 0;padding:6px 0 20px;background:linear-gradient(#102531,#09151e);height:var(--deck)}
-#city-remote .dh-rc{width:var(--radio)}
+#city-remote{position:absolute;inset:auto 0 0;padding:6px 0 20px;pointer-events:none;height:var(--deck)}
+#city-remote .dh-rc{width:var(--radio);pointer-events:auto}
+#city-remote .rc-feedback{background:#09151ed9;border-radius:10px;padding:0 9px;max-width:96%}
 body:has(#city-remote){--radio:min(94vw,510px,77dvh);--deck:calc(var(--radio)*.3091 + 48px)}
 body[data-phase="prepare"] #city-remote,.rc-hidden #city-remote{display:none}
-body[data-phase="fly"]:not(.rc-hidden) #view{height:calc(100% - var(--deck))}
-body[data-phase="fly"]:not(.rc-hidden) .cross{top:calc((100% - var(--deck))/2)}
 body:not(.rc-hidden) #guide{display:none}
 body:not(.rc-hidden) #readout{bottom:22px}
 @media(max-width:1020px),(pointer:coarse){
@@ -31,9 +30,17 @@ body:not(.rc-hidden) #readout{bottom:22px}
  body:not(.rc-hidden) #city-remote~.map{width:86px;height:86px;right:10px;top:auto;bottom:calc(var(--deck) + 8px)}
 }
 @media(max-height:480px){
- body:not(.rc-hidden) #city-remote~.map,body:not(.rc-hidden) #bearing{display:none}
+ body:not(.rc-hidden) #bearing{display:none}
+ body:not(.rc-hidden) #city-remote~.map{width:68px;height:68px;right:10px;top:auto;bottom:calc(var(--deck) + 8px)}
  #city-remote .rc-feedback{font-size:10px}
  body:has(#city-remote){--radio:min(85vw,88dvh)}
+}
+@media(max-height:480px) and (min-aspect-ratio:3/2){
+ body:not(.rc-hidden) #city-remote~.map{bottom:38px}
+}
+@media(max-width:420px){
+ body:has(#city-remote){--deck:calc(var(--radio)*.3091 + 64px)}
+ #city-remote .rc-feedback{font-size:10px}
 }
 @media(max-width:495px){#fullscreen{display:none}#remote-toggle{padding:0 7px}}
 @media(max-width:365px){nav select#places{max-width:96px}#camera svg{display:none}}
