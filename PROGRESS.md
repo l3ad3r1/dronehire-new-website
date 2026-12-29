@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Skip preflight and three local Wikimedia Commons photo textures. Verified Cyber Towers, IKEA and Inorbit from browser hover. All 38 tests passed.
-- No work in progress. For wider coverage match more licensed photos to street-facing walls.
+- Matched preflight, free-flight controls and controller feedback to DroneHire brand typography and colors.
+- In progress — check lesson page and simulator at desktop and phone widths.
 
 ## Hyderabad Flight Lab — completed
 

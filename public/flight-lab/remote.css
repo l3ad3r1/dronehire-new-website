@@ -1,8 +1,8 @@
 .remote-dock{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%;color:#fff}
 .remote-dock[hidden]{display:none}
 .remote-dock .dh-rc{width:min(100%,580px);flex:none}
-.remote-dock .rc-feedback{font:600 12px/1.3 Arial,sans-serif;color:#edf5fc;text-align:center;white-space:pre-wrap;min-height:16px}
-#school-remote{padding:12px 8px 8px;background:linear-gradient(#152633,#0a1922)}
+.remote-dock .rc-feedback{font:600 12px/1.3 Inter,Arial,sans-serif;color:#fafafa;text-align:center;white-space:pre-wrap;min-height:16px}
+#school-remote{padding:12px 8px 8px;background:#121212}
 #school-remote .dh-rc{width:min(95%,460px)}
 dialog.pf-dialog.using-rc{max-height:96dvh}
 .pf-dialog.using-rc .pf-stage{height:clamp(138px,32dvh,300px)}
@@ -20,7 +20,7 @@ dialog.pf-dialog.using-rc{max-height:96dvh}
 }
 #city-remote{position:absolute;inset:auto 0 0;padding:6px 0 20px;pointer-events:none;height:var(--deck)}
 #city-remote .dh-rc{width:var(--radio);pointer-events:auto}
-#city-remote .rc-feedback{background:#09151ed9;border-radius:10px;padding:0 9px;max-width:96%}
+#city-remote .rc-feedback{background:#121212e6;border-radius:3px;padding:0 9px;max-width:96%}
 body:has(#city-remote){--radio:min(94vw,510px,77dvh);--deck:calc(var(--radio)*.3091 + 48px)}
 body[data-phase="prepare"] #city-remote,.rc-hidden #city-remote{display:none}
 body:not(.rc-hidden) #guide{display:none}
