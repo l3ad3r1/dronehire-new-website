@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Added animated three-car metro trains along mapped rails and excluded tree crowns and rocks from the metro corridor. Browser checked Madhapur and all 41 tests pass.
+- Extended vegetation exclusion to the full canopy footprint around elevated road decks and metro tracks. Added a wide-deck regression test. Browser checked Madhapur and all 42 tests pass.
 - No active work.
 
 ## Hyderabad Flight Lab — completed
