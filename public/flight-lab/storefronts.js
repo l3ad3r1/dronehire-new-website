@@ -16,8 +16,8 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       if (list) for (const item of list) visit(item);
     }
   }
-  for (const [x,z,name,kind] of shops) {
-    if (name && name.length > 1) insert(shopGrid,x,z,{x,z,name,kind});
+  for (const [x,z,name,kind,local] of shops) {
+    if (name && name.length > 1) insert(shopGrid,x,z,{x,z,name,kind,local});
   }
   for (const r of roads) {
     if (r.bridge || r.width<2.5 || /motorway|trunk/.test(r.kind)) continue;
@@ -77,6 +77,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
   function place(s) {
     let blocked = false;
     nearby(occupied,s.x,s.z,v=>{
+      if(s.name===v.name && s.local)v.local=s.local;
       if((s.x-v.x)**2+(s.z-v.z)**2 < (s.name===v.name?24:(s.width+v.width)*.49)**2) blocked=true;
     });
     if(!blocked)insert(occupied,s.x,s.z,s);
@@ -87,7 +88,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
   for(const s of candidates){
     const p=s.poi;
     if(p.used)continue;
-    s.name=p.name; s.kind=p.kind;
+    s.name=p.name; s.kind=p.kind; s.local=p.local;
     if(place(s)){p.used=true; signs.push(s);}
   }
   if(!signs.length)return [];
@@ -95,74 +96,127 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
   // Sort by tile so nearby facades usually share one draw call.
   const tileKey = s => Math.floor(s.x/420)+Math.floor(s.z/420)*32;
   signs.sort((a,b)=>tileKey(a)-tileKey(b));
-  // A sheet holds 328 text panels and eight window variants. Blank
+  // Each sheet shares eight shop interiors across up to 240 signs. Blank
   // padding protects lettering and painted metal at lower mip levels.
-  const sw=256, sh=48, perSheet=328, size=2048;
+  const sw=256, sh=64, perSheet=240, size=2048;
   const palettes=[
     ['#ad2827','#fff8de'],['#103953','#fbeac9'],['#086458','#fffdf2'],
     ['#f5b736','#291e1b'],['#503426','#ffddb2'],['#eceae2','#172e47'],
     ['#662a45','#f8dfa6'],['#154e99','#ffffff'],['#e47522','#fffcef']
   ];
   const group=new T.Group();
-  group.name='Madhapur retail and landmark facades';
+  group.name='Hyderabad retail and landmark facades';
   scene.add(group);
   const locations=[];
   for(let first=0;first<signs.length;first+=perSheet){
     const sheet=document.createElement('canvas');
-    sheet.width=sheet.height=size;
+    sheet.width=size;
+    const rows=Math.ceil(Math.min(perSheet,signs.length-first)/8);
+    sheet.height=2**Math.ceil(Math.log2(128+rows*sh));
     const g=sheet.getContext('2d');
     g.textAlign='center';g.textBaseline='middle';
     const cells=new Map();
     const texture=new T.CanvasTexture(sheet);
     texture.anisotropy=4;texture.encoding=T.sRGBEncoding;
     const material=new T.MeshBasicMaterial({map:texture,vertexColors:true});
-    // Blue-tinted shop windows, lit shelves, frames, glass doors and handles.
+    // Textured interiors share one atlas and no extra draw calls.
     for(let k=0;k<8;k++){
       g.save();g.translate(k*sw,0);
-      g.fillStyle='#13202a';g.fillRect(0,0,sw,64);
-      for(let row=0;row<3;row++)for(let i=0;i<32;i++){
-        if((i+row+k)%6===0)continue;
-        g.fillStyle=['#c9976a','#a85d4b','#e3d5ac','#6b9a8e','#de8f30'][(i*7+row+3*k)%5];
-        g.fillRect(i*8,22+row*11,6,6+((i+k)%4));
+      g.fillStyle=['#2a1813','#102635','#41332e','#22252c'][k%4];
+      g.fillRect(0,0,sw,64);
+      g.fillStyle='#fff1c8';
+      for(let x=9;x<sw;x+=43)g.fillRect(x,5,24,2);
+      const wares=['#d09054','#b55238','#fff2be','#579995','#ebbd41','#b9cbce'];
+      if(k<3){
+        // Stacked grocery packs, medicine boxes or bakery shelves.
+        for(let row=0;row<3;row++){
+          const bottom=25+row*13;
+          for(let i=0;i<32;i++){
+            if((i+row+k)%6===0)continue;
+            g.fillStyle=k===1&&i%3?'#d4e8db':wares[(i*7+row+3*k)%6];
+            const h=5+((i+row+k)%5);
+            g.fillRect(i*8,bottom-h,6,h);
+          }
+          g.fillStyle='#937457';g.fillRect(0,bottom,sw,2);
+        }
+      }else if(k===3||k===4){
+        // Fabric displays and hanging garments.
+        g.fillStyle='#c79967';g.fillRect(0,16,sw,1);
+        for(let i=0;i<14;i++){
+          g.fillStyle=wares[(5*i+k)%6];
+          g.fillRect(i*18+3,19,13,5);g.fillRect(i*18+5,23,9,13+(i%3)*5);
+        }
+      }else{
+        // Counter seats and pendant lamps in a cafe or office lobby.
+        for(let x=22;x<sw;x+=41){
+          g.fillStyle='#54382c';g.fillRect(x,0,1,16);
+          g.fillStyle='#ffcf8a';g.fillRect(x-4,15,10,4);
+          g.fillStyle='#cb8453';g.fillRect(x-6,37,15,4);g.fillRect(x,41,3,14);
+        }
+        g.fillStyle='#956d4a';g.fillRect(0,30,sw,3);
       }
       const glass=g.createLinearGradient(0,0,14,64);
-      glass.addColorStop(0,'#bbdce7b0');glass.addColorStop(.47,'#4b818ca1');glass.addColorStop(1,'#121e31cb');
+      glass.addColorStop(0,'#b4deed99');glass.addColorStop(.5,'#416a792c');glass.addColorStop(1,'#0b20338f');
       g.fillStyle=glass;g.fillRect(0,0,sw,64);
-      g.fillStyle='#11252f';
-      for(const x of [0,41,82,126,170,211,252])g.fillRect(x,0,4,64);
-      g.fillRect(0,3,sw,5);g.fillRect(0,55,sw,9);
-      g.fillStyle='#fadf9c';
-      for(let x=10;x<sw;x+=43)g.fillRect(x,11,23,2);
-      g.fillStyle='#eef1ed';g.fillRect(119,31,2,13);g.fillRect(135,31,2,13);
+      const door=[42,84,126,168,210,126,84,168][k];
+      g.fillStyle='#14232b';
+      for(let x=0;x<sw;x+=42)g.fillRect(x,0,3,64);
+      g.fillRect(0,0,sw,3);g.fillRect(0,58,sw,6);
+      g.fillStyle='#1a2e3caa';g.fillRect(door-20,10,42,48);
+      g.fillStyle='#b4c6ca';g.fillRect(door-20,9,42,2);
+      for(const x of [door-20,door+20])g.fillRect(x,10,2,48);
+      g.fillStyle='#eef1ed';g.fillRect(door-4,31,2,13);g.fillRect(door+5,31,2,13);
       g.restore();
     }
     // White swatch for solid-colour trim.
-    g.fillStyle='white'; g.fillRect(0,2032,16,16);
-    const flat=[8,2040,8,2040];
+    const base=sheet.height-16;
+    g.fillStyle='white';g.fillRect(0,base,16,16);
+    const flat=[8,base+8,8,base+8];
     for(let i=0;i<perSheet && first+i<signs.length;i++){
-      const {x,z,nx,nz,name,kind,b,width,large}=signs[first+i];
+      const {x,z,nx,nz,name,kind,b,width,large,local}=signs[first+i];
       const col=i%8, sx=sw*col, sy=64+sh*Math.floor(i/8);
       const seed=Math.abs(Math.floor(x*3+z*7));
-      const medical=/pharmacy|medical|hospital/i.test(kind+' '+name);
-      const [bg,fg]=palettes[medical?2:large?1:seed%palettes.length];
-      g.fillStyle=bg;g.fillRect(sx,sy,sw,sh);
+      const category=kind+' '+name;
+      const medical=/pharmacy|medical|hospital|clinic|dentist/i.test(category);
+      const textile=/clothes|shoes|jewelry|fashion|boutique|silks|saree/i.test(category);
+      const food=/restaurant|cafe|tiffin|biryani|pizza|bakery|coffee|fast_food/i.test(category);
+      const corporate=large||/bank|office|electronics|showroom/i.test(category);
+      const interior=medical?1:textile?3+seed%2:food?5+seed%2:corporate?7:seed%2*2;
+      const palette=medical?2:textile?[6,4,5][seed%3]:food?[0,3,4,8][seed%4]:
+        corporate?[1,5,7][seed%3]:seed%palettes.length;
+      const [bg,fg]=palettes[palette];
+      g.save();g.translate(sx,sy);
+      g.fillStyle=bg;g.fillRect(0,0,sw,sh);
       g.fillStyle=fg;
-      if(medical){
-        g.fillRect(sx+9,sy+20,24,8);g.fillRect(sx+17,sy+12,8,24);
-      }
       const label=name.replace(/\s+/g,' ').trim();
       const lines=[label];
-      if(label.length>21 && label.includes(' ')){
-        const split=label.split(' ').slice(0,-1).reduce((best,w,j)=>{
-          const n=label.split(' ').slice(0,j+1).join(' ').length;
-          return Math.abs(n-label.length/2)<Math.abs(best-label.length/2)?n:best;
-        },0);
-        lines.splice(0,1,label.slice(0,split),label.slice(split+1));
+      if(local?.te||local?.ur){
+        lines.push([local.te,local.ur].filter(Boolean).join('  ·  '));
+      }else if(label.length>21 && label.includes(' ')){
+        const words=label.split(' ');
+        let cut=1;
+        for(let j=2;j<words.length;j++){
+          if(Math.abs(words.slice(0,j).join(' ').length-label.length/2)<
+             Math.abs(words.slice(0,cut).join(' ').length-label.length/2))cut=j;
+        }
+        lines.splice(0,1,words.slice(0,cut).join(' '),words.slice(cut).join(' '));
       }
       const title=lines.length===1;
-      g.font='bold '+(title?32:18)+'px "Nirmala UI",Arial,sans-serif';
-      lines.forEach((line,j)=>g.fillText(line,sx+(medical?142:128),sy+(title?23:14+19*j),medical?198:234));
-      if(title)g.fillRect(sx+7,sy+42,242,1.5);
+      if(medical){
+        g.fillRect(8,28,24,8);g.fillRect(16,20,8,24);
+      }else if(textile||food&&seed%3===1){
+        g.strokeStyle=fg;g.lineWidth=1.5;g.strokeRect(5,5,246,54);
+      }else if(!corporate){
+        g.fillRect(3,56,250,4);g.fillRect(3,4,250,2);
+      }
+      const font=textile||food&&seed%2?'Georgia,serif':'Arial,sans-serif';
+      lines.forEach((line,j)=>{
+        const native=/[\u0c00-\u0c7f\u0600-\u06ff]/.test(line);
+        const family=native?'"Nirmala UI","Noto Sans Telugu","Noto Sans Arabic",sans-serif':font;
+        g.font=(native?'600 ':corporate?'bold ':'800 ')+(title?34:j?20:23)+'px '+family;
+        g.fillText(line,medical?142:128,title?32:20+24*j,medical?200:234);
+      });
+      g.restore();
 
       const tile=tileKey(signs[first+i]);
       if(!cells.has(tile))cells.set(tile,{pos:[],uv:[],rgb:[],indices:[]});
@@ -173,29 +227,34 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
           pos.push(x+nz*u+nx*d,y,z-nx*u+nz*d);rgb.push(c.r,c.g,c.b);
         }
         const [a,b,cx,cy]=rect;
-        uv.push(a/size,1-cy/size,cx/size,1-cy/size,cx/size,1-b/size,a/size,1-b/size);
+        uv.push(a/size,1-cy/sheet.height,cx/size,1-cy/sheet.height,cx/size,1-b/sheet.height,a/size,1-b/sheet.height);
         indices.push(n,n+1,n+2,n,n+2,n+3);
       }
       const bottom=Math.max(b.base,ground(x,z));
-      const h=Math.min(width*.19,large?5:1.75,b.height*.28);
+      const h=Math.min(width*((local?.te||local?.ur) ? .25 : .20),large?5:1.85,b.height*.29);
       const half=width/2;
       const low=large?b.base+.69*b.height:Math.min(bottom+3.2,b.base+b.height-h-.1);
       if(low<bottom+1.8)continue;
       const out=large ? .65 : .34;
       quad(-half,half,low-.1,low+h+.09,out-.03,out-.03,0x25282d);
       quad(-half,half,low+h+.09,low+h+.09,out,0,0x828582);
-      quad(-half,half,low,low+h,out,out,0xffffff,[sx+2,sy+2,sx+254,sy+46]);
+      quad(-half,half,low,low+h,out,out,0xffffff,[sx+2,sy+2,sx+254,sy+62]);
       if(!large) {
+        b.hasShop=true;
         quad(-half,half,bottom-.8,low,.13,.13,0x272727);
-        quad(-half+.1,half-.1,bottom+.04,low-.05,.15,.15,0xffffff,[col*sw+2,1,col*sw+254,63]);
+        quad(-half+.1,half-.1,bottom+.04,low-.05,.15,.15,0xffffff,[interior*sw+2,1,interior*sw+254,63]);
         // A cloth canopy slopes down towards the pavement.
-        const deep=.75+.15*(seed%4), stripes=seed%3?1:13;
+        const deep=corporate ? .56 : .8+.17*(seed%4);
+        const stripes=(food||textile)&&seed%3!==0?11:1;
         for(let j=0;j<stripes;j++){
           const l=-half+j*width/stripes,r=-half+(j+1)*width/stripes;
           const tint=j%2?'#fff6dc':bg;
-          quad(l,r,low-.39,low-.08,deep,.16,tint);
-          quad(l,r,low-.53,low-.39,deep,deep,tint);
+          const drop=corporate ? .15 : .34;
+          quad(l,r,low-drop,low-.06,deep,.16,tint);
+          quad(l,r,low-drop-.13,low-drop,deep,deep,tint);
         }
+        // Pilasters and a shallow entrance threshold.
+        for(const u of [-half,half-.12])quad(u,u+.12,bottom-.1,low,.25,.25,corporate?0xbbc3c8:0x9b896e);
         quad(-half,half,bottom+.04,bottom+.04,.56,.11,0xc2b8aa);
       }
       locations.push({x,z,nx,nz,name,width,y:low+h/2});

@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed extracted OSM profiles for 1,549 buildings matched to their exact map outlines. A separate layer supplies Google Open Buildings estimates for 171,103 roofs using at least two confident 4 m samples per footprint.
-- In progress, renderer and shopfront integration. Next, validate height precedence and inspect street views.
+- Completed varied residential facades, window patterns, 3D balconies, roof styles, ground-floor parking and commercial storefronts. Connected mapped heights, colours, construction materials, Google height estimates and 269 locally named businesses. All 34 simulator tests passed.
+- In progress, live visual review. Next, verify the street-level signs and building exteriors and document sources.
 
 ## Hyderabad Flight Lab — completed
 

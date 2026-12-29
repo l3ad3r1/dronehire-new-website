@@ -76,22 +76,28 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     return (u+v<1 ? top[i]*(1-u-v)+top[i+1]*u+bottom[i]*v :
       bottom[i+1]*(u+v-1)+bottom[i]*(1-u)+top[i+1]*(1-v))/10;
   }
-  const buildings=data.buildings.map(([kind,name,measured,points],index)=>{
+  const buildings=data.buildings.map(([kind,name,legacyHeight,points,profile={},estimate])=>{
     const ring=points.map(([x,z])=>new T.Vector2(x,z));
     const bounds=new T.Box2().setFromPoints(ring);
     const x=(bounds.min.x+bounds.max.x)/2,z=(bounds.min.y+bounds.max.y)/2;
     const area=Math.abs(T.ShapeUtils.area(ring));
-    const seed=(index*0.61803398875)%1;
+    const gx=east+x,gz=south+z;
+    const hash=Math.imul(Math.round(gx*10),73856093)^Math.imul(Math.round(gz*10),19349663);
+    const styleSeed=(hash^(hash>>>16))>>>0;
+    const seed=styleSeed/4294967296;
+    const areaName=gz>6000&&gx>6100?'old':Math.hypot(gx-1604,gz-5944)<1850?'fort':
+      gx<2600&&gz<2000?'west':'central';
     const office=kind==='office'||kind==='commercial'||/technology|knowledge|cyber|mindspace/i.test(name);
-    const floors=site==='charminar'||site==='golconda' ? (area<90?1+seed*1.5:2+seed*2.5) :
+    const floors=areaName==='old'||areaName==='fort' ? (area<90?1+seed*1.5:2+seed*2.5) :
       area<90 ? 1+seed*2 : area<380 ? 2+seed*4 : area<1000 ? 3+seed*5 :
       area>11000 ? 5 : (office || (durgam && x<0 && z<950)) ? 8+seed*12 : 4+seed*7;
-    const height=measured || (kind==='roof'?4:/inorbit/i.test(name)?24:
+    const height=profile.height || (profile.levels&&profile.levels*(office?3.95:3.25)) ||
+      legacyHeight || estimate || (kind==='roof'?4:/inorbit/i.test(name)?24:
       Math.round(floors)*(office?3.95:3.25));
     const base=ground(x,z);
     const p=path(points);
     mask.fillStyle='rgb(6,0,0)'; mask.fill(p);
-    return {kind,name,points,base,height,bounds,p};
+    return {kind,name,points,base,height,bounds,p,profile,styleSeed,areaName};
   });
   // Taper flyovers only where the elevated way actually ends.
   const ends=new Map();

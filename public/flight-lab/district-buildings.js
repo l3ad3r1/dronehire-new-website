@@ -38,26 +38,67 @@
         if (x % 128 === 0) rect(x, y, 3, 64, 0xcfd8d6);
       }
     } else {
-      const ribbon = style === 'ribbon';
+      // Each row is a different elevation. Eight bays vary blinds, vents and shutters.
       for (let y = 0; y < n; y += 64) for (let x = 0; x < n; x += 64) {
-        rect(x, y, 64, 64, 0xf5f1e9, .96 + random() * .04);
-        rect(x, y + 57, 64, 4, 0xc8c2b5);
-        rect(x, y + 61, 64, 1, 0x867d70);
-        const left = ribbon ? 0 : 12, width = 64 - left * 2;
-        rect(x + left, y + 14, width, 37, 0x303b41);
-        rect(x + left + 2, y + 16, width - 4, 30, 0x607885, .56 + random() * .65);
-        if (random() < .35) rect(x + left + 3, y + 16, 15, 30, 0xc2b7a2, .6 + random() * .3);
-        rect(x + 31, y + 14, 2, 37, 0x98a1a0);
-        rect(x + left, y + 12, width, 2, 0xa09990);
-        if (!ribbon && x % 192 === 0) {
-          rect(x + 2, y + 4, 60, 8, 0x867e73);
-          rect(x + 2, y + 8, 60, 4, 0xffffff);
-          for (let j = 3; j < 62; j += 5) rect(x + j, y + 12, 1, 15, 0x454748);
-          rect(x + 2, y + 26, 60, 2, 0x363e40);
-        } else if (!ribbon && random() < .3) {
-          rect(x + 43, y + 3, 18, 10, 0x756f6b);
-          rect(x + 44, y + 6, 17, 9, 0xe0deda);
-          for (let j = 0; j < 4; j++) rect(x + 51, y + 7 + 2 * j, 8, 1, 0x666d6b);
+        const row = style === 'ribbon' ? -1 : y / 64;
+        const fill = (u,v,w,h,c,b=1) => rect(x+u,y+v,w,h,c,b);
+        fill(0,0,64,64,0xfffcf5,.9 + random()*.1);
+        if (row === 6 || row === 7) {
+          // Ground floor parking bays or corrugated metal shop shutters.
+          fill(3,0,58,52,0x67645e);
+          fill(5,0,54,48,0x22282c);
+          if (row === 7) {
+            const raised = random() < .42 ? 19 : 0;
+            for (let v=raised; v<47; v+=3) {
+              fill(6,v,52,2,0x9ba1a0);
+              fill(6,v+2,52,1,0x697779);
+            }
+            fill(0,51,64,6,0x8a6854);
+          } else {
+            fill(8,0,3,39,0x605f57);
+            fill(11,0,47,11,0x424343);
+            fill(13,36,21,1,0xbdbca9);
+          }
+          continue;
+        }
+        if (row === 3 || row === 4) {
+          const stone = row === 4, step = stone ? 8 : 4;
+          fill(0,0,64,64,0xb5ada1);
+          for(let y=0;y<64;y+=step) for(let u=-step*(y/step%2);u<64;u+=2*step) {
+            const start=Math.max(0,u), end=Math.min(64,u+step*2-1);
+            fill(start,y,end-start,step-1,stone?0xf1eae1:0xffebd8,.73+random()*.27);
+          }
+        }
+        fill(0,57,64,4,0xc8c2b5);
+        fill(0,61,64,1,0x867d70);
+        const left = [12,5,8,16,15,10][row] || 0, width = 64-2*left;
+        const low = row === 1 ? 4 : 14, high = row === 3 ? 44 : 51;
+        fill(left,low,width,high-low,0x303b41);
+        fill(left+2,low+2,width-4,high-low-5,0x6e8b96,.42+random()*.7);
+        if (random()<.35) fill(left+3,low+2,11,high-low-6,0xd9c8ab,.55+random()*.4);
+        fill(31,low,2,high-low,0xa8aeaa);
+        fill(left,low-2,width,2,0x968b7c);
+        if (row === 4) {
+          // Recessed arched openings and a contrasting surround.
+          for(let i=0;i<12;i++){
+            const w=Math.round(17*Math.sqrt(1-i*i/144));
+            fill(32-w,40+i,w*2,1,0x3c4544);
+            fill(30-w,40+i,2,1,0xfff4df);fill(32+w,40+i,2,1,0xfff4df);
+          }
+          for(let i=20;i<49;i+=6)fill(i,14,1,26,0x252e2b);
+        } else if (row === 1 || row === 2) {
+          fill(0,0,64,6,0x756f66);
+          fill(0,5,64,5,0xfffcf6);
+          if (row === 2) fill(2,10,60,13,0x587983);
+          for(let i=2;i<62;i+=row===1?5:20)fill(i,10,1,14,0x403d39);
+          fill(1,23,62,2,0x343d3d);
+          fill(0,52,64,5,0x7c7a71);
+        } else if (row === 5) {
+          for(let i=0;i<5;i++)fill(51,7+i*10,9,6,0x75695e);
+          fill(6,50,44,5,0xfffbeb);fill(6,46,44,4,0x6c6e68);
+        } else if (row >= 0 && random() < .42) {
+          fill(42,3,18,10,0x736e6a);fill(43,6,17,9,0xe0deda);
+          for(let j=0;j<4;j++)fill(51,7+2*j,8,1,0x666d6b);
         }
       }
     }
@@ -87,6 +128,15 @@
         specular: glass ? 0x7393a3 : 0x101010, shininess: glass ? 65 : 7,
       });
     }
+    // Keep all masonry styles in a single draw batch. The vertical UV stores
+    // a row number and a continuous count of floors within that row.
+    materials.residential.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        float row = floor(vUv.y / 128.);
+        vec2 panel = vec2(vUv.x + floor(vUv.y) * .375, (row + .02 + fract(vUv.y)*.96)/8.);
+        diffuseColor *= mapTexelToLinear(texture2D(map,panel));
+      `);
+    };
     // Bright sky in upper panes, muted reflections toward the street.
     materials.glass.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_fragment>', `
@@ -105,12 +155,12 @@
       b.points.push(x, y, z); b.uv.push(u, v);
       b.colors.push(color.r * shade, color.g * shade, color.b * shade);
     }
-    function side(b, a, c, bottom, top, color, u, v, shade, upperA = a, upperC = c) {
+    function side(b, a, c, bottom, top, color, u, v, shade, upperA = a, upperC = c, u0 = 0, v0 = 0) {
       const i = b.points.length / 3;
-      vertex(b, a.x, bottom, a.y, 0, 0, color, shade);
-      vertex(b, c.x, bottom, c.y, u, 0, color, shade);
-      vertex(b, upperC.x, top, upperC.y, u, v, color, 1);
-      vertex(b, upperA.x, top, upperA.y, 0, v, color, 1);
+      vertex(b, a.x, bottom, a.y, u0, v0, color, shade);
+      vertex(b, c.x, bottom, c.y, u0+u, v0, color, shade);
+      vertex(b, upperC.x, top, upperC.y, u0+u, v0+v, color, 1);
+      vertex(b, upperA.x, top, upperA.y, u0, v0+v, color, 1);
       b.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
     }
     function surface(b, ring, triangles, top, color) {
@@ -250,8 +300,70 @@
       for (let j = 0; j < 8; j++) side(roof, ring[j], ring[(j+1)%8], top, cap, tint, .08, .12, .56);
       surface(roof, ring, tankFaces, cap, tint);
     }
+    const aged = palette([0xbca38c,0xf0c58f,0xd7b694,0xcbad88,0xd5cbba,0xe3a68c,0xbaa7a3,0xf2e4c9]);
+    const apartments = palette([0xfcefdc,0xe4dbd0,0xc5d7ce,0xf1d4b6,0xe2e7ed,0xf7f3e3,0xd7b1a0,0xe3d5b9]);
+    const brick = palette([0xbf704e,0xcd8065,0xb3836e,0xb86e53]);
+    const heritage = palette([0xd5be9c,0xb7a389,0xd3bb93,0xf2dfb3]);
+    const painted = new Map();
+    function recorded(value, fallback) {
+      if (!value) return fallback;
+      if (!painted.has(value)) painted.set(value,new T.Color(value).convertSRGBToLinear());
+      return painted.get(value);
+    }
+    // A short projected stack along the broad elevation. Rail patterns on the
+    // remaining elevations stay in the atlas to bound geometry on dense tiles.
+    function balconies(roof,a,c,length,base,step,floors,trim,tint,id,shop){
+      const normal=new T.Vector2(a.y-c.y,c.x-a.x).multiplyScalar(.82/length);
+      const span=Math.min(.79,6.8/length);
+      const start=.08+(1-span-.16)*((id>>>9)%3)/2;
+      const l=a.clone().lerp(c,start), r=a.clone().lerp(c,start+span);
+      const u=l.clone().add(normal),v=r.clone().add(normal);
+      for(let k=1;k<Math.min(7,floors);k++){
+        const y=base+k*step;
+        if(shop&&y-base<4.5)continue;
+        side(roof,u,v,y-.22,y+.13,tint,1,.04,.5);
+        side(roof,l,u,y-.22,y+.13,tint,.1,.04,.5);
+        side(roof,v,r,y-.22,y+.13,tint,.1,.04,.5);
+        surface(roof,[l,u,v,r],[[0,2,1],[0,3,2]],y+.13,tint);
+        side(roof,u,v,y+.13,y+.92,trim,1,.09,.7);
+        side(roof,u,v,y+.92,y+1,tint,1,.02,.7);
+      }
+    }
+    function pitchedRoof(roof,ring,top,rise,tint,shape){
+      const middle=new T.Vector2();
+      for(const p of ring)middle.add(p);
+      middle.multiplyScalar(.25);
+      const ridge=ring.map(p=>middle.clone());
+      if(shape==='skillion'){
+        // Split the sloping cap into two faces with matching edge heights.
+        const heights=[top-rise,top-rise,top,top];
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4, first=roof.points.length/3;
+          for(const k of [i,j])vertex(roof,ring[k].x,top-rise,ring[k].y,k,0,tint,.7);
+          for(const k of [j,i])vertex(roof,ring[k].x,heights[k],ring[k].y,k,1,tint,1);
+          roof.indices.push(first,first+1,first+2,first,first+2,first+3);
+        }
+        const first=roof.points.length/3;
+        ring.forEach((p,i)=>vertex(roof,p.x,heights[i],p.y,p.x/10,p.y/10,tint,1));
+        roof.indices.push(first,first+1,first+2,first,first+2,first+3);
+        return;
+      }
+      if(shape==='gabled'||shape==='half-hipped'){
+        const start=ring[0].distanceToSquared(ring[1])<ring[1].distanceToSquared(ring[2])?0:1;
+        for(const i of [start,start+2]){
+          const next=(i+1)%4;
+          ridge[i].copy(ring[i]).lerp(ring[next],.5).lerp(middle,shape==='gabled'?0:.25);
+          ridge[next].copy(ridge[i]);
+        }
+      }
+      for(let i=0;i<4;i++){
+        const next=(i+1)%4;
+        side(roof,ring[i],ring[next],top-rise,top,tint,ring[i].distanceTo(ring[next])/7,.7,.86,ridge[i],ridge[next]);
+      }
+    }
     for (const building of buildings) {
-      const { points, base, height, kind, name } = building;
+      const { points, base, height, kind, name, areaName } = building;
+      const profile = building.profile || {};
       if (points.length < 3 || height <= 0) continue;
       const ring = points.map(([x,z]) => new T.Vector2(x,z));
       if (ring[0].equals(ring[ring.length - 1])) ring.pop();
@@ -261,22 +373,41 @@
       const first = ring[0], top = base + height;
       const cell = Math.floor(first.x / 800) + ',' + Math.floor(first.y / 800);
       const seed = Math.imul(Math.round(first.x * 10), 73856093) ^ Math.imul(Math.round(first.y * 10), 19349663);
-      const id = (seed ^ (seed >>> 16)) >>> 0;
+      const id = (building.styleSeed ?? (seed ^ (seed >>> 16))) >>> 0;
       const area = Math.abs(T.ShapeUtils.area(ring));
-      const office = /office|commercial|tech park|business|t-hub|corporate|cyber|mindspace/i.test(kind + ' ' + name);
+      const office = /office|commercial|tech park|business|t-hub|corporate|cyber|mindspace/i.test(kind + ' ' + name + ' ' + (profile.style || ''));
       const housing = /apartment|residential|house|hostel|dormitory/i.test(kind);
       const landmark = name && (/\bikea\b/i.test(name) ? 'ikea' : /inorbit/i.test(name) ? 'inorbit'
         : /sattva knowledge|knowledge city/i.test(name) ? 'sattva' : /\bt[- ]?hub\b/i.test(name) ? 'thub' : '');
-      const style = landmark ? 'glass' : !housing && (office || (height > 22 && area > 500)) && height > 8
-        ? (id % 4 ? 'glass' : 'ribbon') : 'residential';
-      const tints = style === 'glass' ? glazing : plaster;
+      const old = areaName==='old'||areaName==='fort';
+      const material = profile.material || '';
+      const retail = building.hasShop || /retail|shop|market/.test(kind+' '+profile.style);
+      const style = landmark || material==='glass' ? 'glass' :
+        !material && !housing && (office || (!old && height>22 && area>500)) && height>8
+          ? (id%4 ? 'glass' : 'ribbon') : 'residential';
+      const domestic=style==='residential';
+      const pattern = material==='brick' ? 3 : /stone|limestone/.test(material) ? 4 :
+        material ? 0 : old ? [0,3,4,5,0,5,1][id%7] : height>9
+          ? [1,2,2,5,0,1][id%6] : [0,0,3,5,1,5,0][id%7];
+      const tints = style==='glass' ? glazing : pattern===3 ? brick : pattern===4 ? heritage :
+        old ? aged : areaName==='west' ? apartments : plaster;
       const walls = batch(cell, style), roof = batch(cell, 'roof');
-      const tint = tints[(id >>> 5) % tints.length];
+      const tint = recorded(profile.color,tints[(id >>> 5) % tints.length]);
       const large = area > 740 && height > 12;
-      const roofTint = large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length];
+      const roofTint = recorded(profile.roofColor,large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length]);
       const trim = trims[(id >>> 9) % trims.length];
-      const floorCount = Math.max(1, Math.round(height / (style === 'residential' ? 3.15 : 3.85)));
-      const crown = style === 'residential' ? 0 : Math.min(height * .12, .6 + (id % 5) * .95);
+      const floorCount = Math.max(1, Math.min(110, Math.round(Number(profile.levels) || height/(domestic?3.15:3.85))));
+      const pitch=!landmark && ring.length===4 && /^(gabled|pyramidal|half-hipped|skillion)$/.test(profile.roofShape)
+        ? Math.min(height*.29,Math.sqrt(area)*.18,4) : 0;
+      const crown = pitch || (domestic ? height>4 && id%4!==0 ? .4 + (id%5)*.08 : 0 :
+        Math.min(height*.12,.6+(id%5)*.95));
+      const parking = domestic && !retail && !old && height>9 && area>120 && id%3!==0;
+      const podium = (parking || retail) && floorCount>1 && height>5;
+      let longest=0, front=0;
+      for(let j=0;j<ring.length;j++){
+        const len=ring[j].distanceTo(ring[(j+1)%ring.length]);
+        if(len>longest){longest=len;front=j;}
+      }
       for (let j = 0; j < ring.length; j++) {
         const a = ring[j], c = ring[(j + 1) % ring.length];
         const length = a.distanceTo(c);
@@ -288,16 +419,34 @@
           side(roof,a,c,top-crown,top-.36,slate,length/12,crown/12,.55);
           side(roof,a,c,top-.36,top,silver,length/12,.05,.89);
         } else {
-          const bays = Math.max(1, Math.round(length / (style === 'glass' ? 1.7 : 3.5)));
-          const finish = length < 1.2 || height < 2.3 ? roof : walls;
-          side(finish, a, c, base, top - crown, tint, bays / (style === 'glass' ? 16 : 8), floorCount / 8, .49);
-          if (crown) side(roof, a, c, top - crown, top, concrete[3], length / 12, crown / 12, .69);
+          const bayWidth = style==='glass'?1.7:2.7+((id>>>15)%7)*.27;
+          const bays = Math.max(1,Math.round(length/bayWidth));
+          const finish = length<1.2 || height<2.3 || /metal/.test(material) ? roof : walls;
+          if(domestic && finish===walls){
+            const step=(height-crown)/floorCount;
+            const phase=((id+j)%8)/8;
+            const skirt=podium ? base+step : base;
+            if(podium)side(walls,a,c,base,skirt,tint,bays/8,1,.72,a,c,phase,(retail?7:6)*128);
+            side(walls,a,c,skirt,top-crown,tint,bays/8,floorCount-Number(podium),.56,a,c,phase,pattern*128);
+            if(front===j && (pattern===1||pattern===2) && length>6 && area>=95 && !pitch)
+              balconies(roof,a,c,length,base,step,floorCount,pattern===1 ? stone : steel,tint,id,retail);
+            if(j===front && length>7 && pattern===5){
+              const end=a.clone().lerp(c,.14);
+              const out=new T.Vector2(a.y-c.y,c.x-a.x).multiplyScalar(.13/length);
+              side(roof,a.clone().add(out),end.add(out),skirt,top-crown,trim,.17,height/12,.76);
+            }
+          } else side(finish,a,c,base,top-crown,tint,bays/(style==='glass'?16:8),floorCount/8,.49);
+          if(crown&&!pitch)side(roof,a,c,top-crown,top,domestic?trim:concrete[3],length/12,crown/12,.69);
         }
         // A skirt meets the ground on the downhill side of sloping lots.
         side(roof, a, c, base - 5, base, roofTint, length / 12, .4, .25);
       }
+      if(pitch){
+        pitchedRoof(roof,ring,top,pitch,recorded(profile.roofColor,brick[id%4]),profile.roofShape);
+        continue;
+      }
       surface(roof, ring, triangles, top, roofTint);
-      if (area < 50 || height < 4 || (!office && !large && id % 4 === 0)) continue;
+      if (!profile.roofShape && (area < 50 || height < 4 || (!office && !large && id % 4 === 0))) continue;
       // A service enclosure inside the widest roof triangle, aligned to its
       // longest edge. The inradius also keeps concave lots clear of overhangs.
       let best = 0, center, direction;
@@ -313,12 +462,32 @@
         }
       }
       if (best < 1.15) continue;
+      if (profile.roofShape==='round'||profile.roofShape==='dome'){
+        const tint=recorded(profile.roofColor,roofTint);
+        const center=ring.reduce((v,p)=>v.add(p),new T.Vector2()).multiplyScalar(1/ring.length);
+        const rise=Math.min(2.4,Math.sqrt(area)*.22);
+        for(let i=0;i<ring.length;i++){
+          const a=ring[i],c=ring[(i+1)%ring.length];
+          let lo=a,hi=c,y=top;
+          for(let k=1;k<=5;k++){
+            const angle=k*Math.PI/10, f=1-Math.cos(angle);
+            const u=a.clone().lerp(center,f),v=c.clone().lerp(center,f);
+            const end=top+Math.sin(angle)*rise;
+            side(roof,lo,hi,y,end,tint,.25,.2,.89,u,v);
+            lo=u;hi=v;y=end;
+          }
+        }
+        continue;
+      }
       if (large && best > 4) {
         rooftopPlant(roof, center, direction, top, best, id);
         continue;
       }
-      if (style === 'residential' && (id >>> 4) % 3 === 0) {
-        waterTank(roof, center, top, .68 + (id % 3) * .1, tanks[(id >>> 7) % 4]);
+      if (domestic && (id >>> 4) % 3 === 0) {
+        const r=.68+(id%3)*.1, tint=tanks[(id>>>7)%4];
+        if(best>2.4 && id%2===0){
+          for(const sign of [-1,1])waterTank(roof,center.clone().addScaledVector(direction,sign),top,r,tint);
+        }else waterTank(roof,center,top,r,tint);
         continue;
       }
       const w = Math.min(best * .78, 6), d = w * .65;

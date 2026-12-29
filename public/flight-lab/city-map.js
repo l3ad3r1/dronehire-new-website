@@ -97,14 +97,25 @@ function createCityMap(T,scene,launches,changed){
     if(!res.ok)throw new Error('Missing '+url);
     return url.endsWith('.bin')?new Uint8Array(await res.arrayBuffer()):res.json();
   }
+  let signNames;
   async function build(key){
     const [cx,cz]=key.split('_').map(v=>Number(v)*tileSize);
     const prefix='map/'+key;
-    const [data,surface,details,extra]=await Promise.all([
+    signNames??=get('map/local-signs.json').catch(error=>{signNames=null;throw error;});
+    const [data,surface,details,profiles,heights,signs,extra]=await Promise.all([
       get(prefix+'.json'),get(prefix+'.bin'),get(prefix+'-details.json'),
+      get(prefix+'-profiles.json'),get(prefix+'-heights.bin'),signNames,
       Math.abs(cx)<=2500&&Math.abs(cz)<=2500?get('extra-buildings.json'):[]
     ]);
     if(!wanted.has(key))return;
+    // Bind by source index before landmark replacements or supplemental roofs change order.
+    const estimates=new DataView(heights.buffer,heights.byteOffset,heights.byteLength);
+    if(estimates.byteLength!==data.buildings.length*2)throw new Error('Mismatched building layer '+key);
+    data.buildings.forEach((b,i)=>{
+      b[4]=profiles[i];
+      b[5]=estimates.getUint16(i*2,true)/10;
+    });
+    for(const [i,local] of Object.entries(signs[key]||{}))details.shops[i][4]=local;
     data.site=owners.get(key)||'city';
     data.center=[cx,cz];
     const [a,b]=data.site==='city'?[cx,cz]:siteOffset(data.site);
