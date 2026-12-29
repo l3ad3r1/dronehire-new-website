@@ -2,7 +2,7 @@
 
 ## Madhapur free flight
 
-- Restored the original simulator and lesson layouts and visual styling. Retained the floating chat overlap fix and circular controller controls. All 38 flight tests passed.
+- Improved road markings with consistent lane widths and continuous dash spacing across map segments. Removed duplicate painted centre lines. All 38 flight tests pass.
 - No active work.
 
 ## Hyderabad Flight Lab — completed

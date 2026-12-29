@@ -144,9 +144,6 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     if(!road.bridge) stroke(ctx,road.p,road.width+2.6,'#c2b8a2');
   }
   for(const r of roads) if(!r.bridge) stroke(ctx,r.p,r.width,r.width<3?'#b6a891':r.width<6?'#77766f':'#545658');
-  ctx.setLineDash([4,5]);
-  for(const r of roads) if(!r.bridge && r.width>=6) stroke(ctx,r.p,.62,'#fff9dcaf');
-  ctx.setLineDash([]);
   // Bake afternoon shadows once so they stay sharp without a district-sized shadow map.
   ctx.fillStyle='rgba(23,34,47,.34)';
   for(const b of buildings) {
@@ -434,10 +431,16 @@ function createStreetDetails(T,scene,roads,ground){
         strip(0,len,sign*(w-.35),sign*(w-.18),paint[0]);
         for(let n=0;n<len;n+=2)strip(n,Math.min(n+2,len),sign*w,sign*(w+.38),paint[Math.floor((travel+n)/2)%2]);
       }
-      const count=width>=9?3:2;
+      // Keep dash spacing continuous across the source way's vertices.
+      // Wide two-way roads have a centre line and additional lane dividers.
+      const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
+      const count=width>=12?4:width>=8? (single?3:2) : (single?1:2);
       for(let j=1;j<count;j++){
         const d=width*(j/count-.5);
-        strip(0,len*.49,d-.09,d+.09,paint[0]);
+        for(let n=Math.floor(travel/9)*9;n<travel+len;n+=9){
+          const from=Math.max(0,n-travel),to=Math.min(len,n+3.5-travel);
+          if(to>from)strip(from,to,d-.10,d+.10,paint[0]);
+        }
       }
       if(Math.floor((travel+len)/33)>Math.floor(travel/33)){
         const p=w+1.06;
