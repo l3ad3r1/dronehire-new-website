@@ -384,6 +384,7 @@
         }
       }
     }
+    const panelBlue = palette([0x224664,0x295373]);
     const tanks = palette([0x313538, 0x3c4141, 0x294863, 0xe6e4d7]);
     const tankFaces = [[0,2,1],[0,3,2],[0,4,3],[0,5,4],[0,6,5],[0,7,6]];
     function waterTank(roof, center, top, radius, tint) {
@@ -406,6 +407,15 @@
       if (!painted.has(value)) painted.set(value,new T.Color(value).convertSRGBToLinear());
       return painted.get(value);
     }
+    // Pair the upper face with a darker soffit so the overhang works from
+    // both a drone and a street camera. Reuse the concrete batch throughout.
+    function ledge(roof,l,r,u,v,y,depth,tint){
+      side(roof,u,v,y-depth,y,tint,1,.04,.54);
+      side(roof,l,u,y-depth,y,tint,.1,.04,.54);
+      side(roof,v,r,y-depth,y,tint,.1,.04,.54);
+      side(roof,u,v,y,y,tint,1,.1,.94,l,r);
+      side(roof,l,r,y-depth,y-depth,slate,1,.1,.55,u,v);
+    }
     // A short projected stack along the broad elevation. Rail patterns on the
     // remaining elevations stay in the atlas to bound geometry on dense tiles.
     function balconies(roof,a,c,length,base,step,floors,trim,tint,id,shop){
@@ -417,11 +427,11 @@
       for(let k=1;k<Math.min(7,floors);k++){
         const y=base+k*step;
         if(shop&&y-base<4.5)continue;
-        side(roof,u,v,y-.22,y+.13,tint,1,.04,.5);
-        side(roof,l,u,y-.22,y+.13,tint,.1,.04,.5);
-        side(roof,v,r,y-.22,y+.13,tint,.1,.04,.5);
-        surface(roof,[l,u,v,r],[[0,2,1],[0,3,2]],y+.13,tint);
-        side(roof,u,v,y+.13,y+.92,trim,1,.09,.7);
+        ledge(roof,l,r,u,v,y+.1,.24,tint);
+        const rail=(id&1) ? .68 : .92;
+        side(roof,u,v,y+.1,y+rail,trim,1,.09,.7);
+        side(roof,l,u,y+.1,y+1,trim,.1,.09,.7);
+        side(roof,v,r,y+.1,y+1,trim,.1,.09,.7);
         side(roof,u,v,y+.92,y+1,tint,1,.02,.7);
       }
     }
@@ -547,6 +557,16 @@
             side(walls,a,c,skirt,top-crown,tint,bays/8,floorCount-Number(podium),.56,a,c,phase,pattern*128);
             if(front===j && (pattern===1||pattern===2) && length>6 && area>=95 && !pitch)
               balconies(roof,a,c,length,base,step,floorCount,pattern===1 ? stone : steel,tint,id,retail);
+            // A shallow sunshade over the front window bays, clear of signs.
+            if(j===front && length>7 && (pattern===0||pattern===5) && step>2.4 && !pitch && area>85){
+              const l=a.clone().lerp(c,.06), r=a.clone().lerp(c,.94);
+              const out=new T.Vector2(a.y-c.y,c.x-a.x).multiplyScalar(.54/length);
+              const u=l.clone().add(out),v=r.clone().add(out);
+              for(let k=Number(podium);k<Math.min(4,floorCount);k++){
+                const y=base+(k+.87)*step;
+                if(!retail||y-base>4.5)ledge(roof,l,r,u,v,y,.15,trim);
+              }
+            }
             if(j===front && length>7 && pattern===5){
               const end=a.clone().lerp(c,.14);
               const out=new T.Vector2(a.y-c.y,c.x-a.x).multiplyScalar(.13/length);
@@ -610,9 +630,25 @@
       const w = Math.min(best * .78, 6), d = w * .65;
       const corners = [[-w,-d],[-w,d],[w,d],[w,-d]].map(([u,v]) =>
         new T.Vector2(center.x + u*direction.x - v*direction.y, center.y + u*direction.y + v*direction.x));
-      const cap = top + Math.min(w, 2.5);
+      const solar=w>=1.7 && !old && (id>>>6)%4===0;
+      const cap = top + Math.min(w, solar?2.1:2.5);
       for (let i = 0; i < 4; i++) side(roof, corners[i], corners[(i+1)%4], top, cap, concrete[2], 1, .25, .48);
       surface(roof, corners, [[0,2,1],[0,3,2]], cap, concrete[3]);
+      // Small solar racks on selected flat service roofs. Stay inside the
+      // cap and below the obstacle allowance already used by the city.
+      if(solar){
+        const left=corners[1].clone().lerp(corners[0],.1);
+        const right=corners[2].clone().lerp(corners[3],.1);
+        const backLeft=corners[1].clone().lerp(corners[0],.86);
+        const backRight=corners[2].clone().lerp(corners[3],.86);
+        const count=Math.min(6,Math.floor(1.8*w));
+        side(roof,backRight,backLeft,cap,cap+.36,steel,1,.04,.56);
+        for(let j=0;j<count;j++){
+          const a=(j+.022)/count,b=(j+.978)/count;
+          side(roof,left.clone().lerp(right,a),left.clone().lerp(right,b),cap+.05,cap+.36,
+            panelBlue[j%2],.12,.24,.76,backLeft.clone().lerp(backRight,a),backLeft.clone().lerp(backRight,b));
+        }
+      }
     }
     for (const b of batches.values()) {
       if (!b.indices.length) continue;
