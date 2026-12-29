@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Added oriented vehicle footprint reservations to prevent cars and buses overlapping at junctions. Added traffic spacing tests. All 40 flight tests pass.
-- No active work. Traffic uses visibility suppression at conflicts and can pop at junctions.
+- Moved the controller into a separate bottom row, with a dedicated flight viewport. Browser verified the layout in Madhapur. All 40 flight tests pass.
+- No active work.
 
 ## Hyderabad Flight Lab — completed
 

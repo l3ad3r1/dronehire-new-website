@@ -7,7 +7,6 @@ function createAircraftView(T, renderer, button) {
   const edge = new T.DirectionalLight(0xcce6ff, .72);
   edge.position.set(1,.7,-1);
   scene.add(model, new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
-  const remote=document.getElementById('city-remote');
   const modes = ['Chase','Front','FPV'];
   let mode = 0, tilt = 0, bank = 0;
   function cycle() {
@@ -28,8 +27,8 @@ function createAircraftView(T, renderer, button) {
     update(dt,pitch-tilt);
     sun.position.set(-.54,1,-.26).applyAxisAngle(scene.up,yaw);
     const {clientWidth:innerWidth,clientHeight:innerHeight}=renderer.domElement; const front=mode===1, aspect=innerWidth/innerHeight;
-    // Keep the aircraft framed above the remote while the city fills the canvas.
-    const flightHeight=innerHeight-(remote?.offsetHeight||0);
+    // Frame the aircraft within the flight viewport.
+    const flightHeight=innerHeight;
     const fraction=flightHeight/innerHeight;
     const span=front ? Math.min(.70*aspect,.97*fraction) : Math.min(.40*aspect,.52*fraction);
     const distance=.525/(2*Math.tan(camera.fov*Math.PI/360)*span);

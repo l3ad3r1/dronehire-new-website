@@ -44,3 +44,32 @@ body:not(.rc-hidden) #readout{bottom:22px}
 }
 @media(max-width:495px){#fullscreen{display:none}#remote-toggle{padding:0 7px}}
 @media(max-width:365px){nav select#places{max-width:96px}#camera svg{display:none}}
+
+/* The controller occupies its own row below the flight viewport. */
+body:has(#city-remote) {
+  --radio:min(94vw,510px,58dvh);
+  --deck:calc(var(--radio)*.3091 + 42px);
+
+}
+body {--flight-deck:0px}
+body[data-phase="fly"]:not(.rc-hidden) {--flight-deck:var(--deck)}
+#flight-scene {position:absolute;inset:0 0 var(--flight-deck);overflow:hidden}
+#city-remote {
+  height:var(--deck);
+  padding:5px 0 8px;
+  background:#10232e;
+  border-top:1px solid #49606e;
+  pointer-events:auto;
+}
+body:not(.rc-hidden) #readout {bottom:22px}
+body:not(.rc-hidden) #flight-scene .map {bottom:32px;top:auto}
+@media(max-width:1020px),(pointer:coarse) {
+  body:not(.rc-hidden) #flight-scene .map {bottom:12px;top:auto}
+}
+@media(max-height:480px) {
+  body:has(#city-remote) {--radio:min(85vw,44dvh)}
+  body:not(.rc-hidden) #flight-scene .map {bottom:8px}
+}
+@media(max-width:420px) {
+  body:has(#city-remote) {--deck:calc(var(--radio)*.3091 + 36px)}
+}
