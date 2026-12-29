@@ -2,8 +2,8 @@
 
 ## Madhapur free flight
 
-- Completed the continuous Hyderabad flight map, covering 17.5 × 17.5 km with 250,369 mapped building footprints. Flew 11.7 km from Durgam Cheruvu to Charminar in the browser, confirmed Arrived without navigation, checked preflight switching and passed all 32 simulator tests.
-- Local preview ready at http://localhost:3001/training. Next, check tile streaming on lower-memory mobile devices before publishing.
+- Completed extracted OSM profiles for 1,549 buildings matched to their exact map outlines. A separate layer supplies Google Open Buildings estimates for 171,103 roofs using at least two confident 4 m samples per footprint.
+- In progress, renderer and shopfront integration. Next, validate height precedence and inspect street views.
 
 ## Hyderabad Flight Lab — completed
 
