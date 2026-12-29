@@ -41,3 +41,33 @@ test('mapped multilingual signs share an atlas and mark the ground floor for sto
   assert.ok(mesh.geometry.attributes.uv.array.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
   assert.ok(mesh.material.map.image.height<2048);
 });
+test('shops share one material while banks and cafes have distinct street-facing canopies',()=>{
+  const paint=new Proxy({createLinearGradient(){return {addColorStop(){}};}},
+    {get:(obj,key)=>obj[key]||(()=>{})});
+  const ctx=vm.createContext({document:{createElement:()=>({getContext:()=>paint})}});
+  vm.runInContext(fs.readFileSync(require.resolve('./storefronts.js'),'utf8'),ctx);
+  const group=new T.Group();
+  const buildings=[12,44].map(x=>({
+    points:[[x-5,5],[x+5,5],[x+5,14],[x-5,14]],base:0,height:9,kind:'yes',name:''
+  }));
+  const roads=[{width:6,kind:'residential',points:[[12,0,0],[44,0,0]]}];
+  const rendered=ctx.createStorefronts(T,group,buildings,roads,
+    [[12,5,'Coffee','cafe'],[44,5,'Bank','bank']],()=>0);
+  assert.equal(rendered.length,2);
+  const meshes=group.children[0].children;
+  assert.equal(meshes.length,1);
+  const {position,uv,color}=meshes[0].geometry.attributes;
+  assert.equal(position.count,uv.count);
+  assert.equal(position.count,color.count);
+  const frontage=[[],[]];
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i);
+    const index=x<28?0:1;
+    assert.ok(Math.abs(x-[12,44][index])<=5);
+    assert.ok(position.getZ(i)<=5);
+    frontage[index].push(5-position.getZ(i));
+  }
+  const [cafe,bank]=frontage.map(depths=>Math.max(...depths));
+  assert.ok(Math.abs(bank-1.05)<.001);
+  assert.ok(cafe>.79&&cafe<=1.32&&Math.abs(cafe-bank)>.05);
+});

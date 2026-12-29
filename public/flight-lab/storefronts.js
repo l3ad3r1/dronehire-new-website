@@ -120,6 +120,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
     [/^Trident$/i,'#ece9df','#b51d26',serif,'#ccc6b9'],
     [/^Cyber Pearl (I|II)$/i,'#143a4b','#ffffff',sans,'#55c5c2']
   ];
+  const doorCenters=[42,84,126,168,210,126,84,168];
   const group=new T.Group();
   group.name='Hyderabad retail and landmark facades';
   scene.add(group);
@@ -174,7 +175,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       const glass=g.createLinearGradient(0,0,14,64);
       glass.addColorStop(0,'#b4deed99');glass.addColorStop(.5,'#416a792c');glass.addColorStop(1,'#0b20338f');
       g.fillStyle=glass;g.fillRect(0,0,sw,64);
-      const door=[42,84,126,168,210,126,84,168][k];
+      const door=doorCenters[k];
       g.fillStyle='#14232b';
       for(let x=0;x<sw;x+=42)g.fillRect(x,0,3,64);
       g.fillRect(0,0,sw,3);g.fillRect(0,58,sw,6);
@@ -249,6 +250,15 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
         uv.push(a/size,1-cy/sheet.height,cx/size,1-cy/sheet.height,cx/size,1-b/sheet.height,a/size,1-b/sheet.height);
         indices.push(n,n+1,n+2,n,n+2,n+3);
       }
+      // Return the side faces to the facade. Local +u is the viewer's right.
+      function reveal(u,low,high,near,far,color){
+        const n=pos.length/3,c=new T.Color(color).convertSRGBToLinear();
+        for(const [y,d] of [[low,far],[low,near],[high,near],[high,far]]){
+          pos.push(x+nz*u+nx*d,y,z-nx*u+nz*d);
+          rgb.push(c.r,c.g,c.b);uv.push(8/size,8/sheet.height);
+        }
+        indices.push(n,n+1,n+2,n,n+2,n+3);
+      }
       const bottom=Math.max(b.base,ground(x,z));
       const h=Math.min(width*((local?.te||local?.ur) ? .25 : .20),large?5:1.85,b.height*.29);
       const half=width/2;
@@ -257,24 +267,58 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       const out=large ? .65 : .34;
       quad(-half,half,low-.1,low+h+.09,out-.03,out-.03,0x25282d);
       quad(-half,half,low+h+.09,low+h+.09,out,0,0x828582);
+      reveal(-half,low-.1,low+h+.09,out,0,0x383a3a);
+      reveal(half,low-.1,low+h+.09,0,out,0x4d5050);
+      quad(-half,half,low-.1,low-.1,0,out,0x292826);
       quad(-half,half,low,low+h,out,out,0xffffff,[sx+2,sy+2,sx+254,sy+62]);
       if(!large) {
         b.hasShop=true;
         quad(-half,half,bottom-.8,low,.13,.13,0x272727);
         quad(-half+.1,half-.1,bottom+.04,low-.05,.15,.15,0xffffff,[interior*sw+2,1,interior*sw+254,63]);
-        // A cloth canopy slopes down towards the pavement.
-        const deep=corporate ? .56 : .8+.17*(seed%4);
-        const stripes=!style&&(food||textile)&&seed%3!==0?11:1;
-        for(let j=0;j<stripes;j++){
-          const l=-half+j*width/stripes,r=-half+(j+1)*width/stripes;
-          const tint=j%2?'#fff6dc':bg;
-          const drop=corporate ? .15 : .34;
-          quad(l,r,low-drop,low-.06,deep,.16,tint);
-          quad(l,r,low-drop-.13,low-drop,deep,deep,tint);
+        // Keep the projecting entrance aligned with the door painted in the atlas.
+        const door=(doorCenters[interior]-2)/252*(width-.2)-half+.1;
+        const opening=(width-.2)*21/252;
+        const metal=corporate||medical;
+        const pier=metal?.15:Math.min(.34,width*.045);
+        const stone=metal?0xc7d0ce:food?0x82513c:textile?0xdbc8a7:0xaca395;
+        for(const side of [-1,1]){
+          const u=side*half,inner=u-side*pier;
+          quad(Math.min(u,inner),Math.max(u,inner),bottom-.15,low,.31,.31,stone);
+          reveal(u,bottom-.15,low,side<0?.31:0,side<0?0:.31,0x524d47);
+          reveal(inner,bottom,low,side<0?.15:.31,side<0?.31:.15,0x736257);
+          if(!metal){
+            for(let y=bottom+.45;y<low-.2;y+=.46)
+              quad(Math.min(u,inner),Math.max(u,inner),y,y+.017,.32,.32,0x54493f);
+          }
+          const jamb=door+side*opening;
+          quad(jamb-.035,jamb+.035,bottom,low-.26,.19,.19,metal?0xdce3e2:0x453124);
         }
-        // Pilasters and a shallow entrance threshold.
-        for(const u of [-half,half-.12])quad(u,u+.12,bottom-.1,low,.25,.25,corporate?0xbbc3c8:0x9b896e);
-        quad(-half,half,bottom+.04,bottom+.04,.56,.11,0xc2b8aa);
+        const step=metal?.72:.54;
+        quad(-half,half,bottom+.04,bottom+.04,step,.11,0xc2b8aa);
+        quad(-half,half,bottom-.16,bottom+.04,step,step,0x786f61);
+        if(metal){
+          // Brushed aluminium fascia and tinted glass over bank and clinic entries.
+          const l=Math.max(-half,door-opening-.6),r=Math.min(half,door+opening+.6);
+          quad(l,r,low-.16,low-.08,1.04,.16,0x819ea3);
+          quad(l,r,low-.19,low-.16,1.04,1.04,0xd1dfde);
+          for(const u of [l,r-.055])
+            quad(u,u+.055,low-.12,low-.04,1.05,.15,0x454f52);
+          quad(-half,half,low-.27,low-.22,.17,.17,0xb9c9ce);
+        }else{
+          const deep=Math.min(.8+.17*(seed%4),width*.25);
+          const stripes=(food||textile)&&seed%3!==0?11:1;
+          const drop=Math.min(.34,(low-bottom)*.12);
+          for(let j=0;j<stripes;j++){
+            const l=-half+j*width/stripes,r=-half+(j+1)*width/stripes;
+            const tint=j%2?'#fff6dc':bg;
+            quad(l,r,low-drop,low-.06,deep,.16,tint);
+            quad(l,r,low-drop-.13,low-drop,deep,deep,tint);
+          }
+          // Dark underside and recessed warm lights under cafe awnings.
+          quad(-half,half,low-.09,low-drop-.04,.17,deep,food?0x553426:0x464543);
+          if(food)for(let u=-half+.6;u<half-.3;u+=1.4)
+            quad(u-.14,u+.14,low-drop-.16,low-drop-.11,deep-.06,deep-.06,0xffdda4);
+        }
       }
       locations.push({x,z,nx,nz,name,width,y:low+h/2});
     }
