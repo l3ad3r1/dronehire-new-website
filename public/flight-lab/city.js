@@ -112,7 +112,7 @@ async function start(){
   }
   let pending;
   const checklist=createPreflight({
-    remote,locations:Array.from(el('places').options,o=>o.text),
+    remote,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
     onLocation(index){
       pending=preview(index);
       pending.catch(showError);

@@ -14,7 +14,7 @@ function preparationState(){
   };
 }
 
-function createPreflight({remote,locations,onLocation,onLaunch,onCancel,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
@@ -176,6 +176,10 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,battery=
     $('.pf-live').textContent='POWER OFF';
     show(0);
   }
+  function launch(metres){
+    hold=false;trainer.clear();dialog.close();onLaunch(site.selectedIndex,metres);
+  }
+  if(allowSkip)action('Skip preflight',()=>launch(2),false,$('.pf-head'));
   function frame(now){
     if(!dialog.open)return;
     const dt=Math.min(.15,(now-last)/1000);last=now;
@@ -195,7 +199,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,battery=
       height=state.lift(dt,hold?1:trainer.left[1]);
       tools.querySelector('output').textContent=height.toFixed(1)+' m / 2 m';
       if(height>=2){
-        hold=false;trainer.clear();dialog.close();onLaunch(site.selectedIndex,height);return;
+        launch(height);return;
       }
     }
     const w=stage.clientWidth,h=stage.clientHeight;

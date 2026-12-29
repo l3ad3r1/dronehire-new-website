@@ -48,3 +48,35 @@ test('manual lift stops on release, hands off at two metres and resets on next s
   assert.equal(fresh.ready(),false);
   assert.equal(fresh.lift(.1,true),0);
 });
+test('only opt-in free flight can skip to a two metre hover at the selected site',()=>{
+  const noop=()=>{};
+  const elements={}, buttons=[], launches=[];
+  const header={append:button=>buttons.push(button)};
+  const dialog={setAttribute:noop,close(){this.open=false;},showModal(){this.open=true;},
+    querySelector(key){
+      if(key==='.pf-head')return header;
+      return elements[key]??={add:noop,append:noop,replaceChildren:noop};
+    },classList:{toggle:noop}};
+  const context={
+    document:{createElement:tag=>tag==='dialog'?dialog:{},body:{append:noop}},
+    window:{addEventListener:noop},Option:class{},performance,requestAnimationFrame:noop,cancelAnimationFrame:noop,
+    THREE:{WebGLRenderer:class{shadowMap={}},Scene:class{add(){}},PerspectiveCamera:class{},
+      DirectionalLight:class{position={set:noop};shadow={camera:{},mapSize:{set:noop}}},
+      HemisphereLight:class{},Vector3:class{}},
+    createRemote:()=>({clear:noop,setMode:noop}),createLaunchPad:noop,
+    createMavic:()=>({model:{traverse:noop,position:{}},arms:[],power:noop})
+  };
+  const create=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\ncreatePreflight',context);
+  const options={remote:{},locations:['Madhapur','HITEC City'],onLaunch:(...args)=>launches.push(args)};
+  create(options).open(0);
+  assert.equal(buttons.length,0);
+  const free=create({...options,allowSkip:true});
+  free.open(1);
+  assert.equal(buttons[0].textContent,'Skip preflight');
+  buttons[0].onclick();
+  assert.equal(dialog.open,false);
+  assert.deepEqual(launches,[[1,2]]);
+  free.open(0);
+  buttons[0].onclick();
+  assert.deepEqual(launches,[[1,2],[0,2]]);
+});

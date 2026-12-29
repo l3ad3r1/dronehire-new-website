@@ -2,6 +2,12 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
 .pf-dialog::backdrop{background:#07142394}
 .pf-dialog *{box-sizing:border-box}
 .pf-dialog .pf-head,.pf-dialog .pf-foot,.pf-dialog .pf-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 20px}
+.pf-dialog .pf-head:has(button){flex-wrap:wrap}
+.pf-dialog .pf-head:has(button) select{margin-left:auto}
+@media(max-width:540px){
+ .pf-dialog .pf-head:has(button)>div{width:100%}
+ .pf-dialog .pf-head:has(button) select{margin-left:0;flex:auto;max-width:none}
+}
 .pf-dialog strong{font:700 19px Arial,sans-serif}
 .pf-dialog small,.pf-dialog .pf-count,.pf-dialog .pf-live{font:700 11px monospace;color:#ffa66d;letter-spacing:.08em;display:block;margin-bottom:4px}
 .pf-dialog .pf-strip{padding:0 20px;gap:5px}
