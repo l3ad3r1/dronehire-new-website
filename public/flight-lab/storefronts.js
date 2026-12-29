@@ -26,7 +26,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
 
   const candidates = [];
   const shopName = /cafe|coffee|mart|market|store|restaurant|restaurent|pharmacy|biryani|bakery|fashion|salon|bank|sweets|jewell|bistro|kitchen|tiffin|dental|clinic|pizza|showroom/i;
-  const landmark = /mall|hospital|hotel|cyber pearl|knowledge city|knowledge park|t[- ]?hub|deloitte|deccan park|ilabs|wells fargo|mindspace|tech mahindra|infosys|expo center/i;
+  const landmark = /mall|hospital|hotel|^trident$|cyber pearl|knowledge city|knowledge park|t[- ]?hub|deloitte|deccan park|ilabs|wells fargo|mindspace|tech mahindra|infosys|expo center/i;
   for (const b of buildings) {
     const {name, points, height, kind} = b;
     if (height<3 || /roof|shed|toilet|garage|carport|construction|temple|church|mosque/.test(kind) || /\bIKEA\b/i.test(name)) continue;
@@ -103,6 +103,22 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
     ['#ad2827','#fff8de'],['#103953','#fbeac9'],['#086458','#fffdf2'],
     ['#f5b736','#291e1b'],['#503426','#ffddb2'],['#eceae2','#172e47'],
     ['#662a45','#f8dfa6'],['#154e99','#ffffff'],['#e47522','#fffcef']
+  ];
+  // Hand-painted approximations for mapped Madhapur and HITEC City names.
+  // Preserve local-script labels and avoid stamping the generic trim on these.
+  const serif='Georgia,serif', sans='Arial,sans-serif';
+  const signStyles=[
+    [/^Macho Tattoos Hyderabad$/i,'#191819','#f4eee1',serif,'#aa9060'],
+    [/^Balaji Hyderabad Mithai Bhandar$/i,'#a52018','#fff0b5',serif,'#ffb623'],
+    [/^Brickwood( Pizza)?$/i,'#44241e','#fff1cf',serif,'#db572f'],
+    [/^Mahavir Isuzu( Showroom)?$/i,'#f6f6f4','#c61d29',sans,'#555862'],
+    [/^Himalaya$/i,'#ffffff','#006b61',sans,'#f48731'],
+    [/^Dunkin['’]?$/i,'#fffaf4','#e96209',sans,'#e61978'],
+    [/^State Bank of India$/i,'#123781','#ffffff',sans,'#27b9ef'],
+    [/^ICICI Bank$/i,'#a72b14','#ffffff',sans,'#ff9032'],
+    [/^Westin Hotel$/i,'#343839','#fcfbf6',serif,'#b9c5be'],
+    [/^Trident$/i,'#242222','#f9e6bb',serif,'#c1975e'],
+    [/^Cyber Pearl (I|II)$/i,'#143a4b','#ffffff',sans,'#55c5c2']
   ];
   const group=new T.Group();
   group.name='Hyderabad retail and landmark facades';
@@ -184,12 +200,13 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       const interior=medical?1:textile?3+seed%2:food?5+seed%2:corporate?7:seed%2*2;
       const palette=medical?2:textile?[6,4,5][seed%3]:food?[0,3,4,8][seed%4]:
         corporate?[1,5,7][seed%3]:seed%palettes.length;
-      const [bg,fg]=palettes[palette];
+      const label=name.replace(/\s+/g,' ').trim();
+      const style=signStyles.find(([pattern])=>pattern.test(label));
+      const [bg,fg]=style?style.slice(1,3):palettes[palette];
       g.save();g.translate(sx,sy);
       g.fillStyle=bg;g.fillRect(0,0,sw,sh);
       g.fillStyle=fg;
-      const label=name.replace(/\s+/g,' ').trim();
-      const lines=[label];
+      const lines=[style && large?label.toUpperCase():label];
       if(local?.te||local?.ur){
         lines.push([local.te,local.ur].filter(Boolean).join('  Â·  '));
       }else if(label.length>21 && label.includes(' ')){
@@ -202,14 +219,16 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
         lines.splice(0,1,words.slice(0,cut).join(' '),words.slice(cut).join(' '));
       }
       const title=lines.length===1;
-      if(medical){
+      if(style){
+        g.fillStyle=style[4];g.fillRect(0,57,sw,5);g.fillStyle=fg;
+      }else if(medical){
         g.fillRect(8,28,24,8);g.fillRect(16,20,8,24);
       }else if(textile||food&&seed%3===1){
         g.strokeStyle=fg;g.lineWidth=1.5;g.strokeRect(5,5,246,54);
       }else if(!corporate){
         g.fillRect(3,56,250,4);g.fillRect(3,4,250,2);
       }
-      const font=textile||food&&seed%2?'Georgia,serif':'Arial,sans-serif';
+      const font=style?style[3]:textile||food&&seed%2?serif:sans;
       lines.forEach((line,j)=>{
         const native=/[\u0c00-\u0c7f\u0600-\u06ff]/.test(line);
         const family=native?'"Nirmala UI","Noto Sans Telugu","Noto Sans Arabic",sans-serif':font;
@@ -245,7 +264,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
         quad(-half+.1,half-.1,bottom+.04,low-.05,.15,.15,0xffffff,[interior*sw+2,1,interior*sw+254,63]);
         // A cloth canopy slopes down towards the pavement.
         const deep=corporate ? .56 : .8+.17*(seed%4);
-        const stripes=(food||textile)&&seed%3!==0?11:1;
+        const stripes=!style&&(food||textile)&&seed%3!==0?11:1;
         for(let j=0;j<stripes;j++){
           const l=-half+j*width/stripes,r=-half+(j+1)*width/stripes;
           const tint=j%2?'#fff6dc':bg;
