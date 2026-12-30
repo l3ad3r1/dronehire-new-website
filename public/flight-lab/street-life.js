@@ -16,14 +16,16 @@
   root.vehiclesOverlap = vehiclesOverlap;
   // Retain the same vehicle while it queues. Probe ahead along its mapped
   // lane, then test the actual proposed move against cross traffic as well.
-  function advanceVehicle(v, dt, blocked) {
+  function advanceVehicle(v, dt, blocked, time) {
     let lane=v.lane, {sign,offset}=lane;
-    const desired = v.cruise;
+    const line=root.TrafficFlow.signalDistance(v.edge,sign,v.t,time)-v.halfLength;
+    const desired=Math.min(v.cruise,root.TrafficFlow.queueSpeed(v.speed,line,lane.profile,dt));
     const look = (v.speed===0 ? 2 : 1.25) + v.speed * .75;
     const ahead = {...v, x:v.x+Math.sin(v.yaw)*look/2, z:v.z+Math.cos(v.yaw)*look/2,
       halfLength:v.halfLength+look/2};
     const following = blocked(ahead,v,true);
-    const speed = following ? Math.max(0,v.speed-5*dt) : Math.min(desired,v.speed+2.2*dt);
+    let speed=following ? Math.max(0,v.speed-5*dt) : Math.min(Math.max(desired,v.speed-5*dt),v.speed+2.2*dt);
+    if(dt>0 && line<speed*dt)speed=Math.max(0,line/dt);
     let edge=v.edge, t=v.t+sign*speed*dt;
     while (t<0 || t>=edge.span) {
       const overflow=sign>0?t-edge.span:-t;
@@ -357,6 +359,22 @@
     const key = (x, z) => x * 65536 + z;
     const districts=new Map();
     let dirty=false;
+    function configureLane(lane,road,major){
+      const profile=root.TrafficFlow.laneProfile(road,peak,lane.sign,lane.index);
+      lane.profile=profile;
+      lane.speed=profile.speed;
+      const gap=major?1000/profile.density:road.kind==='service'?135:peak?40:55;
+      lane.spacing=gap*(1+lane.variation*.22);
+    }
+    function setPeak(value){
+      if(peak===value)return;
+      peak=value;
+      for(const {ends} of districts.values())for(const {first,road} of ends){
+        for(const lane of first.lanes)if(!lane.foot)configureLane(lane,road,first.major);
+      }
+      // Change targets, never replace a vehicle already waiting in a queue.
+      for(const v of moving)v.cruise=v.lane.speed*(.88+(v.priority%17)/100);
+    }
     function addTile(tileKey,roads,parking,cx0=0,cz0=0){
       const cells=new Set(),ends=[];
       districts.set(tileKey,{cells,ends,parking:cx0||cz0?parking.map(car=>({...car,x:car.x+cx0,z:car.z+cz0})):parking});
@@ -376,8 +394,6 @@
         const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
         const totalLanes = major && width>=5.8 ? (width>=12 ? 4 : width>=8 && oneWay ? 3 : oneWay ? 1 : 2) : oneWay ? 1 : 2;
         const laneWidth = width/totalLanes;
-        const busy=major&&peak;
-        const cruise=road.works?3.2:busy?4.1:major?7.4:3.6;
         const lanes = [];
         for (const sign of [-1, 1]) {
           // Both mapped carriageways run with the outer sidewalk on their left.
@@ -390,9 +406,10 @@
           const count = oneWay ? totalLanes : totalLanes/2;
           for (let i = 0; i < count; i++) {
             const offset = oneWay ? ((i + .5) / count - .5) * width : (i + .5) * width / (count * 2);
-            lanes.push({ sign, foot: false, offset: road.works ? sign*2.05-.75 : sign*offset,
-              speed: cruise + random() * (busy||road.works?1.3:2.2) + i,
-              spacing: (road.works ? 16 : busy ? 15 : major ? 23 : kind === 'service' ? 135 : 49) + random() * 10, phase: random() });
+            const lane={sign,foot:false,index:i,offset:road.works?sign*2.05-.75:sign*offset,
+              variation:random(),phase:random()};
+            configureLane(lane,road,major);
+            lanes.push(lane);
           }
         }
         if (!lanes.length) continue;
@@ -427,6 +444,7 @@
         }
         if(first&&!path)ends.push({first,last:lastSpan,road});
       }
+      root.TrafficFlow.planNetwork(ends);
     }
     function removeTile(tileKey){
       const tile=districts.get(tileKey);
@@ -461,7 +479,7 @@
     function update(dt, x, z, camera) {
       if(dirty){
         const ends=Array.from(districts.values()).flatMap(tile=>tile.ends);
-        root.linkTrafficEdges?.(ends);
+        root.linkTrafficEdges(ends);
         for(const {first,last} of ends)first.inForward=last.inReverse=false;
         for(const {first,last} of ends){
           for(const exit of [first.exitPrev,last.exitNext]){
@@ -490,6 +508,7 @@
         nearby.sort((a, b) => distance(a) - distance(b));
       }
       for (const mesh of batches) mesh.count = 0;
+      const limit=peak?225:175;
       let people = 0, vehicles = 0;
       const candidates = [], occupied = new Map();
       function blocked(v, self, following) {
@@ -522,7 +541,7 @@
         return true;
       });
       moving=moving.filter(v=>{
-        if(!advanceVehicle(v,dt,blocked)){
+        if(!advanceVehicle(v,dt,blocked,time)){
           v.lane.active.delete(v.id);
           return false;
         }
@@ -535,7 +554,7 @@
         if ((edge.cx - x) ** 2 + (edge.cz - z) ** 2 > 395 ** 2) continue;
         for (const lane of edge.lanes) {
           const { sign, offset, spacing, foot } = lane;
-          if (foot ? people >= 245 : vehicles >= 225) continue;
+          if (foot ? people >= 245 : vehicles >= limit) continue;
           const walkTime = foot ? time + .52*Math.sin(time*.42+lane.phase*17) : time;
           const cursor = lane.phase * spacing + sign * lane.speed * walkTime - edge.start;
           for (let id = Math.ceil(-cursor / spacing); id * spacing + cursor < edge.span; id++) {
@@ -589,7 +608,7 @@
       initialized=true;
       candidates.sort((a,b)=>a.priority-b.priority);
       for(const v of candidates) {
-        if(vehicles>=225)break;
+        if(vehicles>=limit)break;
         if(blocked(v))continue;
         reserve(v);
         v.lane.active??=new Set();
@@ -615,7 +634,7 @@
         if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
       }
     }
-    return { update, addTile, removeTile, vehicles:()=>moving };
+    return { update, addTile, removeTile, setPeak, vehicles:()=>moving };
   }
   root.createStreetLife = createStreetLife;
 })(typeof window !== 'undefined' ? window : globalThis);

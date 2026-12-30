@@ -88,6 +88,8 @@ async function start(){
   const rad=Math.PI/180, keys=new Set();
   let street;
   let phase='prepare', pad, target, redraw=true;
+  setupTrafficPreview(peak=>{traffic.setPeak(peak);redraw=true;});
+  el('traffic-period').addEventListener('change',()=>view.focus());
   const remote=createRemote(el('city-remote'),{
     enabled:()=>phase==='fly',mode:'normal',
     onBrake:()=>{stopInput();view.focus();},

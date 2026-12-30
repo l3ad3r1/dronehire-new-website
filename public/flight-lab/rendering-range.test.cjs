@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const T=require('./vendor/three.min.js');
 const env=vm.createContext({});
-for(const file of ['district','street-life']){
+for(const file of ['district','traffic-flow','traffic-links','street-life']){
   vm.runInContext(fs.readFileSync(require.resolve('./'+file+'.js'),'utf8'),env);
 }
 

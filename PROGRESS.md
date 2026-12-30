@@ -3,7 +3,7 @@
 ## Graphics batch 5
 
 - Shared one traffic scene across streamed districts. Linked compatible road ends with vehicle and lane state preserved. Added the preview control. Five link tests and eleven traffic and rendering tests passed.
-- In progress, attach congestion and signal logic to the clock and preview, verify seam crossings in motion and benchmark mapped trips.
+- Wired peak demand and signal queues into preview and the Hyderabad clock. Verified both directions across district seams, queue release, switching without respawning, and desktop/mobile previews. First timed runs showed little change at Darul Shifa works. Next tune that bottleneck and repeat timings.
 
 ## Graphics batch 4
 

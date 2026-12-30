@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),T=require('./vendor/three.min.js');
 const env=vm.createContext({document:{createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})}});
-for(const file of ['street-life','metro-works']){
+for(const file of ['traffic-flow','traffic-links','street-life','metro-works']){
   vm.runInContext(fs.readFileSync(require.resolve('./'+file+'.js'),'utf8'),env);
 }
 

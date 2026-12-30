@@ -3,7 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-vm.runInContext(fs.readFileSync(require.resolve('./street-life.js'),'utf8'),ctx);
+for(const file of ['traffic-flow','traffic-links','street-life']){
+  vm.runInContext(fs.readFileSync(require.resolve('./'+file+'.js'),'utf8'),ctx);
+}
 const vehicle=(x,z,yaw=0,halfLength=2.3,halfWidth=1.08)=>({x,z,yaw,halfLength,halfWidth});
 test('adjacent lanes and separated vehicles remain visible',()=>{
   assert.equal(ctx.vehiclesOverlap(vehicle(0,0),vehicle(3.2,0)),false);
@@ -84,4 +86,41 @@ test('crossing traffic keeps flowing in both directions through a junction',()=>
     }
   }
   assert.ok(exits.every(count=>count>=6),String(exits));
+});
+
+test('switching peak preview changes existing targets without respawning cars',()=>{
+  const T=require('./vendor/three.min.js');
+  const road={width:7,kind:'primary',points:[[0,0,-160],[0,0,160]]};
+  const life=ctx.createStreetLife(T,new T.Scene(),[road],[],false);
+  life.update(.05,0,0);
+  const cars=life.vehicles().map(v=>({v,cruise:v.cruise,spacing:v.lane.spacing,z:v.z}));
+  assert.ok(cars.length>5);
+  life.setPeak(true);
+  for(const {v,cruise,spacing,z} of cars){
+    assert.ok(life.vehicles().includes(v));
+    assert.ok(v.cruise<cruise&&v.lane.spacing<spacing);
+    assert.equal(v.z,z);
+  }
+  life.setPeak(false);
+  for(const {v,cruise,spacing} of cars){
+    assert.equal(v.cruise,cruise);
+    assert.equal(v.lane.spacing,spacing);
+  }
+});
+
+test('opposing signal phases build queues and release the same cars on both roads',()=>{
+  const T=require('./vendor/three.min.js');
+  const roads=[[[0,0,-120],[0,0,0],[0,0,120]],[[-120,0,0],[0,0,0],[120,0,0]]]
+    .map((points,i)=>({width:7,kind:'primary',points,name:String(i)}));
+  const life=ctx.createStreetLife(T,new T.Scene(),roads,[],true);
+  const waiting=new Set(),released=new Set();
+  for(let i=0;i<1100;i++){
+    life.update(.08,0,0);
+    for(const v of life.vehicles()){
+      const axis=v.edge.road.name,station=(axis==='0'?v.z:v.x)*v.lane.sign;
+      if(station< -5&&station> -16&&v.speed<.1)waiting.add(v);
+      if(waiting.has(v)&&station>5)released.add(axis);
+    }
+  }
+  assert.equal(released.size,2);
 });
