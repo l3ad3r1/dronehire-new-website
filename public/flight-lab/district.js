@@ -247,12 +247,12 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   };
   const floor=new T.Mesh(terrain,soil);
   scene.add(floor);
-  createDistrictBuildings(T,scene,buildings);
+  const blocks=createDistrictBuildings(T,scene,buildings);
 
   const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
   createViaducts(T,scene,roads,east);
   const works=east===10000&&south===7500?createMetroWorks(T,scene,roads,ground):null;
-  createStreetDetails(T,scene,roads,ground);
+  const updateLights=createStreetDetails(T,scene,roads,ground);
   if(durgam){
     // The bridge model uses a local origin at Durgam Cheruvu's waterline.
     const bridge=new T.Group();
@@ -299,7 +299,9 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   return {ground:surfaceHeight,clearance,obstacle,roads,water,
     dispose(){if(reflect)reflect.dispose();},
     update(dt,x,z,renderer,camera){
-      traffic.update(dt,x,z);
+      blocks.userData.updateLOD?.(x,z);
+      updateLights(x,z);
+      traffic.update(dt,x,z,camera);
       metroClearance.update?.(dt,x,z);
       if(reflect)reflect.update(dt,renderer,camera);
     }
@@ -521,6 +523,31 @@ function createStreetDetails(T,scene,roads,ground){
   });
   scene.add(posts,arms,heads,lenses,collars);
   createRoadSigns(T,scene,lights);
+  // Reuse the same five draw batches. Upload only nearby lamp transforms
+  // when the observer moves, instead of rendering every pole in a district.
+  const fixtures=[posts,arms,heads,lenses,collars];
+  const source=fixtures.map(mesh=>mesh.instanceMatrix.array.slice());
+  let lastX=Infinity,lastZ=Infinity;
+  return (x,z)=>{
+    if((x-lastX)**2+(z-lastZ)**2<24**2)return;
+    lastX=x;lastZ=z;
+    for(const mesh of fixtures)mesh.count=0;
+    for(let i=0;i<lights.length;i++){
+      const [u,,v]=lights[i],d=(u-x)**2+(v-z)**2;
+      if(d>720**2)continue;
+      for(let j=0;j<(d<350**2?5:2);j++){
+        const mesh=fixtures[j];
+        mesh.instanceMatrix.array.set(source[j].subarray(i*16,i*16+16),16*mesh.count++);
+      }
+    }
+    for(const mesh of fixtures){
+      mesh.visible=mesh.count>0;
+      if(mesh.visible){
+        mesh.instanceMatrix.updateRange.count=mesh.count*16;
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+  };
 }
 
 

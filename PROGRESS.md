@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 3
+
+- Culled offscreen traffic draws while keeping movement active and limited lamp detail by distance. Seven street and rendering tests passed.
+- Next, integrate the skyline, verify detail changes at tile edges and compare the route benchmark to 03c4d1b.
+
 ## Graphics batch 2
 
 - Added 56,180 Google polygons via Overture and 17,127 estimated masses. The final geometry check found zero new overlaps against exclusions and roofs. All 69 tests passed. Ranked remaining gaps in BATCH2-GAPS.csv.

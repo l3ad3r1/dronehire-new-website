@@ -248,6 +248,7 @@ async function start(){
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
     else camera.rotation.set(look,-yaw+aircraft.angle,-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);
+    camera.updateMatrixWorld();
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);
     if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);

@@ -396,8 +396,19 @@
       mesh.setMatrixAt(mesh.count++, transform.matrix);
     }
     let moving = [], initialized = false;
-    function update(dt, x, z) {
-      if (!dt && x === lastX && z === lastZ) return;
+    // Cull only drawing. Offscreen vehicles still advance and reserve their lanes.
+    const frustum=new T.Frustum(),matrix=new T.Matrix4(),sphere=new T.Sphere();
+    function visible(x,y,z,radius){
+      sphere.center.set(x,y,z).add(scene.position);
+      sphere.radius=radius;
+      return frustum.intersectsSphere(sphere);
+    }
+    function update(dt, x, z, camera) {
+      if(camera){
+        matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(matrix);
+      }
+      if (!camera && !dt && x === lastX && z === lastZ) return;
       time += dt;
       if (Math.hypot(x - lastX, z - lastZ) > 24) {
         lastX = x; lastZ = z; nearby = [];
@@ -485,6 +496,7 @@
               continue;
             }
             people++;
+            if(camera&&!visible(ax,ay+1,az,2))continue;
             draw(shadows, ax, ay - .01, az, yaw, pitch, 1, 1.4);
             if (r2 > 130 ** 2) { draw(distantPeople[n % distantPeople.length], ax, ay, az, yaw, 0); continue; }
             const scale = .89 + (n % 14) / 100;
@@ -518,11 +530,13 @@
         vehicles++;
       }
       for(const v of moving){
+        if(camera&&!visible(v.x,v.y+1,v.z,v.d*.65+1))continue;
         draw(v.vehicle,v.x,v.y,v.z,v.yaw,v.pitch);
         draw(shadows,v.x,v.y-.01,v.z,v.yaw,v.pitch,v.w,v.d);
       }
       for (const car of parked) {
         if ((car.x-x)**2+(car.z-z)**2 > 350**2) continue;
+        if(camera&&!visible(car.x,car.y+1,car.z,5))continue;
         const mesh = cars[car.paint];
         if (mesh.count === mesh.instanceMatrix.count) continue;
         draw(mesh, car.x, car.y, car.z, car.yaw, car.pitch);
