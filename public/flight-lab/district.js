@@ -280,7 +280,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
 
   const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
   createViaducts(T,scene,roads,east);
-  const updateLights=createStreetDetails(T,scene,roads,ground,junctions);
+  const paintClear=createRoadClearance(roads.filter(r=>!r.bridge&&r.width>=3),0);
+  const updateLights=createStreetDetails(T,scene,roads,ground,junctions,paintClear);
   if(durgam){
     // The bridge model uses a local origin at Durgam Cheruvu's waterline.
     const bridge=new T.Group();
@@ -538,11 +539,12 @@ function streetJunctions(roads){
   return plans;
 }
 
-function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(roads)){
+function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(roads),paintClear){
   // Keep lane edges and the alternating kerb paint sharp even at street height.
   const tiles=new Map(),lights=[];
   const paint=[0xf3eddd,0x272a2d,0xe3aa49,0xb7ae97].map(c=>new T.Color(c).convertSRGBToLinear());
-  for(const [{points,width,oneway,name,works},{arms}] of junctions){
+  for(const [road,{arms}] of junctions){
+    const {points,width,oneway,name,works}=road;
     const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
     let travel=0;
     for(let i=1;i<points.length;i++){
@@ -555,6 +557,14 @@ function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(road
       const {pos,colors,index}=tiles.get(key);
       const nearby=arms.filter(a=>a.end>travel&&a.start<travel+len);
       function quad(from,to,left,right,color,ramp=false){
+        // At splits a neighbouring carriageway can extend beyond the shared
+        // node. Suppress paint on that asphalt, even on the next road segment.
+        if(paintClear&&!ramp&&Math.abs(left-right)<.4){
+          const t=(left+right)/2;
+          for(const s of [from,(from+to)/2,to]){
+            if(!paintClear(x+dx*s+dz*t,z+dz*s-dx*t,0,road))return;
+          }
+        }
         const first=pos.length/3;
         for(const s of [from,to])for(const t of [left,right]){
           const a=x+dx*s+dz*t,b=z+dz*s-dx*t;

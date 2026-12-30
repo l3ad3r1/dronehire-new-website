@@ -1,12 +1,12 @@
 /* Keep granite footprints clear of the road and its painted shoulder. */
-function createRoadClearance(roads) {
+function createRoadClearance(roads, shoulder=1.3) {
   const cells = new Map(), cellSize = 32;
   const key = (x,z) => Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
   for (const road of roads) {
-    const pad = road.width/2 + 1.3;
+    const pad = road.width/2 + shoulder;
     for (let i=1; i<road.points.length; i++) {
       const a=road.points[i-1], b=road.points[i];
-      const segment=[a[0],a[2],b[0],b[2],pad];
+      const segment=[a[0],a[2],b[0],b[2],pad,road];
       for (let x=Math.floor((Math.min(a[0],b[0])-pad)/cellSize); x<=Math.floor((Math.max(a[0],b[0])+pad)/cellSize); x++) {
         for (let z=Math.floor((Math.min(a[2],b[2])-pad)/cellSize); z<=Math.floor((Math.max(a[2],b[2])+pad)/cellSize); z++) {
           const k=x+','+z;
@@ -16,10 +16,11 @@ function createRoadClearance(roads) {
       }
     }
   }
-  return (x,z,radius=0) => {
+  return (x,z,radius=0,ignore) => {
     for (let cx=Math.floor((x-radius)/cellSize); cx<=Math.floor((x+radius)/cellSize); cx++) {
       for (let cz=Math.floor((z-radius)/cellSize); cz<=Math.floor((z+radius)/cellSize); cz++) {
-        for (const [ax,az,bx,bz,pad] of cells.get(key(cx*cellSize,cz*cellSize))||[]) {
+        for (const [ax,az,bx,bz,pad,road] of cells.get(key(cx*cellSize,cz*cellSize))||[]) {
+          if(road===ignore)continue;
           const dx=bx-ax,dz=bz-az, length=dx*dx+dz*dz;
           const t=length ? Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/length)) : 0;
           if ((x-ax-t*dx)**2+(z-az-t*dz)**2 <= (pad+radius)**2) return false;

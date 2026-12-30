@@ -68,3 +68,16 @@ test('Madhapur and Darul Shifa mapped approaches fit inside their roads',()=>{
     assert.ok(count>10);
   }
 });
+
+test('split carriageways suppress kerbs inside an adjacent lane without a shared node',()=>{
+  vm.runInContext(fs.readFileSync(require.resolve('./district-trees.js'),'utf8'),env);
+  const slip={kind:'residential',width:5,points:[[6,0,-50],[6,0,50]]};
+  const scene=new T.Group(),roads=[avenue,slip];
+  env.createStreetDetails(T,scene,roads,()=>0,env.streetJunctions(roads),env.createRoadClearance(roads,0));
+  const xs=scene.children.filter(m=>!m.isInstancedMesh).flatMap(m=>{
+    const p=m.geometry.attributes.position;
+    return Array.from({length:p.count},(_,i)=>p.getX(i));
+  });
+  assert.ok(xs.some(x=>x<=-5));
+  assert.ok(xs.every(x=>x<3.5));
+});
