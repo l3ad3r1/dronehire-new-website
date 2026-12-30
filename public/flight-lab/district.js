@@ -627,12 +627,16 @@ function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(road
     }
   }
   const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  const markings=[];
   for(const {pos,colors,index} of tiles.values()){
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geo.setIndex(index);geo.computeBoundingSphere();
-    scene.add(new T.Mesh(geo,material));
+    geo.computeBoundingBox();
+    const mesh=new T.Mesh(geo,material);
+    markings.push(mesh);
+    scene.add(mesh);
   }
   const pose=new T.Object3D();
   const steel=new T.MeshLambertMaterial({color:0x414344});
@@ -662,6 +666,13 @@ function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(road
   return (x,z)=>{
     if((x-lastX)**2+(z-lastZ)**2<24**2)return;
     lastX=x;lastZ=z;
+    // Keep the underlying road texture at every distance. Drop subpixel
+    // kerbs, stripes and ramps as a batch, leaving a buffer on the return trip.
+    for(const mesh of markings){
+      const {min,max}=mesh.geometry.boundingBox;
+      const dx=Math.max(0,min.x-x,x-max.x),dz=Math.max(0,min.z-z,z-max.z);
+      mesh.visible=dx*dx+dz*dz<(mesh.visible?520:470)**2;
+    }
     for(const mesh of fixtures)mesh.count=0;
     for(let i=0;i<lights.length;i++){
       const [u,,v]=lights[i],d=(u-x)**2+(v-z)**2;

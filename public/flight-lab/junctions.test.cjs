@@ -81,3 +81,14 @@ test('split carriageways suppress kerbs inside an adjacent lane without a shared
   assert.ok(xs.some(x=>x<=-5));
   assert.ok(xs.every(x=>x<3.5));
 });
+
+test('distant markings disappear and return without toggling at the cutoff',()=>{
+  const scene=new T.Group();
+  const update=env.createStreetDetails(T,scene,[avenue],()=>0);
+  const paint=scene.children.filter(m=>!m.isInstancedMesh);
+  assert.ok(paint.length);
+  for(const [x,visible] of [[0,true],[495,true],[550,false],[495,false],[450,true]]){
+    update(x,0);
+    assert.ok(paint.every(mesh=>mesh.visible===visible));
+  }
+});
