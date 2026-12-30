@@ -300,7 +300,6 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     const grade=(ground(x+2*dx,z+2*dz)-ground(x-2*dx,z-2*dz))/4;
     parked.push({x,z,y:ground(x,z)+.035,yaw,pitch:-Math.atan(grade),paint});
   }
-  const traffic=createStreetLife(T,scene,roads,parked);
   const reflect=lake&&(durgam||site==='sagar')?createLake(T,scene,lake.points,level,durgam):null;
   function obstacle(x,z){
     let h=-Infinity;
@@ -314,14 +313,13 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   }
   const surfaceHeight=site==='sagar'?(x,z)=>onTileIsland(data,x,z)?14.5:ground(x,z):ground;
   const clearance=(x,z)=>Math.max(surfaceHeight(x,z),obstacle(x,z));
-  return {ground:surfaceHeight,clearance,obstacle,roads,water,
+  return {ground:surfaceHeight,clearance,obstacle,roads,water,parked,
     dispose(){if(reflect)reflect.dispose();},
     update(dt,x,z,renderer,camera){
       blocks.userData.updateLOD(x,z);
       vegetation.userData.updateLOD(x,z);
       updateLights(x,z);
       curbs.update(x,z);
-      traffic.update(dt,x,z,camera);
       metroClearance.update?.(dt,x,z);
       if(reflect)reflect.update(dt,renderer,camera);
     }

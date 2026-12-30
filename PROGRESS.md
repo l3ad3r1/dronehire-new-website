@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 5
+
+- Shared one traffic scene across streamed districts. Linked compatible road ends with vehicle and lane state preserved. Added the preview control. Five link tests and eleven traffic and rendering tests passed.
+- In progress, attach congestion and signal logic to the clock and preview, verify seam crossings in motion and benchmark mapped trips.
+
 ## Graphics batch 4
 
 - Adjusted storefront projections to respect narrow and angled road setbacks. Four shop tests passed.

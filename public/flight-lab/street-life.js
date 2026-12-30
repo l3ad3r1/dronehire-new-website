@@ -1,5 +1,4 @@
-/* Original street traffic for Flight Lab. Road centre lines use local metres, with +z south.
- * These are ambient actors following mapped curves, not a traffic simulation. */
+/* Traffic and pedestrians use one city-wide metre frame, +z south. */
 (function (root) {
   'use strict';
   // Separating axes of two oriented vehicle footprints, including a safety gap.
@@ -18,7 +17,7 @@
   // Retain the same vehicle while it queues. Probe ahead along its mapped
   // lane, then test the actual proposed move against cross traffic as well.
   function advanceVehicle(v, dt, blocked) {
-    const {sign, offset} = v.lane;
+    let lane=v.lane, {sign,offset}=lane;
     const desired = v.cruise;
     const look = (v.speed===0 ? 2 : 1.25) + v.speed * .75;
     const ahead = {...v, x:v.x+Math.sin(v.yaw)*look/2, z:v.z+Math.cos(v.yaw)*look/2,
@@ -27,9 +26,27 @@
     const speed = following ? Math.max(0,v.speed-5*dt) : Math.min(desired,v.speed+2.2*dt);
     let edge=v.edge, t=v.t+sign*speed*dt;
     while (t<0 || t>=edge.span) {
-      if (sign>0) { t-=edge.span; edge=edge.next; }
-      else { edge=edge.prev; if(edge)t+=edge.span; }
-      if (!edge) return false;
+      const overflow=sign>0?t-edge.span:-t;
+      const adjacent=sign>0?edge.next:edge.prev;
+      if(adjacent)edge=adjacent;
+      else {
+        const exit=sign>0?edge.exitNext:edge.exitPrev;
+        if(!exit||v.halfWidth*2>exit.edge.laneWidth)return false;
+        edge=exit.edge;
+        sign=exit.sign;
+        // Map the lateral position into the receiving carriageway, even
+        // when the next way was surveyed in the opposite direction.
+        const target=lane.sign*offset;
+        let best=Infinity;
+        for(const option of edge.lanes){
+          if(option.foot||option.sign!==sign)continue;
+          const error=Math.abs(sign*option.offset-target);
+          if(error<best){best=error;lane=option;}
+        }
+        if(best===Infinity)return false;
+        offset=lane.offset;
+      }
+      t=sign>0?overflow:Math.min(edge.span-1e-8,edge.span-overflow);
     }
     const mix=(edge.s+t)/edge.length;
     const ox=edge.from.x+mix*(edge.to.x-edge.from.x);
@@ -39,7 +56,18 @@
       y:edge.y+edge.grade*t+.035, yaw:Math.atan2(-oz*sign,ox*sign),
       pitch:-Math.atan(edge.grade)*sign};
     if (blocked(next,v,false)) v.speed=0;
-    else Object.assign(v,next);
+    else {
+      if(lane!==v.lane){
+        v.lane.active.delete(v.id);
+        v.lane=lane;
+        next.lane=lane;
+        next.id=Symbol();
+        lane.active??=new Set();
+        lane.active.add(next.id);
+        next.cruise=lane.speed*(.88+(v.priority%17)/100);
+      }
+      Object.assign(v,next);
+    }
     return true;
   }
   function peakPeriod(now){
@@ -327,66 +355,92 @@
     // across bends and while the drone crosses a tile boundary.
     const grid = new Map(), tile = 128;
     const key = (x, z) => x * 65536 + z;
-    let seed = 9242;
-    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    for (const road of roads) {
-      const kind = road.kind, width = road.width;
-      const path = /^(path|pedestrian|footway|living_street|steps)$/.test(kind);
-      const major = /^(primary|secondary|trunk|motorway|tertiary)/.test(kind);
-      if (!path && !major && !/^(residential|unclassified|service|road)$/.test(kind)) continue;
-      const walk = path || (!/^(motorway|trunk)/.test(kind) && width >= 4 && kind !== 'service');
-      const oneWay = [true, 1, 'yes', '1', -1, '-1'].includes(road.oneway);
-      const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
-      const totalLanes = major && width>=5.8 ? (width>=12 ? 4 : width>=8 && oneWay ? 3 : oneWay ? 1 : 2) : oneWay ? 1 : 2;
-      const laneWidth = width/totalLanes;
-      const busy=major&&peak;
-      const cruise=road.works?3.2:busy?4.1:major?7.4:3.6;
-      const lanes = [];
-      for (const sign of [-1, 1]) {
-        // Both mapped carriageways run with the outer sidewalk on their left.
-        if (walk && (!cable || sign > 0)) lanes.push({ sign, foot: true,
-          offset: sign>0 && road.works ? road.works.footOffset : sign * (path ? .32 : width / 2 + (cable ? .3 : .78)),
-          curb: road.bridge ? .12 : 0,
-          speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
-        if (path || width < 2.8) continue;
-        if (oneWay && sign !== (Number(road.oneway) === -1 ? -1 : 1)) continue;
-        const count = oneWay ? totalLanes : totalLanes/2;
-        for (let i = 0; i < count; i++) {
-          const offset = oneWay ? ((i + .5) / count - .5) * width : (i + .5) * width / (count * 2);
-          lanes.push({ sign, foot: false, offset: road.works ? sign*2.05-.75 : sign*offset,
-            speed: cruise + random() * (busy||road.works?1.3:2.2) + i,
-            spacing: (road.works ? 16 : busy ? 15 : major ? 23 : kind === 'service' ? 135 : 49) + random() * 10, phase: random() });
+    const districts=new Map();
+    let dirty=false;
+    function addTile(tileKey,roads,parking,cx0=0,cz0=0){
+      const cells=new Set(),ends=[];
+      districts.set(tileKey,{cells,ends,parking:cx0||cz0?parking.map(car=>({...car,x:car.x+cx0,z:car.z+cz0})):parking});
+      dirty=true;
+      let seed = 9242;
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      for (const source of roads) {
+        const road={kind:source.kind,name:source.name,width:source.width,bridge:source.bridge,
+          works:source.works,oneway:source.oneway,tileKey,
+          points:source.points.map(([x,y,z])=>[x+cx0,y,z+cz0])};
+        const kind = road.kind, width = road.width;
+        const path = /^(path|pedestrian|footway|living_street|steps)$/.test(kind);
+        const major = /^(primary|secondary|trunk|motorway|tertiary)/.test(kind);
+        if (!path && !major && !/^(residential|unclassified|service|road)$/.test(kind)) continue;
+        const walk = path || (!/^(motorway|trunk)/.test(kind) && width >= 4 && kind !== 'service');
+        const oneWay = [true, 1, 'yes', '1', -1, '-1'].includes(road.oneway);
+        const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
+        const totalLanes = major && width>=5.8 ? (width>=12 ? 4 : width>=8 && oneWay ? 3 : oneWay ? 1 : 2) : oneWay ? 1 : 2;
+        const laneWidth = width/totalLanes;
+        const busy=major&&peak;
+        const cruise=road.works?3.2:busy?4.1:major?7.4:3.6;
+        const lanes = [];
+        for (const sign of [-1, 1]) {
+          // Both mapped carriageways run with the outer sidewalk on their left.
+          if (walk && (!cable || sign > 0)) lanes.push({ sign, foot: true,
+            offset: sign>0 && road.works ? road.works.footOffset : sign * (path ? .32 : width / 2 + (cable ? .3 : .78)),
+            curb: road.bridge ? .12 : 0,
+            speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
+          if (path || width < 2.8) continue;
+          if (oneWay && sign !== (Number(road.oneway) === -1 ? -1 : 1)) continue;
+          const count = oneWay ? totalLanes : totalLanes/2;
+          for (let i = 0; i < count; i++) {
+            const offset = oneWay ? ((i + .5) / count - .5) * width : (i + .5) * width / (count * 2);
+            lanes.push({ sign, foot: false, offset: road.works ? sign*2.05-.75 : sign*offset,
+              speed: cruise + random() * (busy||road.works?1.3:2.2) + i,
+              spacing: (road.works ? 16 : busy ? 15 : major ? 23 : kind === 'service' ? 135 : 49) + random() * 10, phase: random() });
+          }
         }
-      }
-      if (!lanes.length) continue;
-      let distance = 0, previous = null, lastSpan = null;
-      for (let i = 1; i < road.points.length; i++) {
-        const [x, y, z] = road.points[i - 1], [bx, by, bz] = road.points[i];
-        const length = Math.hypot(bx - x, bz - z);
-        if (length < .2) continue;
-        const ux = (bx - x) / length, uz = (bz - z) / length, grade = (by - y) / length;
-        // A shared offset at the bend keeps both pavements and traffic continuous.
-        const from = previous ? previous.to : { x: uz, z: -ux };
-        if (previous) {
-          const divisor = Math.max(.75, 1 + previous.ux * ux + previous.uz * uz);
-          from.x = (previous.uz + uz) / divisor;
-          from.z = -(previous.ux + ux) / divisor;
+        if (!lanes.length) continue;
+        let distance = 0, previous = null, lastSpan = null, first = null;
+        for (let i = 1; i < road.points.length; i++) {
+          const [x, y, z] = road.points[i - 1], [bx, by, bz] = road.points[i];
+          const length = Math.hypot(bx - x, bz - z);
+          if (length < .2) continue;
+          const ux = (bx - x) / length, uz = (bz - z) / length, grade = (by - y) / length;
+          // A shared offset at the bend keeps both pavements and traffic continuous.
+          const from = previous ? previous.to : { x: uz, z: -ux };
+          if (previous) {
+            const divisor = Math.max(.75, 1 + previous.ux * ux + previous.uz * uz);
+            from.x = (previous.uz + uz) / divisor;
+            from.z = -(previous.ux + ux) / divisor;
+          }
+          previous = { ux, uz, to: { x: uz, z: -ux } };
+          for (let s = 0; s < length; s += 70) {
+            const span = Math.min(70, length - s), cx = x + ux * (s + span / 2), cz = z + uz * (s + span / 2);
+            const id = key(Math.floor(cx / tile), Math.floor(cz / tile));
+            if (!grid.has(id)) grid.set(id, []);
+            const edge = { x: x + ux * s, y: y + grade * s, z: z + uz * s, ux, uz, grade, cx, cz,
+              span, start: distance + s, lanes, major, width, laneWidth, tileKey, road,
+              from, to: previous.to, s, length, prev:lastSpan };
+            if(lastSpan)lastSpan.next=edge;
+            first??=edge;
+            cells.add(id);
+            lastSpan=edge;
+            grid.get(id).push(edge);
+          }
+          distance += length;
         }
-        previous = { ux, uz, to: { x: uz, z: -ux } };
-        for (let s = 0; s < length; s += 70) {
-          const span = Math.min(70, length - s), cx = x + ux * (s + span / 2), cz = z + uz * (s + span / 2);
-          const id = key(Math.floor(cx / tile), Math.floor(cz / tile));
-          if (!grid.has(id)) grid.set(id, []);
-          const edge = { x: x + ux * s, y: y + grade * s, z: z + uz * s, ux, uz, grade, cx, cz,
-            span, start: distance + s, lanes, major, width, laneWidth,
-            from, to: previous.to, s, length, prev:lastSpan };
-          if(lastSpan)lastSpan.next=edge;
-          lastSpan=edge;
-          grid.get(id).push(edge);
-        }
-        distance += length;
+        if(first&&!path)ends.push({first,last:lastSpan,road});
       }
     }
+    function removeTile(tileKey){
+      const tile=districts.get(tileKey);
+      if(!tile)return;
+      for(const id of tile.cells){
+        const keep=grid.get(id).filter(edge=>edge.tileKey!==tileKey);
+        if(keep.length)grid.set(id,keep);
+        else grid.delete(id);
+      }
+      moving=moving.filter(v=>v.edge.tileKey!==tileKey);
+      districts.delete(tileKey);
+      dirty=true;
+    }
+    if(roads.length||parked.length)addTile('local',roads,parked);
     let time = 0, lastX = Infinity, lastZ = Infinity, nearby = [];
     function draw(mesh, x, y, z, yaw, pitch, scale = 1, depth = scale) {
       if (mesh.count === mesh.instanceMatrix.count) return;
@@ -405,13 +459,26 @@
       return frustum.intersectsSphere(sphere);
     }
     function update(dt, x, z, camera) {
+      if(dirty){
+        const ends=Array.from(districts.values()).flatMap(tile=>tile.ends);
+        root.linkTrafficEdges?.(ends);
+        for(const {first,last} of ends)first.inForward=last.inReverse=false;
+        for(const {first,last} of ends){
+          for(const exit of [first.exitPrev,last.exitNext]){
+            if(exit)exit.edge[exit.sign>0?'inForward':'inReverse']=true;
+          }
+        }
+        nearby=[];
+        dirty=false;
+      }
       if(camera){
         matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
         frustum.setFromProjectionMatrix(matrix);
       }
       if (!camera && !dt && x === lastX && z === lastZ) return;
       time += dt;
-      if (Math.hypot(x - lastX, z - lastZ) > 24) {
+      if(Math.hypot(x-lastX,z-lastZ)>700)initialized=false;
+      if (!nearby.length || Math.hypot(x - lastX, z - lastZ) > 24) {
         lastX = x; lastZ = z; nearby = [];
         for (let i = Math.floor((x - 420) / tile); i <= Math.floor((x + 420) / tile); i++) {
           for (let j = Math.floor((z - 420) / tile); j <= Math.floor((z + 420) / tile); j++) {
@@ -444,7 +511,7 @@
         occupied.get(id).push(v);
         return id;
       }
-      for(const car of parked) if((car.x-x)**2+(car.z-z)**2<370**2)
+      for(const {parking} of districts.values())for(const car of parking) if((car.x-x)**2+(car.z-z)**2<370**2)
         reserve({...car,halfLength:2.35,halfWidth:1.15});
       moving=moving.filter(v=>{
         if((v.x-x)**2+(v.z-z)**2>360**2){
@@ -486,7 +553,7 @@
             if (!foot) {
               // Seed the first view, then admit traffic at the lane entrance
               // or at the edge of visibility. Never retry mid-queue spawns.
-              const entering=sign>0 ? !edge.prev && t<lane.speed*dt : !edge.next && edge.span-t<=lane.speed*dt;
+              const entering=sign>0 ? !edge.prev && !edge.inForward && t<lane.speed*dt : !edge.next && !edge.inReverse && edge.span-t<=lane.speed*dt;
               if(initialized && !entering && r2<325**2)continue;
               if(lane.active?.has(id))continue;
               const spec=vehicleSpec(n,edge);
@@ -535,7 +602,7 @@
         draw(v.vehicle,v.x,v.y,v.z,v.yaw,v.pitch);
         draw(shadows,v.x,v.y-.01,v.z,v.yaw,v.pitch,v.w,v.d);
       }
-      for (const car of parked) {
+      for(const {parking} of districts.values())for (const car of parking) {
         if ((car.x-x)**2+(car.z-z)**2 > 350**2) continue;
         if(camera&&!visible(car.x,car.y+1,car.z,5))continue;
         const mesh = cars[car.paint];
@@ -548,7 +615,7 @@
         if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
       }
     }
-    return { update };
+    return { update, addTile, removeTile, vehicles:()=>moving };
   }
   root.createStreetLife = createStreetLife;
 })(typeof window !== 'undefined' ? window : globalThis);

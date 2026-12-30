@@ -78,7 +78,8 @@ async function start(){
   const sky=createSky(T,scene);
   scene.fog.density=.00076;
   const updateSkyline=createSkyline(T,scene);
-  const world=createCityMap(T,scene,locations,()=>{redraw=true;});
+  const traffic=createStreetLife(T,scene,[]);
+  const world=createCityMap(T,scene,locations,()=>{redraw=true;},traffic);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,drag=null;

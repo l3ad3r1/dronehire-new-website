@@ -89,7 +89,7 @@ function disposeTile(tile){
   for(const r of resources)r.dispose();
 }
 
-function createCityMap(T,scene,launches,changed){
+function createCityMap(T,scene,launches,changed,traffic){
   const tiles=new Map(),loading=new Map(),retryAt=new Map();
   let wanted=new Set(),previousX=Infinity,previousZ=Infinity;
   async function get(url){
@@ -151,6 +151,7 @@ function createCityMap(T,scene,launches,changed){
     const radar=tileRadar(data,world);
     scene.add(group);
     tiles.set(key,{world,group,radar,cx,cz});
+    traffic?.addTile(key,world.roads,world.parked,cx,cz);
     changed();
   }
   function load(key){
@@ -168,6 +169,7 @@ function createCityMap(T,scene,launches,changed){
       if(wanted.has(key))continue;
       // Hysteresis prevents repeated construction when hovering on a boundary.
       if(Math.abs(x-tile.cx)<2600&&Math.abs(z-tile.cz)<2600&&tiles.size<=6)continue;
+      traffic?.removeTile(key);
       disposeTile(tile);tiles.delete(key);
     }
   }
@@ -198,6 +200,7 @@ function createCityMap(T,scene,launches,changed){
     tiles,ground,clearance,stream,
     async prepare(x,z){focus(x,z);await load(tileKey(x,z));},
     update(dt,x,z,renderer,camera){
+      traffic?.update(dt,x,z,camera);
       for(const t of tiles.values())t.world.update(dt,x-t.cx,z-t.cz,renderer,camera);
     }
   };
