@@ -1,4 +1,4 @@
-"""Validate Batch 2 in the city metre frame against the deployed-grid baseline.
+"""Validate Batch 2 in the city metre frame against the Batch 1 baseline.
 
 Run with Python 3.10+, Shapely 2 and Git history containing 060d95e.
 """
@@ -28,7 +28,7 @@ def protected():
                 district["buildings"].append([*tags, world])
     yield from MS["exclusions"](district, landscape)
     # Darul Shifa launch, then the three clear forecourts in district.js.
-    yield Point(10227, 7231).buffer(15)
+    yield Point(10227, 7231).buffer(18)
     yield box(8890, 2967, 9017, 3059)
     yield box(9995, 7165, 10060, 7251)
     yield box(9280, 8443, 9360, 8518)
