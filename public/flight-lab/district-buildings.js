@@ -490,6 +490,68 @@
         side(roof,ring[i],ring[next],top-rise,top,tint,ring[i].distanceTo(ring[next])/7,.7,.86,ridge[i],ridge[next]);
       }
     }
+    // Mapped footprints supply the outer walls. Arcade proportions and roof
+    // ornaments are visual estimates, in the original tile-local metre frame.
+    function civicBuilding(building,ring,triangles,roof){
+      const {name,base,height}=building;
+      const mosque=name==='Mecca Masjid', museum=name==='Salarjung Museum';
+      const [wall,trim,shadow,metal]=palette(mosque?
+        [0xa99781,0xcfc0a6,0x322f2a,0x968063]:[0xfff7e6,0xdacbad,0x344d5b,0xb18d48]);
+      const top=base+height;
+      const crowns=building.crowns=[];
+      function dome(x,z,r,drum){
+        const point=(angle,d)=>new T.Vector2(x+Math.cos(angle)*d,z-Math.sin(angle)*d);
+        const profile=[[0,r],[drum,r],[drum+.12*r,1.1*r],[drum+.2*r,r],
+          [drum+.5*r,.96*r],[drum+.78*r,.82*r],[drum+1.03*r,.55*r],
+          [drum+1.22*r,.16*r],[drum+1.28*r,.13*r],[drum+1.62*r,0]];
+        crowns.push({x,z,r:r*1.1,top:top+profile.at(-1)[0]});
+        for(let i=0;i<24;i++){
+          const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
+          for(let j=1;j<profile.length;j++){
+            const [y,d]=profile[j-1],[h,e]=profile[j];
+            side(roof,point(a,d),point(b,d),top+y,top+h,j>=8?metal:j===2?trim:wall,
+              .2,.3,.8,point(a,e),point(b,e));
+          }
+        }
+      }
+      for(let j=0;j<ring.length;j++){
+        const a=ring[j],b=ring[(j+1)%ring.length],len=a.distanceTo(b);
+        if(len<.01)continue;
+        const out=new T.Vector2(a.y-b.y,b.x-a.x).normalize();
+        const pt=(t,d)=>a.clone().lerp(b,t).addScaledVector(out,d);
+        side(roof,a,b,base-5,top,wall,len/10,height/12,.72);
+        const front=mosque&&out.x>.95&&len>55;
+        const rows=front?1:mosque?2:museum?3:7;
+        const bays=front?5:Math.floor(len/(museum?5.2:4.1));
+        for(let row=0;row<rows;row++){
+          const step=height*.88/rows,lo=base+height*.035+row*step;
+          side(roof,pt(0,.14),pt(1,.14),lo+step*.92,lo+step,trim,len/8,.1,.65);
+          for(let k=0;k<bays;k++){
+            const mid=(k+.5)/bays,w=(front?.42:.31)/bays;
+            const h=lo+step*(front?.65:.61);
+            side(roof,pt(mid-w,.09),pt(mid+w,.09),lo,h,shadow,.3,.4,.38);
+            for(let m=0;m<6;m++){
+              const span=t=>w*(mosque?1-t*t:Math.sqrt(1-t*t));
+              const u=span(m/6),v=span((m+1)/6);
+              side(roof,pt(mid-u,.09),pt(mid+u,.09),h+step*.26*m/6,h+step*.26*(m+1)/6,
+                shadow,.2,.05,.86,pt(mid-v,.09),pt(mid+v,.09));
+            }
+            if(!front)side(roof,pt(mid-.014/bays,.11),pt(mid+.014/bays,.11),lo,h,trim,.04,.2,.75);
+          }
+        }
+        side(roof,pt(0,.23),pt(1,.23),top-.85,top,trim,len/9,.1,.75);
+      }
+      surface(roof,ring,triangles,top,trim);
+      if(mosque){
+        for(const [x,z] of [[-717,952],[-722,1010]])dome(x,z,2.7,5);
+      }else if(museum){
+        dome(27,-239,9,3);
+        for(const [x,z] of [[-23,-232],[72,-254]])dome(x,z,4,2);
+      }else{
+        dome(-1141,513,13,6);
+        for(const x of [-1194,-1120])for(const z of [431,461,565,595])dome(x,z,5,2);
+      }
+    }
     for (const building of buildings) {
       const { points, base, height, kind, name, areaName } = building;
       const profile = building.profile || {};
@@ -524,6 +586,10 @@
       const tints = style==='glass' ? glazing : pattern===3 ? brick : pattern===4 ? heritage :
         old ? aged : areaName==='west' ? apartments : plaster;
       const walls = batch(cell, style), roof = batch(cell, 'roof');
+      if(name==='Telangana Secretariat'||name==='Salarjung Museum'||name==='Mecca Masjid'){
+        civicBuilding(building,ring,triangles,roof);
+        continue;
+      }
       const tint = recorded(profile.color,tints[(id >>> 5) % tints.length]);
       const large = area > 740 && height > 12;
       const roofTint = recorded(profile.roofColor,large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length]);

@@ -17,7 +17,10 @@ const locations=[
   [-510,-1390,39,-5,-9],
   [-1032,-193,15,-24,-10],
   [13,232,36,88,-8],
-  [-934,-833,82,103,-8]
+  [-934,-833,82,103,-8],
+  [9000,3012,25,-90,-11],
+  [10026,7180,15,180,-12],
+  [9340,8479,12,-90,-10]
 ].map(([x,z,h,yaw,pitch,site])=>{
   const [dx,dz]=siteOffset(site);
   return [x+dx,z+dz,h+(site?0:56),yaw,pitch,site];
@@ -157,7 +160,7 @@ async function start(){
       if(phase!=='prepare')return;
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
-      phase='fly';y=pad+height;pitch=index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
+      phase='fly';y=pad+height;pitch=index>=15 ? .19 : index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
       Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();

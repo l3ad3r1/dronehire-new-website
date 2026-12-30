@@ -173,6 +173,12 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   for(const [x,z] of launches){
     mask.beginPath();mask.arc(x,z,18,0,Math.PI*2);mask.fill();
   }
+  // Keep the open forecourts clear of procedurally scattered granite and trees.
+  if(east===10000 && south===2500)mask.fillRect(-1110,467,127,92);
+  if(east===10000 && south===7500){
+    mask.fillRect(-5,-335,65,86);
+    mask.fillRect(-720,943,80,75);
+  }
   mask.fillStyle='rgb(4,0,0)';
   if(lake)mask.fill(lake.p);
   if(lake)stroke(mask,lake.p,6,'rgb(4,0,0)');
@@ -280,6 +286,9 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   function obstacle(x,z){
     let h=-Infinity;
     for(const b of obstacles.get(key(x,z))||[]) {
+      if(b.crowns)for(const c of b.crowns){
+        if((x-c.x)**2+(z-c.z)**2<=c.r*c.r)h=Math.max(h,c.top);
+      }
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
     return Math.max(h,landmarkClearance(x,z),metroClearance(x,z));
@@ -440,7 +449,7 @@ function createStreetDetails(T,scene,roads,ground){
   // Keep lane edges and the alternating kerb paint sharp even at street height.
   const tiles=new Map(),lights=[];
   const paint=[0xf3eddd,0x272a2d,0xffca60].map(c=>new T.Color(c).convertSRGBToLinear());
-  for(const {points,width,bridge,oneway,kind} of roads) {
+  for(const {points,width,bridge,oneway,kind,name} of roads) {
     if(bridge || width<5.8 || !/^(primary|trunk|tertiary|secondary|motorway)/.test(kind))continue;
     let travel=0;
     for(let i=1;i<points.length;i++){
@@ -478,7 +487,7 @@ function createStreetDetails(T,scene,roads,ground){
       if(Math.floor((travel+len)/33)>Math.floor(travel/33)){
         const p=w+1.06;
         const a=x+p*dz,b=z-p*dx;
-        lights.push([a,ground(a,b),b,Math.atan2(dx,dz)]);
+        lights.push([a,ground(a,b),b,Math.atan2(dx,dz),name]);
       }
       travel+=len;
     }
@@ -499,5 +508,63 @@ function createStreetDetails(T,scene,roads,ground){
     pose.position.set(x,y+4,z);pose.rotation.set(0,a,0);pose.updateMatrix();posts.setMatrixAt(i,pose.matrix);
     pose.position.set(x-1.12*Math.cos(a),y+8,z+1.12*Math.sin(a));pose.updateMatrix();arms.setMatrixAt(i,pose.matrix);
   });
-  scene.add(posts,arms);
+  const heads=new T.InstancedMesh(new T.BoxGeometry(.94,.2,.4),steel,lights.length);
+  const lenses=new T.InstancedMesh(new T.BoxGeometry(.77,.08,.33),new T.MeshBasicMaterial({color:0xfff0cd}),lights.length);
+  const collars=new T.InstancedMesh(new T.CylinderGeometry(.15,.22,.86,8),steel,lights.length);
+  lights.forEach(([x,y,z,a],i)=>{
+    pose.rotation.set(0,a,0);
+    pose.position.set(x,y+.43,z);pose.updateMatrix();collars.setMatrixAt(i,pose.matrix);
+    pose.position.set(x-2.45*Math.cos(a),y+7.98,z+2.45*Math.sin(a));
+    pose.updateMatrix();heads.setMatrixAt(i,pose.matrix);
+    pose.position.y-=.14;pose.updateMatrix();lenses.setMatrixAt(i,pose.matrix);
+  });
+  scene.add(posts,arms,heads,lenses,collars);
+  createRoadSigns(T,scene,lights);
+}
+
+
+// Mount two-sided name boards on existing poles. Share one atlas per district.
+function createRoadSigns(T,scene,lights){
+  const signs=[],labels=new Map();
+  for(const light of lights){
+    const [x,,z,,name]=light;
+    if(!name||signs.some(([a,,b,,n])=>(a-x)**2+(b-z)**2<(n===name?175:35)**2))continue;
+    if(!labels.has(name)){
+      if(labels.size>=64)continue;
+      labels.set(name,labels.size);
+    }
+    signs.push(light);
+  }
+  if(!signs.length)return;
+  const atlas=document.createElement('canvas');
+  atlas.width=1024;atlas.height=1024;
+  const ctx=atlas.getContext('2d');
+  ctx.fillStyle='#07505c';ctx.fillRect(0,0,1024,1024);
+  ctx.strokeStyle=ctx.fillStyle='#f5f6e8';ctx.lineWidth=2;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 23px Arial,sans-serif';
+  for(const [name,id] of labels){
+    const u=id%4*256,v=Math.floor(id/4)*64;
+    ctx.strokeRect(u+5,v+5,246,54);
+    ctx.fillText(name,u+128,v+33,230);
+  }
+  const xyz=[],uv=[],indices=[];
+  for(const [x,y,z,a,name] of signs){
+    const id=labels.get(name),u=id%4/4,v=1-Math.floor(id/4)/16;
+    const cs=Math.cos(a),sn=Math.sin(a);
+    for(const sign of [-1,1]){
+      const start=xyz.length/3;
+      for(const [i,j] of [[0,0],[1,0],[1,1],[0,1]]){
+        const lateral=(i-.5)*sign*2.6;
+        xyz.push(x+cs*lateral+sn*sign*.14,y+3.3+j*.65,z-sn*lateral+cs*sign*.14);
+        uv.push(u+i/4,v-(1-j)/16);
+      }
+      indices.push(start,start+1,start+2,start,start+2,start+3);
+    }
+  }
+  const geo=new T.BufferGeometry(),map=new T.CanvasTexture(atlas);
+  map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);
+  scene.add(new T.Mesh(geo,new T.MeshBasicMaterial({map})));
 }

@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Civic landmarks and streets
+
+- Added Telangana Secretariat, Salar Jung Museum and Mecca Masjid as launch sites with mapped walls and modeled arches and domes. Added streetlight heads and road name boards. Two targeted tests passed.
+- Next, check the cleared forecourts in Chromium and verify the supplemental footprint update.
+
 ## Building and street detail
 
 - Added TCS Deccan Park to preflight with recessed glazing on its mapped footprint. The radar links to Google Maps and Street View follows the street camera. Checked the launch and link coordinates locally.

@@ -14,6 +14,10 @@ python scripts/build-map-details.py telangana-latest.osm.pbf
 python scripts/build-map-surfaces.py
 ```
 
+## Civic landmarks
+
+The Secretariat, Salar Jung Museum and Mecca Masjid use mapped building polygons in tiles 4_1 and 4_3. Domes, arcades, colours, and forecourt clearances are approximate. Visual references include the [Secretariat](https://www.dishadaily.com/telangana/hyderabad/fake-ias-in-telangana-secretariat-412330), [museum](https://commons.wikimedia.org/wiki/File:Salarjung_Musium.JPG) and the [Hyderabad architectural guide](https://cdn.libraries.mit.edu/img/libs/rotch/HyderabadGuide_2009.pdf#page=63). Road name boards show OpenStreetMap names at simulated lamp positions.
+
 ## TCS Deccan Park
 
 The Madhapur tile supplies the OpenStreetMap footprint, including the cut into its circular plan. The red cladding follows the [Archnet project description](https://next.archnet.org/sites/6619). Recessed glazing and panel spacing are modeled approximations. The radar opens the current position in Google Maps and the Street View link requests a nearby panorama. Google imagery is not bundled.
