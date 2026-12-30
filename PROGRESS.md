@@ -3,7 +3,7 @@
 ## Graphics batch 4
 
 - Adjusted storefront projections to respect narrow and angled road setbacks. Four shop tests passed.
-- Integrated crossing geometry, metro works routing, shelter clearance, storm drains and asphalt repairs. All 87 tests passed. Ten street captures exposed overlapping kerb paint on split roads and a camera offset over the trench. Both fixed and checked again across ten views. Initial software benchmark exceeded the 10% limit. Added a distance cutoff for paint batches, keeping base roads visible. All 90 tests passed. Next check the revised replay against b08ab42.
+- Integrated crossing geometry, metro works routing, shelter clearance, storm drains and asphalt repairs. All 87 tests passed. Ten street captures exposed overlapping kerb paint on split roads and a camera offset over the trench. Both fixed and checked again across ten views. Initial software benchmark exceeded the 10% limit. Added a distance cutoff for paint batches, keeping base roads visible. All 90 tests passed. Revised median 333.3 ms (+5.2%), p95 366.6 ms (flat). Local review ready. Next check hardware performance and plan Batch 5 traffic continuity.
 
 ## Graphics batch 3
 

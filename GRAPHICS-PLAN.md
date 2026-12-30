@@ -50,6 +50,21 @@ Ran scripts/benchmark-city.cjs before and after on a fixed 60-second route in so
 
 A separate matched 100 m Madhapur view showed clearer distant towers. Four synthetic boundary crossings verified proxy replacement. Check visible transitions and memory on a GPU flight before signing off. Software frame times remain slow.
 
+## Batch 4 street review
+
+Inspected ten street-level approaches across tiles 0_0 and 4_3. Rechecked the Inorbit Mall Road and Salarjung Bridge split markings and the Darul Shifa sidewalk camera after corrections. Crossings and bus shelters are inferred from road geometry. No stop inventory or surveyed paint locations were imported. A 500-frame simulation checked the mapped worksite. All 90 tests passed.
+
+The same 60-second software Chromium 151 replay at 680 × 400 compared b08ab42 to the working renderer. The first pass reached 349.9 ms median and 416.6 ms p95. After culling markings beyond 520 m and restoring them inside 470 m, the replay met the 10% threshold. This is a single route, with no hardware GPU or mobile measurement.
+
+| Metric | Batch 3 | Batch 4 |
+|---|---:|---:|
+| Median frame time | 316.7 ms | 333.3 ms |
+| 95th percentile | 366.7 ms | 366.6 ms |
+| Peak draw calls | 138 | 135 |
+| Peak triangles | 738,879 | 721,681 |
+| Peak resident tiles | 2 | 2 |
+| Uncompressed bytes | 2,886,013 | 2,904,678 |
+
 ## Repeatable review
 
 Capture the same camera angle at 2, 40 and 100 m above local ground at Madhapur (6), Hussain Sagar (8), Charminar (9), Golconda (10), TCS (14), the Secretariat (15) and Darul Shifa (18). Record a 60-second route in the same browser and device before and after each batch. Record median and 95th percentile frame time, draw calls, triangles, transferred bytes and peak resident tile count. Reject regressions over 10% in frame time or a new visible seam. Run node --test public/flight-lab/*.test.cjs after each batch. Deploy separately after review.
