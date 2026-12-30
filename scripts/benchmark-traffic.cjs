@@ -2,12 +2,11 @@
  * over fixed 150 m sections using mapped roads and a flat elevation plane. */
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const lab = path.resolve(__dirname, '../public/flight-lab');
 const THREE = require(path.join(lab, 'vendor/three.min.js'));
-const context = vm.createContext({});
+
 for (const file of ['traffic-flow.js', 'traffic-links.js', 'street-life.js']) {
-  vm.runInContext(fs.readFileSync(path.join(lab, file), 'utf8'), context, { filename: file });
+  require(path.join(lab, file));
 }
 
 function projection(points, x, z) {
@@ -51,7 +50,7 @@ function measure(tile, name, startPoint, start) {
     return { kind, width, oneway, bridge, name, points, works: works ? { footOffset: 6.02 } : undefined };
   });
   return [false, true].map(peak => {
-    const traffic = context.createStreetLife(THREE, new THREE.Scene(), roads, [], peak);
+    const traffic = globalThis.createStreetLife(THREE, new THREE.Scene(), roads, [], peak);
     const previous = new Map(), trips = [];
     let speedSum = 0, samples = 0;
     const dt = .2, warmup = 30, duration = 150;
@@ -59,7 +58,7 @@ function measure(tile, name, startPoint, start) {
       const time = step * dt;
       traffic.update(dt, cx, cz);
       for (const vehicle of traffic.vehicles()) {
-        if (vehicle.edge.road?.name !== name && vehicle.edge.flowRoad?.name !== name) continue;
+        if (vehicle.edge.road.name !== name) continue;
         const p = projection(points, vehicle.x, vehicle.z);
         if (p.distance > target[1] / 2 + 1.5) continue;
         const direction = Math.sin(vehicle.yaw) * p.dx + Math.cos(vehicle.yaw) * p.dz >= 0 ? 1 : -1;
@@ -82,7 +81,7 @@ function measure(tile, name, startPoint, start) {
     if (!samples || !trips.length) throw Error('No complete traversal for ' + name + ' ' + (peak ? 'peak' : 'off-peak'));
     return { road: name, period: peak ? 'peak' : 'off-peak', sectionMetres: 150, trips: trips.length,
       meanSeconds: +(trips.reduce((a, b) => a + b, 0) / trips.length).toFixed(2),
-      meanKph: +(speedSum / samples * 3.6).toFixed(2) };
+      includingStopsKph: +(speedSum / samples * 3.6).toFixed(2) };
   });
 }
 

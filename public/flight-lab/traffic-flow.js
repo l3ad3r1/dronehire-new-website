@@ -6,7 +6,7 @@
     /^(primary|secondary)/.test(kind || '') ? 2 : 1;
   function laneProfile(road, peak, direction=1, laneIndex=0) {
     const kind=road.kind, arterial=major(kind), highway=/^(motorway|trunk)/.test(kind || '');
-    const speed=road.works ? 3.2 : arterial ?
+    const speed=road.works ? (peak ? 2.6 : 3.2) : arterial ?
       (peak ? (highway ? 6.2 : 5.5) : (highway ? 13 : 10)) :
       (peak ? 4.1 : 6.2);
     const headway=road.works ? 2.1 : arterial ? (peak ? 1.35 : 2.15) : (peak ? 2.1 : 2.8);

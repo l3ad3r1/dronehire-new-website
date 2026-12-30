@@ -12,7 +12,10 @@ test('peak arterial traffic has lower speeds and greater density',()=>{
   assert.ok(peak.speed<quiet.speed);
   assert.ok(peak.density>quiet.density);
   assert.ok(Math.abs(1000/peak.density-(5+peak.speed*peak.headway))<1e-8);
-  assert.ok(flow.laneProfile({kind:'primary',works:true},true).speed<peak.speed);
+  const works={kind:'primary',works:true};
+  const busy=flow.laneProfile(works,true),quietWorks=flow.laneProfile(works,false);
+  assert.ok(busy.speed<quietWorks.speed&&quietWorks.speed<peak.speed);
+  assert.ok(busy.density>quietWorks.density);
 });
 
 test('queue braking and release respect acceleration and stopping distance',()=>{
