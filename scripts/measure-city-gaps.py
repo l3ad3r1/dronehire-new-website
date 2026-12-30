@@ -41,6 +41,14 @@ def reference(cache):
 
 
 def measure(revision=None):
+    if revision:
+        entries = subprocess.check_output(
+            ["git", "ls-tree", "-r", "--name-only", revision, "--", (LAB / "map").as_posix()],
+            cwd=ROOT, text=True)
+        google = {Path(path).stem for path in entries.splitlines() if path.endswith("-google.json")}
+    else:
+        google = {path.stem for path in (ROOT / LAB / "map").glob("*-google.json")}
+
     def read(file):
         name = LAB / file
         if revision:
@@ -66,6 +74,8 @@ def measure(revision=None):
             rings = [b[-1] for b in read(name+".json")["buildings"]]
             if max(i, j) > 1:
                 rings.extend(b[-1] for b in read(name+"-roofs.json"))
+            if f"{i}_{j}-google" in google:
+                rings.extend(b[-1] for b in read(name+"-google.json"))
             for x, z, w, d, _ in read(name+"-infill.json"):
                 a, b, c, e = x+.5, z+.5, x+w-.5, z+d-.5
                 rings.append([[a,b],[a,e],[c,e],[c,b]])
