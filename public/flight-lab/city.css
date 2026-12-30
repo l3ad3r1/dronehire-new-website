@@ -98,12 +98,12 @@ body[data-phase="lift"] #notice{top:24%;font-size:12px}
 #flight-scene #traffic-preview{
   position:absolute;top:84px;left:26px;display:grid;grid-template-columns:auto auto;
   gap:4px 10px;padding:8px 10px;border-left:2px solid var(--dh-orange);
-  font:600 10px/1.3 var(--dh-mono,monospace);color:#fff;
+  font:600 11px/1.3 var(--dh-mono,monospace);color:#fff;
 }
 #traffic-preview label{text-transform:uppercase;letter-spacing:.06em}
 #flight-scene #traffic-period{
   height:28px;padding:0 6px;border:1px solid #ffffff40;border-radius:0;
-  background:#242424;color:#fff;font:600 10px var(--dh-mono,monospace);
+  background:#242424;color:#fff;font:600 12px var(--dh-mono,monospace);
 }
 #traffic-status{grid-column:1 / -1;color:#ff9a66;font-weight:400}
 body[data-phase="prepare"] #flight-scene #traffic-preview,
@@ -111,4 +111,5 @@ body[data-phase="lift"] #flight-scene #traffic-preview{display:none}
 @media(max-width:1060px){#flight-scene #traffic-preview{left:12px}}
 @media(max-width:610px), (pointer:coarse){
   #flight-scene #traffic-preview{top:184px;left:12px;gap:3px 6px;padding:6px 8px}
+  #flight-scene #traffic-period{height:36px;max-width:none}
 }
