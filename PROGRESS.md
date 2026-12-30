@@ -3,7 +3,7 @@
 ## Graphics batch 4
 
 - Adjusted storefront projections to respect narrow and angled road setbacks. Four shop tests passed.
-- In progress, integrate junction markings, road wear, bus shelters, drainage and construction routing. Next inspect ten street views and rerun the flight benchmark.
+- Integrated crossing geometry, metro works routing, shelter clearance, storm drains and asphalt repairs. All 87 tests passed. Ten street captures exposed overlapping kerb paint on split roads and a camera offset over the trench. Next fix both and benchmark.
 
 ## Graphics batch 3
 

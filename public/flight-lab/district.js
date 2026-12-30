@@ -191,8 +191,23 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     if (durgam && !key && !terrain && Math.hypot(x-410,z-704)<690) return 'scrub';
     return layers[key || terrain];
   }
+  // Grid of solid footprints for low altitude avoidance.
+  const obstacles=new Map();
+  const key=(x,z)=>Math.floor(x/50)+Math.floor(z/50)*256;
+  for(const b of buildings){
+    const {min,max}=b.bounds;
+    for(let x=min.x;x<max.x+50;x+=50) for(let z=min.y;z<max.y+50;z+=50){
+      const cell=key(x,z);
+      if(!obstacles.has(cell)) obstacles.set(cell,[]);
+      obstacles.get(cell).push(b);
+    }
+  }
+  const works=east===10000&&south===7500?createMetroWorks(T,scene,roads,ground):null;
+  const junctions=streetJunctions(roads);
+  const curbs=createCurbDetails(T,scene,roads,ground,cover,extent,obstacles,junctions);
+  const plantingCover=(x,z)=>curbs.clearance(x,z)>-Infinity?'building':cover(x,z);
   ctx.fillStyle='rgba(14,31,24,.38)';
-  const vegetation=createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
+  const vegetation=createDistrictTrees(T,scene,ground,plantingCover,extent,(x,z,r)=>{
     ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
   },roads,data.center,data.landscape.tracks);
   const terrain=new T.PlaneGeometry(size,size,relief.length-1,relief.length-1);
@@ -211,6 +226,17 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   pc.lineJoin=pc.lineCap='round';
   for(const r of roads)if(!r.bridge&&r.width>=3)stroke(pc,r.p,r.width+2.6,'#00ff00');
   for(const r of roads)if(!r.bridge)stroke(pc,r.p,r.width,r.width>=3?'#ff0000':'#000');
+  // Reuse the blue mask channel for resurfaced strips and utility repairs.
+  // Offsets follow each mapped road, including bends. No extra draw calls.
+  pc.globalCompositeOperation='lighter';
+  pc.lineCap='butt';
+  pc.setLineDash([6,57,2,38,12,93]);
+  for(const r of roads){
+    if(r.bridge||r.width<4)continue;
+    const [x,,z]=r.points[0];
+    pc.lineDashOffset=x*3+z;
+    stroke(pc,r.p,Math.min(3.2,r.width*.55),'#0000bc');
+  }
   const roadMask=new T.CanvasTexture(paving);
   soil.addEventListener('dispose',()=>roadMask.dispose());
   soil.onBeforeCompile=shader=>{
@@ -218,7 +244,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     shader.fragmentShader='uniform sampler2D roadMask;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       vec2 p=vUv*2500.;
-      vec2 surface=texture2D(roadMask,vUv).rg;
+      vec3 surface=texture2D(roadMask,vUv).rgb;
       vec2 h=fract(vec2(dot(floor(p*2.),vec2(.1031,.11369)),dot(floor(p*.25),vec2(.13787,.09943))));
       h=fract(h*(h.yx+19.19)*131.7);
       float depthMetres=1./gl_FragCoord.w;
@@ -232,7 +258,10 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
         float stone=fract((q.x+q.y)*q.z)-.5;
         float grit=stone*(1.-smoothstep(4.,20.,depthMetres));
         grain=mix(grain,.96+.08*h.y+.22*grit,detail);
-        float asphalt=.96+.08*h.y+grit*.48;
+        float repairMask=smoothstep(.26,.52,surface.b+.08*stone);
+        float asphalt=.96+.08*h.y+grit*.48-.19*repairMask;
+        // Dark sediment at the road edge, where the two mask channels meet.
+        asphalt-=.24*smoothstep(.03,.38,surface.g);
         vec2 block=p*vec2(2.,4.);
         block.x+=.5*mod(floor(block.y),2.);
         vec2 joint=abs(fract(block)-.5);
@@ -251,8 +280,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
 
   const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
   createViaducts(T,scene,roads,east);
-  const works=east===10000&&south===7500?createMetroWorks(T,scene,roads,ground):null;
-  const updateLights=createStreetDetails(T,scene,roads,ground);
+  const updateLights=createStreetDetails(T,scene,roads,ground,junctions);
   if(durgam){
     // The bridge model uses a local origin at Durgam Cheruvu's waterline.
     const bridge=new T.Group();
@@ -273,17 +301,6 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   }
   const traffic=createStreetLife(T,scene,roads,parked);
   const reflect=lake&&(durgam||site==='sagar')?createLake(T,scene,lake.points,level,durgam):null;
-  // Grid of solid footprints for low altitude avoidance.
-  const obstacles=new Map();
-  const key=(x,z)=>Math.floor(x/50)+Math.floor(z/50)*256;
-  for(const b of buildings){
-    const {min,max}=b.bounds;
-    for(let x=min.x;x<max.x+50;x+=50) for(let z=min.y;z<max.y+50;z+=50){
-      const cell=key(x,z);
-      if(!obstacles.has(cell)) obstacles.set(cell,[]);
-      obstacles.get(cell).push(b);
-    }
-  }
   function obstacle(x,z){
     let h=-Infinity;
     for(const b of obstacles.get(key(x,z))||[]) {
@@ -292,7 +309,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
       }
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
-    return Math.max(h,works?works(x,z):-Infinity,landmarkClearance(x,z),metroClearance(x,z));
+    return Math.max(h,curbs.clearance(x,z),works?works(x,z):-Infinity,landmarkClearance(x,z),metroClearance(x,z));
   }
   const surfaceHeight=site==='sagar'?(x,z)=>onTileIsland(data,x,z)?14.5:ground(x,z):ground;
   const clearance=(x,z)=>Math.max(surfaceHeight(x,z),obstacle(x,z));
@@ -302,6 +319,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
       blocks.userData.updateLOD(x,z);
       vegetation.userData.updateLOD(x,z);
       updateLights(x,z);
+      curbs.update(x,z);
       traffic.update(dt,x,z,camera);
       metroClearance.update?.(dt,x,z);
       if(reflect)reflect.update(dt,renderer,camera);
@@ -520,11 +538,11 @@ function streetJunctions(roads){
   return plans;
 }
 
-function createStreetDetails(T,scene,roads,ground){
+function createStreetDetails(T,scene,roads,ground,junctions=streetJunctions(roads)){
   // Keep lane edges and the alternating kerb paint sharp even at street height.
   const tiles=new Map(),lights=[];
   const paint=[0xf3eddd,0x272a2d,0xe3aa49,0xb7ae97].map(c=>new T.Color(c).convertSRGBToLinear());
-  for(const [{points,width,oneway,name,works},{arms}] of streetJunctions(roads)){
+  for(const [{points,width,oneway,name,works},{arms}] of junctions){
     const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
     let travel=0;
     for(let i=1;i<points.length;i++){

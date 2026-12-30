@@ -1,6 +1,6 @@
 'use strict';
 // Inferred stops on mapped routes. No stop names or real service schedules are implied.
-function createCurbDetails(T,scene,roads,ground,cover,extent,obstacles){
+function createCurbDetails(T,scene,roads,ground,cover,extent,obstacles,junctions){
   const stops=[],drains=[],nearby=new Map();
   // District road samples are at most ten metres apart. Index adjacent ways
   // once to keep the furniture away from side streets and median islands.
@@ -38,12 +38,14 @@ function createCurbDetails(T,scene,roads,ground,cover,extent,obstacles){
   for(const road of roads){
     const {points,kind,width,oneway,bridge,works}=road;
     if(bridge||works||width<5.8||!/^(primary|secondary|tertiary)$/.test(kind))continue;
+    const arms=junctions?.get(road)?.arms||[];
     let travel=0,next=24;
     for(let i=1;i<points.length;i++){
       const [x,,z]=points[i-1],[u,,v]=points[i],len=Math.hypot(u-x,v-z);
       if(len<.01)continue;
       const dx=(u-x)/len,dz=(v-z)/len;
       for(;next<travel+len;next+=36){
+        if(arms.some(a=>next>=a.start-3&&next<=a.end+3))continue;
         const a=x+dx*(next-travel),b=z+dz*(next-travel);
         for(const side of [1,-1]){
           const px=a+side*dz*(width/2-.65),pz=b-side*dx*(width/2-.65);

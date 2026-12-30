@@ -51,3 +51,10 @@ test('no shelter on water, steep slopes, signed entrances or a building touching
   const grid=new Map([[-256,[{bounds:{min:{x:26,y:-9},max:{x:28,y:-6}}}]]]);
   assert.equal(build([main],undefined,grid).clearance(24,-6.55),-Infinity);
 });
+
+test('a skew crossing reserves both ramp and approach space for pedestrians',()=>{
+  const scene=new T.Group();
+  const junctions=new Map([[main,{arms:[{start:16,end:22}]}]]);
+  env.createCurbDetails(T,scene,[main],()=>0,()=>'open',1250,new Map(),junctions);
+  assert.equal(scene.children.length,0);
+});
