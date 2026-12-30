@@ -161,7 +161,8 @@
   root.createDistrictBuildings = function (T, scene, buildings) {
     const group = new T.Group(), batches = new Map();
     group.name = 'Hyderabad • building footprints';
-    const materials = {};
+    const materials = { skyline: new T.MeshLambertMaterial({ vertexColors: true }) };
+    const cells = new Map();
     for (const style of ['glass', 'ribbon', 'residential', 'roof']) {
       const glass = style === 'glass';
       materials[style] = new T.MeshPhongMaterial({
@@ -187,13 +188,35 @@
         outgoingLight += diffuseColor.rgb * (0.12 + sky * 0.58 + glancing * 0.7);
       `);
     };
+    // Match the distant silhouette to the exact roof ring. Use the average
+    // cladding colour instead of resolving subpixel windows on distant walls.
+    const averages = new Map();
+    function finishTone(style, pattern=0) {
+      const key=style+pattern;
+      if(!averages.has(key)){
+        const bytes=materials[style].map.image.data;
+        const rows=style==='residential'?8:1;
+        const span=bytes.length/rows;
+        const offset=rows===1?0:pattern*span;
+        let r=0,g=0,b=0;
+        for(let i=offset;i<offset+span;i+=16){
+          r+=bytes[i];g+=bytes[i+1];b+=bytes[i+2];
+        }
+        const scale=16/(span*255);
+        const tone=new T.Color(r*scale,g*scale,b*scale).convertSRGBToLinear();
+        if(style==='glass')tone.multiplyScalar(1.5);
+        averages.set(key,tone);
+      }
+      return averages.get(key);
+    }
     function batch(cell, style) {
       const key = cell + '/' + style;
-      if (!batches.has(key)) batches.set(key, { style, points: [], colors: [], uv: [], indices: [] });
+      if (!batches.has(key)) batches.set(key, { cell, style, points: [], colors: [], uv: [], indices: [] });
       return batches.get(key);
     }
     function vertex(b, x, y, z, u, v, color, shade) {
-      b.points.push(x, y, z); b.uv.push(u, v);
+      b.points.push(x, y, z);
+      if (b.style !== 'skyline') b.uv.push(u, v);
       b.colors.push(color.r * shade, color.g * shade, color.b * shade);
     }
     function side(b, a, c, bottom, top, color, u, v, shade, upperA = a, upperC = c, u0 = 0, v0 = 0) {
@@ -562,7 +585,7 @@
       const triangles = T.ShapeUtils.triangulateShape(ring, []);
       if (!triangles.length) continue;
       const first = ring[0], top = base + height;
-      const cell = Math.floor(first.x / 800) + ',' + Math.floor(first.y / 800);
+      const cell = Math.floor((first.x+1250)/500) + ',' + Math.floor((first.y+1250)/500);
       const seed = Math.imul(Math.round(first.x * 10), 73856093) ^ Math.imul(Math.round(first.y * 10), 19349663);
       const id = (building.styleSeed ?? (seed ^ (seed >>> 16))) >>> 0;
       const area = Math.abs(T.ShapeUtils.area(ring));
@@ -585,14 +608,30 @@
           ? [1,2,2,5,0,1][id%6] : [0,0,3,5,1,5,0][id%7];
       const tints = style==='glass' ? glazing : pattern===3 ? brick : pattern===4 ? heritage :
         old ? aged : areaName==='west' ? apartments : plaster;
-      const walls = batch(cell, style), roof = batch(cell, 'roof');
-      if(name==='Telangana Secretariat'||name==='Salarjung Museum'||name==='Mecca Masjid'){
+      const civic=name==='Telangana Secretariat'||name==='Salarjung Museum'||name==='Mecca Masjid';
+      // Preserve distinctive features, photographed panels and non-flat roofs.
+      const fixed=landmark||cyber||civic||profile.roofShape;
+      const key=fixed?'landmarks':cell;
+      const walls = batch(key, style), roof = batch(key, 'roof');
+      if(civic){
         civicBuilding(building,ring,triangles,roof);
         continue;
       }
       const tint = recorded(profile.color,tints[(id >>> 5) % tints.length]);
       const large = area > 740 && height > 12;
       const roofTint = recorded(profile.roofColor,large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length]);
+      if(!fixed){
+        if(!cells.has(cell))cells.set(cell,{bounds:new T.Box2(),near:[],detailed:true});
+        const bounds=cells.get(cell).bounds;
+        const shell=batch(cell,'skyline');
+        const wallColor=tint.clone().multiply(finishTone(style,domestic?pattern:0));
+        for(let j=0;j<ring.length;j++){
+          const a=ring[j],b=ring[(j+1)%ring.length];
+          bounds.expandByPoint(a);
+          side(shell,a,b,base-5,top,wallColor,0,0,.53);
+        }
+        surface(shell,ring,triangles,top,roofTint.clone().multiply(finishTone('roof')));
+      }
       const trim = trims[(id >>> 9) % trims.length];
       const floorCount = Math.max(1, Math.min(110, Math.round(Number(profile.levels) || height/(domestic?3.15:3.85))));
       // Keep dense satellite blocks in the existing facade batches. A single
@@ -757,13 +796,35 @@
       const geometry = new T.BufferGeometry();
       geometry.setAttribute('position', new T.Float32BufferAttribute(b.points, 3));
       geometry.setAttribute('color', new T.Float32BufferAttribute(b.colors, 3));
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
+      if(b.uv.length)geometry.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
       geometry.setIndex(b.indices);
       geometry.computeVertexNormals();
       const mesh = new T.Mesh(geometry, materials[b.style]);
       mesh.name = b.style; mesh.castShadow = mesh.receiveShadow = true;
+      const cell=cells.get(b.cell);
+      if(cell){
+        if(b.style==='skyline'){
+          cell.far=mesh;
+          mesh.visible=false;
+        }else cell.near.push(mesh);
+      }
       group.add(mesh);
     }
+    batches.clear(); // The LOD callback only needs the finished meshes.
+    // A cell swaps atomically. Measure from the actual bounds, including
+    // footprints crossing the cell edge, and use a dead band on the return.
+    group.userData.updateLOD=(x,z)=>{
+      for(const cell of cells.values()){
+        const {min,max}=cell.bounds;
+        const dx=Math.max(0,min.x-x,x-max.x), dz=Math.max(0,min.y-z,z-max.y);
+        const radius=cell.detailed?550:475;
+        const detailed=dx*dx+dz*dz<radius*radius;
+        if(detailed===cell.detailed)continue;
+        cell.detailed=detailed;
+        cell.far.visible=!detailed;
+        for(const mesh of cell.near)mesh.visible=detailed;
+      }
+    };
     scene.add(group);
     return group;
   };
