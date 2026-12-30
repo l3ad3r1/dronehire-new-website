@@ -6,7 +6,7 @@ const ctx=vm.createContext({});
 vm.runInContext(fs.readFileSync(require.resolve('./traffic-links.js'),'utf8'),ctx);
 
 // Build the same endpoint geometry and permitted vehicle directions as street life.
-function way(points,{tileKey='0_0',oneway=0,width=6,name='',bridge=false}={}){
+function way(points,{tileKey='0_0',oneway=0,width=6,name='',bridge=false,kind='residential'}={}){
   const sign=Number(oneway)===-1?-1:1;
   const lanes=(oneway?[sign]:[-1,1]).map(sign=>({sign,foot:false}));
   const edges=[];
@@ -16,7 +16,7 @@ function way(points,{tileKey='0_0',oneway=0,width=6,name='',bridge=false}={}){
     if(span<.2)continue;
     edges.push({x,y,z,ux:(bx-x)/span,uz:(bz-z)/span,grade:(by-y)/span,span,lanes,width});
   }
-  return {first:edges[0],last:edges.at(-1),road:{points,tileKey,name,bridge}};
+  return {first:edges[0],last:edges.at(-1),road:{points,tileKey,name,bridge,kind}};
 }
 function line(a,b,options){return way([a,b],options);}
 const p=(x,z=0,y=0)=>[x,y,z];
@@ -84,4 +84,53 @@ test('connects actual clipped Hyderabad roads across the 0_0 / 1_0 boundary',()=
     if(link&&owners.get(link.edge)!==w.road.tileKey)seams++;
   }
   assert.ok(seams>50,'expected many mapped seam links, got '+seams);
+});
+
+test('connects a real bend at the 3_3 / 3_4 tile border',()=>{
+  const roads=[];
+  for(const tz of [3,4]){
+    const tile=require('./map/3_'+tz+'.json');
+    for(const [kind,width,oneway,bridge,name,points] of tile.roads){
+      const pts=points.map(([x,z])=>[x+7500,0,z+tz*2500]);
+      const atBorder=([x,,z])=>Math.hypot(x-7536.2,z-8750)<.05;
+      if(!atBorder(pts[0])&&!atBorder(pts.at(-1)))continue;
+      roads.push(way(pts,{kind,width,oneway,name,bridge,tileKey:'3_'+tz}));
+    }
+  }
+  assert.equal(roads.length,2);
+  const [a,b]=roads;
+  ctx.linkTrafficEdges(roads);
+  assert.equal(a.last.exitNext.edge,b.first);
+  assert.equal(b.first.exitPrev.edge,a.last);
+});
+
+test('matches a border bend with changed width and preserves one-way travel',()=>{
+  const a=line(p(1200),p(1250),{oneway:1,width:7,name:'Main'});
+  const b=line(p(1250),p(1260,20),{tileKey:'1_0',oneway:1,width:14,name:'MAIN'});
+  ctx.linkTrafficEdges([a,b]);
+  assert.equal(a.last.exitNext.edge,b.first);
+  assert.equal(b.first.exitPrev,undefined);
+  const wrong=line(p(1250),p(1260,20),{tileKey:'1_0',oneway:-1,width:14,name:'Main'});
+  ctx.linkTrafficEdges([a,wrong]);
+  assert.equal(a.last.exitNext,undefined);
+});
+
+test('does not infer a bend from nearby parallel, elevated or ambiguous roads',()=>{
+  const a=line(p(1200),p(1250),{name:'Main'});
+  const options={tileKey:'1_0',name:'Main'};
+  for(const b of [
+    line(p(1250,1),p(1260,21),options),
+    line(p(1250,0,4),p(1260,20,4),options),
+    line(p(1250),p(1260,20),{...options,bridge:true}),
+    line(p(1250),p(1260,20),{...options,name:'Other'}),
+    line(p(1250),p(1260,20),{...options,name:'Other',kind:'service'}),
+    line(p(1200),p(1250),{...options})
+  ]){
+    ctx.linkTrafficEdges([a,b]);
+    assert.equal(a.last.exitNext,undefined);
+  }
+  const b=line(p(1250),p(1260,20),options);
+  const duplicate=line(p(1250),p(1260,20),options);
+  ctx.linkTrafficEdges([a,b,duplicate]);
+  assert.equal(a.last.exitNext,undefined);
 });
