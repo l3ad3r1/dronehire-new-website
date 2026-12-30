@@ -3,7 +3,7 @@
 ## Graphics batch 5 follow-up
 
 - Added morning and evening controls and gradual weekday demand changes. Prevented opposing traffic in overlapping median lanes on divided roads. Narrow and wide divided road tests pass.
-- In progress, smooth cross-district changes in lane width and heading. Next verify trip times and queue recovery across demand modes.
+- Smoothed pose transitions over ten metres at joins. Preserved vehicle arrival phase during demand changes. Adjacent divided signals now coordinate. All eleven queue and continuity tests passed. Next compare modes on both mapped routes.
 
 ## Graphics batch 5
 

@@ -74,3 +74,23 @@ test('refreshing or removing a distant tile preserves surviving vehicles',()=>{
     assert.equal(v.vehicle,mesh);
   }
 });
+
+test('a lane width and elevation change blends over the seam without a sideways jump',()=>{
+  const traffic=ctx.createStreetLife(T,new T.Scene(),[],[],false);
+  traffic.addTile('0_0',[road([[1120,0,0],[1250,0,0]])],[],0,0);
+  traffic.addTile('1_0',[{...road([[-1250,1,0],[-1100,1,15]]),width:12}],[],2500,0);
+  const previous=new Map();
+  let crossed=0;
+  for(let i=0;i<250;i++){
+    traffic.update(.06,1250,0);
+    for(const v of traffic.vehicles()){
+      const old=previous.get(v);
+      if(old){
+        assert.ok(Math.hypot(v.x-old.x,v.y-old.y,v.z-old.z)<.55);
+        if(v.edge.tileKey!==old.tile)crossed++;
+      }
+      previous.set(v,{x:v.x,y:v.y,z:v.z,tile:v.edge.tileKey});
+    }
+  }
+  assert.ok(crossed>0);
+});

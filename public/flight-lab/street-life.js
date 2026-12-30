@@ -57,11 +57,26 @@
       x:edge.x+edge.ux*t+ox*offset, z:edge.z+edge.uz*t+oz*offset,
       y:edge.y+edge.grade*t+.035, yaw:Math.atan2(-oz*sign,ox*sign),
       pitch:-Math.atan(edge.grade)*sign};
+    // A new centreline can shift sideways or change grade at a district
+    // seam. Carry the previous pose into it, then blend over travelled metres.
+    if(lane!==v.lane){
+      const travel=speed*dt;
+      const turn=v.yaw-next.yaw;
+      next.join={x:v.x+Math.sin(v.yaw)*travel-next.x,
+        z:v.z+Math.cos(v.yaw)*travel-next.z,y:v.y-next.y,
+        yaw:Math.atan2(Math.sin(turn),Math.cos(turn)),remaining:10};
+    }
+    if(next.join){
+      const join=next.join;
+      const remaining=Math.max(0,join.remaining-speed*dt),weight=remaining/10;
+      next.x+=join.x*weight;next.z+=join.z*weight;
+      next.y+=join.y*weight;next.yaw+=join.yaw*weight;
+      next.join=remaining?{...join,remaining}:null;
+    }
     if (blocked(next,v,false)) v.speed=0;
     else {
       if(lane!==v.lane){
         v.lane.active.delete(v.id);
-        v.lane=lane;
         next.lane=lane;
         next.id=Symbol();
         lane.active??=new Set();
@@ -370,8 +385,15 @@
     function setPeak(value,mode=value?'peak':'off-peak',amount=Number(value)){
       if(peak===value&&period===mode&&intensity===amount)return;
       peak=value;period=mode;intensity=amount;
-      for(const {ends} of districts.values())for(const {first,road} of ends){
-        for(const lane of first.lanes)if(!lane.foot)configureLane(lane,road,first.major);
+      for(const {ends} of districts.values())for(const {first,last,road} of ends){
+        for(const lane of first.lanes)if(!lane.foot){
+          // Preserve the arrival phase at the entrance when speed and
+          // spacing change, including each automatic rush-hour ramp step.
+          const start=lane.sign>0?0:last.start+last.span;
+          const progress=(lane.sign*lane.speed*time-start)/lane.spacing;
+          configureLane(lane,road,first.major);
+          lane.phase+=progress-(lane.sign*lane.speed*time-start)/lane.spacing;
+        }
       }
       // Change targets, never replace a vehicle already waiting in a queue.
       for(const v of moving)v.cruise=v.lane.speed*(.88+(v.priority%17)/100);
