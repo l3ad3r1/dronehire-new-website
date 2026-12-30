@@ -72,3 +72,9 @@ python scripts/build-city-details.py telangana-latest.osm.pbf
 python scripts/build-monuments.py telangana-latest.osm.pbf
 python scripts/build-surfaces.py
 ```
+
+## Estimated infill and Old City works
+
+The 49 files named `map/{east}_{south}-infill.json` contain 23,775 rectangular masses derived from [Google Open Buildings Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) (2023, Copernicus Sentinel-2, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)). Reuse the six cached 4 m windows from build-height-grid.py with `python scripts/build-city-infill.py CACHE_DIRECTORY`. Each record stores tile-local west, north, width, depth and median height in metres. Only contiguous cells with confidence at least 0.8, predicted height 3–85 m and limited height variation qualify. Existing building, transit, road, launch, water and open-space exclusion polygons take precedence. Multiple masses can represent a single roof. They are estimates and have no assigned business identity.
+
+Darul Shifa Road features a simulated roadside utility diversion based on [HMRL corridor widening](https://hmrl.co.in/old-city-metro-rail-corridor-expansion-works-accelerated-hmrl-additional-md-mr-b-ajith-reddy-conducts-field-inspection/) and [the December 2026 inspection](https://hmrl.co.in/hmrl-jmd-shri-manoj-inspects-old-city-metro-corridor-works/). Equipment positions are illustrative. Traffic uses local weekday peak assumptions, informed by the [TomTom Hyderabad index](https://www.tomtom.com/traffic-index/city/hyderabad/). Each tile samples Indian local time when loaded. No live telemetry is used.

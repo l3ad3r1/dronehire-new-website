@@ -42,7 +42,12 @@
     else Object.assign(v,next);
     return true;
   }
-  function createStreetLife(T, scene, roads, parked = []) {
+  function peakPeriod(now){
+    const ist=new Date(now+330*60000),hour=ist.getUTCHours(),day=ist.getUTCDay();
+    return day>0 && day<6 && ((hour>=8&&hour<11)||(hour>=17&&hour<21));
+  }
+  root.hyderabadPeakPeriod=peakPeriod;
+  function createStreetLife(T, scene, roads, parked = [], peak=peakPeriod(Date.now())) {
     const group = new T.Group();
     group.name = 'Street life';
     scene.add(group);
@@ -334,10 +339,12 @@
       const cable = road.bridge && road.name === 'Durgam Cheruvu Bridge';
       const totalLanes = major && width>=5.8 ? (width>=12 ? 4 : width>=8 && oneWay ? 3 : oneWay ? 1 : 2) : oneWay ? 1 : 2;
       const laneWidth = width/totalLanes;
+      const busy=major&&peak;
+      const cruise=road.works?3.2:busy?4.1:major?7.4:3.6;
       const lanes = [];
       for (const sign of [-1, 1]) {
         // Both mapped carriageways run with the outer sidewalk on their left.
-        if (walk && (!cable || sign > 0)) lanes.push({ sign, foot: true,
+        if (walk && !(road.works && sign>0) && (!cable || sign > 0)) lanes.push({ sign, foot: true,
           offset: sign * (path ? .32 : width / 2 + (cable ? .3 : .78)), curb: road.bridge ? .12 : 0,
           speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
         if (path || width < 2.8) continue;
@@ -345,8 +352,9 @@
         const count = oneWay ? totalLanes : totalLanes/2;
         for (let i = 0; i < count; i++) {
           const offset = oneWay ? ((i + .5) / count - .5) * width : (i + .5) * width / (count * 2);
-          lanes.push({ sign, foot: false, offset: sign * offset, speed: (major ? 7.4 : 3.6) + random() * 2.2 + i,
-            spacing: (major ? 23 : kind === 'service' ? 135 : 49) + random() * 10, phase: random() });
+          lanes.push({ sign, foot: false, offset: road.works ? sign*2.05-.75 : sign*offset,
+            speed: cruise + random() * (busy||road.works?1.3:2.2) + i,
+            spacing: (road.works ? 16 : busy ? 15 : major ? 23 : kind === 'service' ? 135 : 49) + random() * 10, phase: random() });
         }
       }
       if (!lanes.length) continue;

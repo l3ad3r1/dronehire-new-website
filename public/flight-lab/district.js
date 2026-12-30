@@ -251,6 +251,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
 
   const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
   createViaducts(T,scene,roads,east);
+  const works=east===10000&&south===7500?createMetroWorks(T,scene,roads,ground):null;
   createStreetDetails(T,scene,roads,ground);
   if(durgam){
     // The bridge model uses a local origin at Durgam Cheruvu's waterline.
@@ -291,7 +292,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
       }
       if(ctx.isPointInPath(b.p,(x+extent)*scale,(z+extent)*scale)) h=Math.max(h,b.base+b.height+2.5);
     }
-    return Math.max(h,landmarkClearance(x,z),metroClearance(x,z));
+    return Math.max(h,works?works(x,z):-Infinity,landmarkClearance(x,z),metroClearance(x,z));
   }
   const surfaceHeight=site==='sagar'?(x,z)=>onTileIsland(data,x,z)?14.5:ground(x,z):ground;
   const clearance=(x,z)=>Math.max(surfaceHeight(x,z),obstacle(x,z));
@@ -449,7 +450,7 @@ function createStreetDetails(T,scene,roads,ground){
   // Keep lane edges and the alternating kerb paint sharp even at street height.
   const tiles=new Map(),lights=[];
   const paint=[0xf3eddd,0x272a2d,0xffca60].map(c=>new T.Color(c).convertSRGBToLinear());
-  for(const {points,width,bridge,oneway,kind,name} of roads) {
+  for(const {points,width,bridge,oneway,kind,name,works} of roads) {
     if(bridge || width<5.8 || !/^(primary|trunk|tertiary|secondary|motorway)/.test(kind))continue;
     let travel=0;
     for(let i=1;i<points.length;i++){
@@ -478,13 +479,13 @@ function createStreetDetails(T,scene,roads,ground){
       const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
       const count=width>=12?4:width>=8? (single?3:2) : (single?1:2);
       for(let j=1;j<count;j++){
-        const d=width*(j/count-.5);
+        const d=width*(j/count-.5)-(works?.75:0);
         for(let n=Math.floor(travel/9)*9;n<travel+len;n+=9){
           const from=Math.max(0,n-travel),to=Math.min(len,n+3.5-travel);
           if(to>from)strip(from,to,d-.10,d+.10,paint[0]);
         }
       }
-      if(Math.floor((travel+len)/33)>Math.floor(travel/33)){
+      if(!works&&Math.floor((travel+len)/33)>Math.floor(travel/33)){
         const p=w+1.06;
         const a=x+p*dz,b=z-p*dx;
         lights.push([a,ground(a,b),b,Math.atan2(dx,dz),name]);

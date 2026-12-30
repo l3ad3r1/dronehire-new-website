@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 1
+
+- Added 23,775 satellite-derived building masses, Old City metro utility works and simulated Hyderabad rush-hour traffic. Verified the Darul Shifa cameras and all 68 tests. Local only.
+- Next, rank remaining coverage gaps and capture benchmarks as described in GRAPHICS-PLAN.md.
+
 ## Civic landmarks and streets
 
 - Added Telangana Secretariat, Salar Jung Museum and Mecca Masjid as launch sites with mapped walls and modeled arches and domes. Added streetlight heads and road name boards. Two targeted tests passed.
