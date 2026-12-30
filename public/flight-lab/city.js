@@ -76,7 +76,8 @@ async function start(){
   let home=locations[launch]&&locations[launch][5]===site?launch:initial;
   let destination=null,loadingPad=true;
   const sky=createSky(T,scene);
-  scene.fog.density=.00145;
+  scene.fog.density=.00076;
+  const updateSkyline=createSkyline(T,scene);
   const world=createCityMap(T,scene,locations,()=>{redraw=true;});
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
@@ -249,6 +250,7 @@ async function start(){
     else camera.rotation.set(look,-yaw+aircraft.angle,-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
+    updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);
     if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);

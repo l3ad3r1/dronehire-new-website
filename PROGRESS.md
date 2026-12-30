@@ -2,8 +2,9 @@
 
 ## Graphics batch 3
 
-- Culled offscreen traffic draws while keeping movement active and limited lamp detail by distance. Seven street and rendering tests passed.
-- Next, integrate the skyline, verify detail changes at tile edges and compare the route benchmark to 03c4d1b.
+- Integrated mapped skyline silhouettes, detail changes for blocks, trees and lamps, traffic culling and offscreen reflection checks. All 75 tests passed, including four simulated tile crossings.
+- Measured a 17% lower median frame time on the fixed software route. Compared matching Madhapur horizon screenshots. See GRAPHICS-PLAN.md.
+- Next, fly the four crossings on GPU hardware to inspect transitions and profile memory before Batch 4 junction work.
 
 ## Graphics batch 2
 

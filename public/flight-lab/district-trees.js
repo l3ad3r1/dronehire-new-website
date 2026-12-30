@@ -232,6 +232,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, 
       plant(sx, sz, i % 2, h, h * (1.14 + random() * .6));
     }
   }
+  const ranges=[];
   function batch(items, geometry, material, stone) {
     // Three r128 disables frustum culling for instanced meshes by default.
     // Give each tile its own bounding sphere in the instances' coordinate space.
@@ -261,10 +262,25 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, 
     });
     geometry.boundingSphere = bounds.expandByScalar(20).getBoundingSphere(new THREE.Sphere());
     mesh.frustumCulled = true;
+    ranges.push({mesh,stone,bounds});
     group.add(mesh);
   }
   trees.forEach((items, i) => batch(items, treeGeometry(i === 2),
     new THREE.MeshBasicMaterial({ map: treeMap(i === 2), alphaTest: .39, side: THREE.DoubleSide }), false));
   batch(stones, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial(), true);
+  // At long range two crossed planes retain a silhouette. Keep the
+  // horizontal canopy and third plane for steep views and nearby trees.
+  group.userData.updateLOD=(x,z)=>{
+    for(const {mesh,stone,bounds:{min,max}} of ranges){
+      const dx=Math.max(0,min.x-x,x-max.x),dz=Math.max(0,min.z-z,z-max.z);
+      const distance2=dx*dx+dz*dz;
+      mesh.visible=distance2<2600**2;
+      if(!stone){
+        const geo=mesh.geometry;
+        const threshold=geo.drawRange.count===12?570:650;
+        geo.setDrawRange(0,distance2>threshold**2?12:geo.index.count);
+      }
+    }
+  };
   return group;
 }

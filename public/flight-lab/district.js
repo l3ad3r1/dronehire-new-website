@@ -192,7 +192,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     return layers[key || terrain];
   }
   ctx.fillStyle='rgba(14,31,24,.38)';
-  createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
+  const vegetation=createDistrictTrees(T,scene,ground,cover,extent,(x,z,r)=>{
     ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
   },roads,data.center,data.landscape.tracks);
   const terrain=new T.PlaneGeometry(size,size,relief.length-1,relief.length-1);
@@ -299,7 +299,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   return {ground:surfaceHeight,clearance,obstacle,roads,water,
     dispose(){if(reflect)reflect.dispose();},
     update(dt,x,z,renderer,camera){
-      blocks.userData.updateLOD?.(x,z);
+      blocks.userData.updateLOD(x,z);
+      vegetation.userData.updateLOD(x,z);
       updateLights(x,z);
       traffic.update(dt,x,z,camera);
       metroClearance.update?.(dt,x,z);
@@ -395,11 +396,17 @@ function createLake(T,scene,points,level,durgam){
   });
   const lake=new T.Mesh(geo,material);
   scene.add(lake);
+  const viewVolume=new T.Frustum(),viewProjection=new T.Matrix4();
+  geo.computeBoundingBox();
+  const waterBounds=geo.boundingBox.clone().translate(scene.position).expandByScalar(1);
   let elapsed=1;
   function update(dt,renderer,camera){
     elapsed+=dt;
     material.uniforms.time.value+=dt;
     if(elapsed<.15 || (durgam&&Math.hypot(camera.position.x-400,camera.position.z-680)>1750))return;
+    viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    viewVolume.setFromProjectionMatrix(viewProjection);
+    if(!viewVolume.intersectsBox(waterBounds))return;
     elapsed=0;
     // Project the other side of the water plane. Reuse the last camera matrix
     // between captures so the reflection stays attached to the bridge.

@@ -45,3 +45,39 @@ test('a camera turn restores offscreen traffic without resetting its progress',(
   assert.ok(second.length>0);
   assert.notDeepEqual(second,first);
 });
+
+test('a distant block keeps its roof height and switches only outside the transition band',()=>{
+  vm.runInContext(fs.readFileSync(require.resolve('./district-buildings.js'),'utf8'),env);
+  const blocks=env.createDistrictBuildings(T,new T.Scene(),[{
+    name:'',kind:'residential',base:10,height:21,points:[[0,0],[20,0],[20,20],[0,20]]
+  }]);
+  const shell=blocks.children.find(m=>m.name==='skyline');
+  const near=blocks.children.filter(m=>m!==shell);
+  shell.geometry.computeBoundingBox();
+  assert.equal(shell.geometry.boundingBox.max.y,31);
+  for(const [distance,far] of [[0,false],[510,false],[560,true],[510,true],[460,false]]){
+    blocks.userData.updateLOD(-distance,0);
+    assert.equal(shell.visible,far);
+    assert.ok(near.length && near.every(m=>m.visible!==far));
+  }
+});
+
+test('four streamed tile crossings replace the horizon without duplicate districts',()=>{
+  for(const file of ['skyline-data','skyline','city-map']){
+    vm.runInContext(fs.readFileSync(require.resolve('./'+file+'.js'),'utf8'),env);
+  }
+  const scene=new T.Scene(),update=env.createSkyline(T,scene);
+  const tiles=new Map();
+  for(let x=0;x<=10000;x+=100){
+    const wanted=env.nearbyTiles(x,0);
+    for(const key of tiles.keys())if(!wanted.has(key))tiles.delete(key);
+    update(x,0,tiles);
+    for(const key of wanted){
+      const proxy=scene.children[0].children.find(m=>m.name==='Skyline '+key);
+      assert.equal(Number(!!proxy?.visible)+Number(tiles.has(key)),1);
+      tiles.set(key,{});
+    }
+    update(x,0,tiles);
+    for(const m of scene.children[0].children)if(m.visible)assert.ok(!tiles.has(m.name.slice(8)));
+  }
+});
