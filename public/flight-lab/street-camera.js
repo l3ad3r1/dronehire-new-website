@@ -34,7 +34,8 @@ function streetCamera(tiles,x,z,heading){
     while(j<lengths.length-1&&lengths[j]<=distance)j++;
     const [a,h,b]=path[j-1],[c,k,d]=path[j];
     const len=lengths[j]-lengths[j-1]||1;
-    const f=(distance-lengths[j-1])/len, side=direction*(road.width/2+.25)/len;
+    const offset=direction>0&&road.works ? road.works.footOffset : road.width/2+.25;
+    const f=(distance-lengths[j-1])/len, side=direction*offset/len;
     camera.x=cx+a+(c-a)*f+(d-b)*side;
     camera.z=cz+b+(d-b)*f-(c-a)*side;
     camera.y=h+(k-h)*f+1.65;

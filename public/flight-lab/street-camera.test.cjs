@@ -28,3 +28,9 @@ test('facing west reverses street travel and shoulder',()=>{
   assert.equal(eye.next,false);
   assert.equal(streetCamera(new Map(),0,0,0),null);
 });
+test('street camera follows the outside pavement only on the side with works',()=>{
+  const work={...road,works:{footOffset:6.02}};
+  const site=new Map([[0,{cx:0,cz:0,world:{roads:[work]}}]]);
+  assert.equal(streetCamera(site,5,0,Math.PI/2).z,-6.02);
+  assert.equal(streetCamera(site,5,0,-Math.PI/2).z,3.25);
+});
