@@ -4,12 +4,20 @@
   const major = kind => /^(motorway|trunk|primary|secondary|tertiary)/.test(kind || '');
   const rank = kind => /^(motorway|trunk)/.test(kind || '') ? 3 :
     /^(primary|secondary)/.test(kind || '') ? 2 : 1;
-  function laneProfile(road, peak, direction=1, laneIndex=0) {
+  function laneProfile(road, peak, direction=1, laneIndex=0, period='peak', intensity=peak?1:0) {
     const kind=road.kind, arterial=major(kind), highway=/^(motorway|trunk)/.test(kind || '');
-    const speed=road.works ? (peak ? 2.6 : 3.2) : arterial ?
-      (peak ? (highway ? 6.2 : 5.5) : (highway ? 13 : 10)) :
-      (peak ? 4.1 : 6.2);
-    const headway=road.works ? 2.1 : arterial ? (peak ? 1.35 : 2.15) : (peak ? 2.1 : 2.8);
+    const level=Math.max(0,Math.min(1,intensity));
+    // Model targets in m/s. Morning and evening arterial targets loosely follow
+    // the 17.2 and 15.2 km/h citywide averages; queues add further delay.
+    const factor=period==='morning'?17.2/19.8:period==='evening'?15.2/19.8:1;
+    const quiet=road.works?3.2:arterial?(highway?13:10):6.2;
+    const busy=road.works?2.6*(1-(1-factor)*.3):
+      (arterial?(highway?6.2:5.5):4.1)*factor;
+    const quietHeadway=road.works?2.1:arterial?2.15:2.8;
+    const busyHeadway=(road.works?2.1:arterial?1.35:2.1)*
+      (period==='evening'?.94:period==='morning'?1.02:1);
+    const speed=quiet+(busy-quiet)*level;
+    const headway=quietHeadway+(busyHeadway-quietHeadway)*level;
     const cruise=speed + Math.min(laneIndex,2)*.35;
     // Density is vehicles per kilometre, using a five-metre vehicle.
     return {speed:cruise, headway, density:1000/(5+cruise*headway),
@@ -74,7 +82,7 @@
       if(!nodes.has(key))nodes.set(key,[]);
       const layers=nodes.get(key);
       let node=layers.find(n=>Math.abs(n.y-y)<1.5);
-      if(!node){node={y,arms:[]};layers.push(node);}
+      if(!node){node={x,y,z,arms:[]};layers.push(node);}
       node.arms.push({edge,sign,road,incoming,dx:edge.ux*sign,dz:edge.uz*sign});
     }
     for(const {road,first,last} of ends) {
@@ -92,6 +100,7 @@
         if(e===last)break;
       }
     }
+    const junctions=[];
     for(const [key,layers] of nodes) for(const node of layers) {
       const arms=node.arms;
       if(new Set(arms.map(a=>a.road)).size<2)continue;
@@ -101,10 +110,47 @@
         if(!physical.some(p=>p.dx*dx+p.dz*dz>.94))physical.push({dx,dz});
       }
       if(physical.length<3)continue;
-      const incoming=arms.filter(a=>a.incoming);
-      const plan=createSignalPlan(incoming.map((a,id)=>({id,dx:a.dx,dz:a.dz,kind:a.road.kind})),key+','+node.y.toFixed(1));
+      node.key=key+','+node.y.toFixed(1);
+      node.members=[node];
+      node.group=node;
+      junctions.push(node);
+    }
+    // Nearby junctions on the same carriageway can form one divided crossing.
+    // Coordinate their phases and leave the connecting space clear of stop lines.
+    const endsAt=new Map(), internal=new Set();
+    for(const node of junctions)for(const arm of node.arms) {
+      if(!endsAt.has(arm.edge))endsAt.set(arm.edge,{});
+      endsAt.get(arm.edge)[arm.sign]={node,arm};
+    }
+    for(const node of junctions)for(const arm of node.arms) {
+      let edge=arm.edge, distance=0;
+      while(edge && distance+edge.span<=32) {
+        distance+=edge.span;
+        const other=endsAt.get(edge)?.[-arm.sign];
+        if(other) {
+          if(other.node!==node && Math.abs(other.node.y-node.y)<1.5) {
+            const a=node.group,b=other.node.group;
+            if(a===b || a.members.every(p=>b.members.every(q=>Math.hypot(p.x-q.x,p.z-q.z)<=38))) {
+              if(a!==b) {
+                for(const member of b.members)member.group=a;
+                a.members.push(...b.members);
+              }
+              internal.add(arm);
+              internal.add(other.arm);
+            }
+          }
+          break;
+        }
+        edge=arm.sign<0?edge.next:edge.prev;
+      }
+    }
+    for(const group of junctions.filter(n=>n.group===n)) {
+      const external=group.members.flatMap(node=>node.arms.filter(a=>a.incoming&&!internal.has(a))
+        .map(arm=>({arm,arms:node.arms})));
+      const plan=createSignalPlan(external.map(({arm:a},id)=>({id,dx:a.dx,dz:a.dz,kind:a.road.kind})),
+        group.members.map(n=>n.key).sort().join('|'));
       if(!plan)continue;
-      incoming.forEach((arm,id)=>{
+      external.forEach(({arm,arms},id)=>{
         // Store the distance to the stop line at each upstream edge entrance.
         const setback=Math.max(5, ...arms.filter(a=>a.road!==arm.road).map(a=>(a.road.width||0)/2+2));
         let edge=arm.edge, distance=-setback;
