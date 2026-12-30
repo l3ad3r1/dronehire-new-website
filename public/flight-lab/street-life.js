@@ -344,8 +344,9 @@
       const lanes = [];
       for (const sign of [-1, 1]) {
         // Both mapped carriageways run with the outer sidewalk on their left.
-        if (walk && !(road.works && sign>0) && (!cable || sign > 0)) lanes.push({ sign, foot: true,
-          offset: sign * (path ? .32 : width / 2 + (cable ? .3 : .78)), curb: road.bridge ? .12 : 0,
+        if (walk && (!cable || sign > 0)) lanes.push({ sign, foot: true,
+          offset: sign>0 && road.works ? road.works.footOffset : sign * (path ? .32 : width / 2 + (cable ? .3 : .78)),
+          curb: road.bridge ? .12 : 0,
           speed: 1.14 + random() * .35, spacing: (path ? 14 : major ? 21 : 45) + random() * 6, phase: random() });
         if (path || width < 2.8) continue;
         if (oneWay && sign !== (Number(road.oneway) === -1 ? -1 : 1)) continue;
