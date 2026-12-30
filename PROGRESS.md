@@ -3,7 +3,7 @@
 ## Civic landmarks and streets
 
 - Added Telangana Secretariat, Salar Jung Museum and Mecca Masjid as launch sites with mapped walls and modeled arches and domes. Added streetlight heads and road name boards. Two targeted tests passed.
-- Next, check the cleared forecourts in Chromium and verify the supplemental footprint update.
+- Verified the cleared Secretariat approach in Chromium and all 65 tests. Added 518 roof outlines, retaining all 23,823 earlier ones. Local only, ready for deployment when requested.
 
 ## Building and street detail
 

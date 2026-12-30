@@ -18,7 +18,8 @@ OPEN_SPACE = {
 
 # Camera launch sites in city.js. Keep their landing areas clear.
 LAUNCH_SITES = [(585,830),(598,546),(135,728),(351,372),(-970,-75),
-                (-420,-530),(257,-495),(692,-430),(-510,-1390),(-1032,-193),(13,232),(-934,-833)]
+                (-420,-530),(257,-495),(692,-430),(-510,-1390),(-1032,-193),(13,232),(-934,-833),
+                (9000,3012),(10026,7180),(9340,8479)]
 
 
 def city_grid():
@@ -63,7 +64,7 @@ def exclusions(district, landscape):
         yield Point(x, z).buffer(15, quad_segs=4)
 
     for *_, points in district["buildings"]:
-        yield Polygon(points).buffer(1.5, quad_segs=2)
+        yield Polygon(points).buffer(1.0, quad_segs=2)
     for _, width, *_, points in district["roads"]:
         yield LineString(points).buffer(width / 2 + 1.6, quad_segs=4)
     for kind, _, points in district["land"]:
@@ -99,7 +100,10 @@ def supplement(filename):
     available = [(p, h) for p, h in candidates(filename, district)
                  if not blocked.query(p, predicate="intersects").size]
     # Prefer larger detections where neighbouring roof outlines overlap.
-    available.sort(key=lambda item: item[0].area, reverse=True)
+    # Preserve the original selection before filling narrow gaps in dense blocks.
+    previous = STRtree([Polygon(p).buffer(1.5, quad_segs=2) for *_, p in district["buildings"]])
+    available.sort(key=lambda item: (not previous.query(item[0],predicate="intersects").size,
+                                     item[0].area), reverse=True)
     tree = STRtree([p for p, _ in available])
     selected = set()
     buildings = []
