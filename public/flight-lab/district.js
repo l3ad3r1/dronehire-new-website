@@ -455,12 +455,77 @@ function createSky(T,scene) {
   return sky;
 }
 
+// Use shared mapped nodes, never a screen-space crossing of two polylines.
+// A walkable intersection needs at least three arms at the same grade.
+function streetJunctions(roads){
+  const nodes=new Map(),plans=new Map();
+  // The local coordinates span 2,500 metres. Index only marked road vertices.
+  const key=(x,z)=>Math.round(x*1000)*4000000+Math.round(z*1000);
+  for(const road of roads){
+    if(road.bridge||road.width<5.8||!/^(primary|secondary|tertiary|trunk|motorway)/.test(road.kind))continue;
+    plans.set(road,{length:0,arms:[]});
+    for(const [x,,z] of road.points)nodes.set(key(x,z),[]);
+  }
+  for(const road of roads){
+    const {points,width,kind,bridge}=road;
+    if(bridge||width<3||!/^(primary|secondary|tertiary|trunk|motorway|residential|unclassified|service|road)/.test(kind))continue;
+    let length=0;
+    const plan=plans.get(road);
+    for(let i=0;i<points.length;i++){
+      const [x,y,z]=points[i];
+      const node=nodes.get(key(x,z));
+      if(!node)continue;
+      if(plan&&i)length+=Math.hypot(x-points[i-1][0],z-points[i-1][2]);
+      for(const sign of [-1,1]){
+        const next=points[i+sign];
+        if(!next)continue;
+        const dx=next[0]-x,dz=next[2]-z,len=Math.hypot(dx,dz);
+        if(len>=.1)node.push({road,y,at:length,sign,dx:dx/len,dz:dz/len});
+      }
+    }
+    if(plan)plan.length=length;
+  }
+  for(const node of nodes.values()){
+    if(node.length<3)continue;
+    for(const a of node){
+      const plan=plans.get(a.road);
+      if(!plan)continue;
+      const level=node.filter(b=>Math.abs(a.y-b.y)<.5);
+      if(level.length<3)continue;
+      let radius=0,cross=false;
+      for(const b of level){
+        const sin=Math.abs(a.dx*b.dz-a.dz*b.dx);
+        if(sin<.55)continue;
+        const skew=Math.abs(a.dx*b.dx+a.dz*b.dz);
+        radius=Math.max(radius,(b.road.width/2+.65+skew*a.road.width/2)/sin);
+        if(/^(primary|secondary|tertiary)$/.test(b.road.kind))cross=true;
+      }
+      if(radius)plan.arms.push({at:a.at,sign:a.sign,radius,
+        cross:cross&&!level.some(b=>b.road.works)&&/^(primary|secondary|tertiary)$/.test(a.road.kind)});
+    }
+  }
+  for(const {arms,length} of plans.values()){
+    arms.sort((a,b)=>a.at-b.at||a.sign-b.sign);
+    for(let i=0;i<arms.length;i++){
+      const a=arms[i],b=arms[i+a.sign];
+      // Leave short connectors between divided carriageways free of paint.
+      const room=b?(Math.abs(b.at-a.at)-b.radius-a.radius)/2:
+        (a.sign===1?length-a.at:a.at)-a.radius;
+      if(room<4.5)a.cross=false;
+      const end=a.at+a.sign*(a.radius+(a.cross?4.5:0));
+      a.start=Math.min(a.at,end);a.end=Math.max(a.at,end);
+    }
+    arms.sort((a,b)=>a.start-b.start);
+  }
+  return plans;
+}
+
 function createStreetDetails(T,scene,roads,ground){
   // Keep lane edges and the alternating kerb paint sharp even at street height.
   const tiles=new Map(),lights=[];
-  const paint=[0xf3eddd,0x272a2d,0xffca60].map(c=>new T.Color(c).convertSRGBToLinear());
-  for(const {points,width,bridge,oneway,kind,name,works} of roads) {
-    if(bridge || width<5.8 || !/^(primary|trunk|tertiary|secondary|motorway)/.test(kind))continue;
+  const paint=[0xf3eddd,0x272a2d,0xe3aa49,0xb7ae97].map(c=>new T.Color(c).convertSRGBToLinear());
+  for(const [{points,width,oneway,name,works},{arms}] of streetJunctions(roads)){
+    const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
     let travel=0;
     for(let i=1;i<points.length;i++){
       const [x,,z]=points[i-1], [u,,v]=points[i];
@@ -470,22 +535,53 @@ function createStreetDetails(T,scene,roads,ground){
       const key=Math.floor(x/500)+Math.floor(z/500)*32;
       if(!tiles.has(key))tiles.set(key,{pos:[],colors:[],index:[]});
       const {pos,colors,index}=tiles.get(key);
-      function strip(from,to,left,right,color){
+      const nearby=arms.filter(a=>a.end>travel&&a.start<travel+len);
+      function quad(from,to,left,right,color,ramp=false){
         const first=pos.length/3;
         for(const s of [from,to])for(const t of [left,right]){
           const a=x+dx*s+dz*t,b=z+dz*s-dx*t;
-          pos.push(a,ground(a,b)+.058,b);colors.push(color.r,color.g,color.b);
+          pos.push(a,ground(a,b)+.058+(ramp?(Math.abs(t)-width/2)*.08:0),b);colors.push(color.r,color.g,color.b);
         }
         index.push(first,first+1,first+2,first+1,first+3,first+2);
       }
+      function strip(from,to,left,right,color){
+        for(const a of nearby){
+          if(a.start-travel>=to)break;
+          if(a.start-travel>from)quad(from,a.start-travel,left,right,color);
+          from=Math.max(from,a.end-travel);
+          if(from>=to)return;
+        }
+        quad(from,to,left,right,color);
+      }
       const w=width*.5;
+      for(const {at,sign,radius,cross} of nearby){
+        if(!cross)continue;
+        // Clip each approach to its current segment so stripes follow slopes.
+        function mark(start,end,left,right,color,ramp){
+          const origin=at-travel+sign*radius;
+          const from=Math.max(0,origin+(sign>0?start:-end));
+          const to=Math.min(len,origin+(sign>0?end:-start));
+          if(to>from)quad(from,to,left,right,color,ramp);
+        }
+        const stripes=Math.floor(width-.5),step=(width-.6)/stripes;
+        for(let n=0;n<stripes;n++){
+          const t=-w+.3+(n+.25)*step;
+          mark(.35,2.95,t,t+step*.5,paint[0]);
+        }
+        for(const side of [-1,1]){
+          mark(.35,2.95,side*w,side*(w+.76),paint[3],true);
+          mark(.35,2.95,side*(w+.76),side*(w+1.2),paint[2],true);
+        }
+        // The incoming lane runs on the left. Reverse one-ways enter at the start.
+        if(!single||sign===(Number(oneway)===-1?1:-1))
+          mark(3.75,4.15,single?sign*(w-.3):0,-sign*(w-.3),paint[0]);
+      }
       for(const sign of [-1,1]){
         strip(0,len,sign*(w-.35),sign*(w-.18),paint[0]);
         for(let n=0;n<len;n+=2)strip(n,Math.min(n+2,len),sign*w,sign*(w+.38),paint[Math.floor((travel+n)/2)%2]);
       }
       // Keep dash spacing continuous across the source way's vertices.
       // Wide two-way roads have a centre line and additional lane dividers.
-      const single=[true,1,'yes','1',-1,'-1'].includes(oneway);
       const count=width>=12?4:width>=8? (single?3:2) : (single?1:2);
       for(let j=1;j<count;j++){
         const d=width*(j/count-.5)-(works?.75:0);
@@ -494,7 +590,7 @@ function createStreetDetails(T,scene,roads,ground){
           if(to>from)strip(from,to,d-.10,d+.10,paint[0]);
         }
       }
-      if(!works&&Math.floor((travel+len)/33)>Math.floor(travel/33)){
+      if(!works&&!nearby.length&&Math.floor((travel+len)/33)>Math.floor(travel/33)){
         const p=w+1.06;
         const a=x+p*dz,b=z-p*dx;
         lights.push([a,ground(a,b),b,Math.atan2(dx,dz),name]);
