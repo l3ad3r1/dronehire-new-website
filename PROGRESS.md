@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 2
+
+- Added 56,180 Google polygons via Overture and 17,127 estimated masses. The final geometry check found zero new overlaps against exclusions and roofs. All 69 tests passed. Ranked remaining gaps in BATCH2-GAPS.csv.
+- Local only. Next, Batch 3 distance-based detail and GPU checks. See GRAPHICS-PLAN.md for the single-route software benchmark.
+
 ## Graphics batch 1
 
 - Added 23,775 satellite-derived building masses, Old City metro utility works and simulated Hyderabad rush-hour traffic. Verified the Darul Shifa cameras and all 68 tests. Local only.

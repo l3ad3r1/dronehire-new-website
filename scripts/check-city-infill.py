@@ -9,7 +9,7 @@ from pathlib import Path
 import runpy
 import subprocess
 
-from shapely import Point, STRtree, box
+from shapely import Point, STRtree, box, Polygon
 
 ROOT = Path(__file__).resolve().parents[1]
 MS = runpy.run_path(str(ROOT / "scripts/supplement-buildings.py"))
@@ -57,6 +57,11 @@ def rectangles():
                 added.append(roof)
         if old.total():
             raise ValueError(f"{path.name} lost or changed {old.total()} baseline records")
+        for _, _, _, ring in json.loads((OUT / "map" / f"{i}_{j}-google.json").read_bytes()):
+            roof=Polygon([(x+i*2500,z+j*2500) for x,z in ring])
+            if not roof.is_valid or roof.area < 11.99:
+                raise ValueError(f"Invalid Google outline in {i}_{j}")
+            added.append(roof)
     return previous, added
 
 

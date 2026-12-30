@@ -4,6 +4,34 @@
 
 Added 23,775 estimated building masses to 49 tiles alongside 274,710 prior building records. Google Open Buildings 2023 supports these estimates. Geometry, provenance and limitations are in [the data notes](public/flight-lab/DATA.md). Added the Darul Shifa roadworks launch (18), pipe and barrier details, vehicle and pedestrian offsets and simulated weekday rush traffic. Browser checks covered the launch and street camera. The 68 tests pass.
 
+## Batch 2 — local build
+
+The map now has 371,792 building records, up from 298,485. This includes 56,180 additional Google Open Buildings polygons via Overture and 17,127 additional rectangular roof estimates. Rectangles may be parts of larger structures. [Data sources and rebuild instructions](public/flight-lab/DATA.md) describe the estimates and exclusions.
+
+Measured on a 2 m sampling grid, 11,735 of 30,625 blocks improved. The [remaining gap list](BATCH2-GAPS.csv) ranks 100 m blocks with unmatched reference pixels. Coordinates are metres east and south of the city origin. The rank column is the original rank. Unmatched roof pixels may overlap protected areas and are not automatically buildable.
+
+| Area | Baseline reference overlap | Batch 2 | Additional overlap |
+| --- | ---: | ---: | ---: |
+| Entire grid | 67.70% | 71.99% | 797,560 m² |
+| Madhapur tile 0_0 | 80.65% | 82.12% | 6,396 m² |
+| Old City tile 4_3 | 58.10% | 64.60% | 19,320 m² |
+
+The 2023 satellite layer is also a generation input, so overlap measures coverage, not independent real-world accuracy. The highest remaining gap at (5200,12100) crosses multiple mapped road buffers. Keep these clear pending better evidence.
+
+### Performance sample
+
+One 60-second camera pass per version over tile 2_5 at 100 m above terrain in headless Chromium, 680 × 400, software WebGL. The test changed the camera route locally. It did not measure the full seven-site review or physical GPU performance. Before and after were recorded before the final polygon tie-ordering rerun.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Median frame interval | 550 ms | 567 ms |
+| 95th percentile interval | 617 ms | 667 ms |
+| Peak city draw calls | 142 | 143 |
+| Peak city triangles | 1,112,392 | 1,121,444 |
+| Peak resident tiles | 2 | 2 |
+
+The 95th percentile increased 8.1%. Software rendering was slow in both runs. Prioritize level of detail in Batch 3 and repeat on GPU hardware before drawing conclusions about playability.
+
 ## Repeatable review
 
 Capture the same camera angle at 2, 40 and 100 m above local ground at Madhapur (6), Hussain Sagar (8), Charminar (9), Golconda (10), TCS (14), the Secretariat (15) and Darul Shifa (18). Record a 60-second route in the same browser and device before and after each batch. Record median and 95th percentile frame time, draw calls, triangles, transferred bytes and peak resident tile count. Reject regressions over 10% in frame time or a new visible seam. Run node --test public/flight-lab/*.test.cjs after each batch. Deploy separately after review.

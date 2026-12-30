@@ -113,9 +113,9 @@ function createCityMap(T,scene,launches,changed){
     const [cx,cz]=key.split('_').map(v=>Number(v)*tileSize);
     const prefix='map/'+key;
     signNames??=get('map/local-signs.json').catch(error=>{signNames=null;throw error;});
-    const [data,surface,details,profiles,heights,signs,infill,extra]=await Promise.all([
+    const [data,surface,details,profiles,heights,signs,infill,google,extra]=await Promise.all([
       get(prefix+'.json'),get(prefix+'.bin'),get(prefix+'-details.json'),
-      get(prefix+'-profiles.json'),get(prefix+'-heights.bin'),signNames,get(prefix+'-infill.json'),
+      get(prefix+'-profiles.json'),get(prefix+'-heights.bin'),signNames,get(prefix+'-infill.json'),get(prefix+'-google.json'),
       Math.abs(cx)<=tileSize&&Math.abs(cz)<=tileSize?
         (westernRoofs??=supplementalRoofs().catch(error=>{westernRoofs=null;throw error;}))
           .then(tiles=>tiles.get(key)||[]):get(prefix+'-roofs.json')
@@ -135,10 +135,14 @@ function createCityMap(T,scene,launches,changed){
     data.offset=[a-cx,b-cz];
     data.landscape=details;
     data.buildings.push(...extra);
+    const infillProfile={compact:true};
+    for(const [kind,name,h,ring] of google){
+      data.buildings.push([kind,name,0,ring,infillProfile,h]);
+    }
     for(const [x,z,w,d,h] of infill){
       // Set back half a metre from the inferred pixel boundary on all sides.
       const a=x+.5,b=z+.5,c=x+w-.5,e=z+d-.5;
-      data.buildings.push(['yes','',0,[[a,b],[a,e],[c,e],[c,b]],{},h]);
+      data.buildings.push(['yes','',0,[[a,b],[a,e],[c,e],[c,b]],infillProfile,h]);
     }
     const group=new T.Group();
     group.position.set(cx,0,cz);

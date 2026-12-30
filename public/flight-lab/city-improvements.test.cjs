@@ -31,7 +31,7 @@ test('infill rectangles have supported heights, tile bounds and disjoint source 
   for(let i=-1;i<=5;i++)for(let j=-1;j<=5;j++){
     const cells=new Set();
     for(const [x,z,w,d,h] of require('./map/'+i+'_'+j+'-infill.json')){
-      assert.ok(h>=3&&h<=85&&w>=8&&d>=8);
+      assert.ok(h>=3&&h<=85&&Math.min(w,d)>=4&&(Math.min(w,d)>=8||Math.max(w,d)>=12));
       assert.ok(x>=-1250&&z>=-1250&&x+w<=1250&&z+d<=1250);
       for(let a=x;a<x+w;a+=4)for(let b=z;b<z+d;b+=4){
         const cell=a*4096+b;
@@ -40,5 +40,25 @@ test('infill rectangles have supported heights, tile bounds and disjoint source 
       total++;
     }
   }
-  assert.equal(total,23775);
+  assert.equal(total,40902);
+});
+
+test('Google polygons belong to one tile and preserve unknown heights',()=>{
+  let count=0,estimated=0;
+  for(let i=-1;i<=5;i++)for(let j=-1;j<=5;j++){
+    for(const [kind,name,h,ring] of require('./map/'+i+'_'+j+'-google.json')){
+      assert.equal(kind,'yes');
+      assert.equal(name,'');
+      assert.ok(ring.length>=3 && (h===0 || h>=3&&h<=85));
+      for(const axis of [0,1]){
+        const coords=ring.map(p=>p[axis]);
+        const centre=(Math.min(...coords)+Math.max(...coords))/2;
+        assert.ok(centre>=-1250 && centre<1250);
+      }
+      count++;
+      if(h)estimated++;
+    }
+  }
+  assert.equal(count,56180);
+  assert.equal(estimated,10866);
 });

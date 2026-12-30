@@ -75,6 +75,19 @@ python scripts/build-surfaces.py
 
 ## Estimated infill and Old City works
 
-The 49 files named `map/{east}_{south}-infill.json` contain 23,775 rectangular masses derived from [Google Open Buildings Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) (2023, Copernicus Sentinel-2, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)). Reuse the six cached 4 m windows from build-height-grid.py with `python scripts/build-city-infill.py CACHE_DIRECTORY`. Each record stores tile-local west, north, width, depth and median height in metres. Only contiguous cells with confidence at least 0.8, predicted height 3–85 m and limited height variation qualify. Existing building, transit, road, launch, water and open-space exclusion polygons take precedence. Multiple masses can represent a single roof. They are estimates and have no assigned business identity.
+The 49 files named `map/{east}_{south}-infill.json` contain 40,902 rectangular masses derived from [Google Open Buildings Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) (2023, Copernicus Sentinel-2, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)). Reuse the six cached 4 m windows from build-height-grid.py with `python scripts/build-city-infill.py CACHE_DIRECTORY`. Each record stores tile-local west, north, width, depth and median height in metres. The initial 23,775 rectangles require every cell to score at least 0.8. The second pass admits boundary cells down to 0.65 when average confidence is at least 0.8. Narrow strips require every cell to score at least 0.8 and predicted height no greater than 15 m. All rectangles require contiguous cells, predicted height 3–85 m and limited height variation. Existing building, transit, road, launch, water and open-space exclusion polygons take precedence. Multiple masses can represent a single roof. They are estimates and have no assigned business identity.
 
 Darul Shifa Road features a simulated roadside utility diversion based on [HMRL corridor widening](https://hmrl.co.in/old-city-metro-rail-corridor-expansion-works-accelerated-hmrl-additional-md-mr-b-ajith-reddy-conducts-field-inspection/) and [the December 2026 inspection](https://hmrl.co.in/hmrl-jmd-shri-manoj-inspects-old-city-metro-corridor-works/). Equipment positions are illustrative. Traffic uses local weekday peak assumptions, informed by the [TomTom Hyderabad index](https://www.tomtom.com/traffic-index/city/hyderabad/). Each tile samples Indian local time when loaded. No live telemetry is used.
+
+## Additional polygon layer
+
+The 49 files named `map/{east}_{south}-google.json` contain 56,180 adapted Google Open Buildings outlines via [Overture Maps Foundation, December 2026 release](https://stac.overturemaps.org/2026-12-16.0/buildings/building/collection.json), distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each row stores building kind, an empty name, estimated height in metres and a tile-local ring. A zero height triggers the simulator's fallback. Satellite estimates at an interior point are available for 10,866 polygons. Imagery dates vary, and a polygon is not proof of a current individual building.
+
+After generating the grid and rectangular layer, use the same cache folder for these commands. The polygon filter uses the mapped and Microsoft layers before the final merge checks the rectangular layer and forecourts. The coverage comparison needs Git history at 060d95e.
+
+```sh
+python scripts/fetch-city-polygons.py CACHE_DIRECTORY
+python scripts/merge-city-polygons.py CACHE_DIRECTORY/dh-batch2-candidates.json CACHE_DIRECTORY
+python scripts/check-city-infill.py
+python scripts/measure-city-gaps.py CACHE_DIRECTORY gaps.csv
+```

@@ -595,6 +595,19 @@
       const roofTint = recorded(profile.roofColor,large ? [steel,stone,concrete[2],concrete[4]][(id >>> 6) % 4] : concrete[(id >>> 3) % concrete.length]);
       const trim = trims[(id >>> 9) % trims.length];
       const floorCount = Math.max(1, Math.min(110, Math.round(Number(profile.levels) || height/(domestic?3.15:3.85))));
+      // Keep dense satellite blocks in the existing facade batches. A single
+      // wall quad per edge avoids multiplying balcony and utility geometry.
+      if(profile.compact){
+        for(let j=0;j<ring.length;j++){
+          const a=ring[j],c=ring[(j+1)%ring.length],len=a.distanceTo(c);
+          const bays=Math.max(1,Math.round(len/3.3));
+          side(walls,a,c,base,top,tint,bays/(domestic?8:16),floorCount/(domestic?1:8),
+            .55,a,c,((id+j)%8)/8,domestic?pattern*128:0);
+          side(roof,a,c,base-4,base,roofTint,len/12,.33,.33);
+        }
+        surface(roof,ring,triangles,top,roofTint);
+        continue;
+      }
       const pitch=!landmark && ring.length===4 && /^(gabled|pyramidal|half-hipped|skillion)$/.test(profile.roofShape)
         ? Math.min(height*.29,Math.sqrt(area)*.18,4) : 0;
       const crown = pitch || (domestic ? height>4 && id%4!==0 ? .4 + (id%5)*.08 : 0 :
