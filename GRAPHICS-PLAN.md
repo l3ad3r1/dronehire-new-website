@@ -65,6 +65,21 @@ The same 60-second software Chromium 151 replay at 680 × 400 compared b08ab42 t
 | Peak resident tiles | 2 | 2 |
 | Uncompressed bytes | 2,886,013 | 2,904,678 |
 
+## Batch 5 traffic results
+
+Auto uses Hyderabad weekday 08:00–11:00 and 17:00–21:00 windows. Peak and Off-peak manually override the schedule. Signal phases and demand are simulated. Vehicles share one active area and continue along compatible aligned roads in loaded districts. Unmatched ends and traffic outside the simulation radius still retire vehicles.
+
+Run node scripts/benchmark-traffic.cjs to repeat the flat-terrain, 150 m corridor trials. The 150 s sampling period follows a 30 s warm-up. Completed trips exclude unfinished journeys. The occupancy speeds include stopped vehicles.
+
+| Section | Off-peak mean trip | Peak mean trip | Off-peak / peak occupancy km/h |
+|---|---:|---:|---:|
+| HITEC City Road | 15.33 s (12 trips) | 26.13 s (17 trips) | 9.33 / 5.69 |
+| Darul Shifa Road works | 51.07 s (9 trips) | 62.66 s (14 trips) | 10.34 / 8.72 |
+
+[TomTom Hyderabad 2025](https://www.tomtom.com/traffic-index/city/hyderabad/) reports 16.1 km/h citywide at rush hour, equivalent to 33.5 s per 150 m at constant speed. The completed HITEC trips were quicker and the works section slower. The city average cannot validate specific segments. Both occupancy speeds are lower and prolonged queues need further field comparison.
+
+The 60 s software Chromium 151 route against 394a428 went from 383.4 to 349.9 ms median, 450.1 to 383.3 ms p95, 135 to 135 peak calls, 722,267 to 702,819 peak triangles, two tiles in both runs, 2,900,341 to 2,920,070 uncompressed bytes. No browser errors. Other CPU work overlapped the baseline, so do not infer a hardware speedup. The suite passed 106 tests including bidirectional tile transfers and queue release.
+
 ## Repeatable review
 
 Capture the same camera angle at 2, 40 and 100 m above local ground at Madhapur (6), Hussain Sagar (8), Charminar (9), Golconda (10), TCS (14), the Secretariat (15) and Darul Shifa (18). Record a 60-second route in the same browser and device before and after each batch. Record median and 95th percentile frame time, draw calls, triangles, transferred bytes and peak resident tile count. Reject regressions over 10% in frame time or a new visible seam. Run node --test public/flight-lab/*.test.cjs after each batch. Deploy separately after review.

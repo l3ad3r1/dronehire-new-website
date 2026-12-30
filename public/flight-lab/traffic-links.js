@@ -62,4 +62,3 @@
 
   root.linkTrafficEdges=linkTrafficEdges;
 })(typeof globalThis!=='undefined'?globalThis:this);
-

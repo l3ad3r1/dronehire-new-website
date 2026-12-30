@@ -3,7 +3,7 @@
 ## Graphics batch 5
 
 - Shared one traffic scene across streamed districts. Linked compatible road ends with vehicle and lane state preserved. Added the preview control. Five link tests and eleven traffic and rendering tests passed.
-- Wired peak demand and signal queues into preview and the Hyderabad clock. Verified both directions across district seams, queue release, switching without respawning, and desktop/mobile previews. Tuned peak construction congestion. Measured 150 m completed trips on HITEC City Road (15.33 s off-peak, 26.13 s peak) and Darul Shifa Road (51.07 s and 62.66 s). Next verify rendering and run the final suite.
+- Wired peak demand and signal queues into preview and the Hyderabad clock. Verified both directions across district seams, queue release, switching without respawning, and desktop/mobile previews. Tuned peak construction congestion. Measured 150 m completed trips on HITEC City Road (15.33 s off-peak, 26.13 s peak) and Darul Shifa Road (51.07 s and 62.66 s). All 106 tests passed. Software replay median 349.9 ms, p95 383.3 ms. Local preview ready. Next review on a hardware GPU before Batch 6 lighting.
 
 ## Graphics batch 4
 

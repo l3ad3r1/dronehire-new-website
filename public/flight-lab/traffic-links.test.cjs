@@ -85,4 +85,3 @@ test('connects actual clipped Hyderabad roads across the 0_0 / 1_0 boundary',()=
   }
   assert.ok(seams>50,'expected many mapped seam links, got '+seams);
 });
-
