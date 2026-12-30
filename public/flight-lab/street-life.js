@@ -359,16 +359,17 @@
     const key = (x, z) => x * 65536 + z;
     const districts=new Map();
     let dirty=false;
+    let period=peak?'peak':'off-peak', intensity=Number(peak);
     function configureLane(lane,road,major){
-      const profile=root.TrafficFlow.laneProfile(road,peak,lane.sign,lane.index);
+      const profile=root.TrafficFlow.laneProfile(road,peak,lane.sign,lane.index,period,intensity);
       lane.profile=profile;
       lane.speed=profile.speed;
-      const gap=major?1000/profile.density:road.kind==='service'?135:peak?40:55;
+      const gap=major?1000/profile.density:road.kind==='service'?135:55-15*intensity;
       lane.spacing=gap*(1+lane.variation*.22);
     }
-    function setPeak(value){
-      if(peak===value)return;
-      peak=value;
+    function setPeak(value,mode=value?'peak':'off-peak',amount=Number(value)){
+      if(peak===value&&period===mode&&intensity===amount)return;
+      peak=value;period=mode;intensity=amount;
       for(const {ends} of districts.values())for(const {first,road} of ends){
         for(const lane of first.lanes)if(!lane.foot)configureLane(lane,road,first.major);
       }
@@ -444,6 +445,39 @@
         }
         if(first&&!path)ends.push({first,last:lastSpan,road});
       }
+      // Mapped divided ways sometimes include the median in both widths.
+      // Reserve the inside lane where opposing vehicle footprints would meet.
+      for(const {first,road} of ends){
+        const lanes=first.lanes;
+        if(!first.major||!road.oneway||first.laneWidth===road.width)continue;
+        const inner=lanes.find(l=>!l.foot&&l.offset*l.sign<0&&
+          Math.abs(l.offset)>(road.width-first.laneWidth)/2-.01);
+        if(!inner)continue;
+        const sign=inner.sign;
+        if(lanes.some(l=>!l.foot&&l.sign!==sign))continue;
+        let conflict=false;
+        for(let e=first;e&&!conflict;e=e.next){
+          const px=e.cx+e.uz*inner.offset,pz=e.cz-e.ux*inner.offset;
+          // Each span is at most 70 m. Search only cells within half a span
+          // plus the width of a carriageway, including the opposite tangent.
+          for(let i=Math.floor((px-48)/tile);i<=Math.floor((px+48)/tile)&&!conflict;i++)
+          for(let j=Math.floor((pz-48)/tile);j<=Math.floor((pz+48)/tile)&&!conflict;j++){
+            for(const other of grid.get(key(i,j))||[]){
+              if(!other.major||other.road===road||other.tileKey!==tileKey||
+                 ![true,1,'yes','1',-1,'-1'].includes(other.road.oneway))continue;
+              const facing=Number(other.road.oneway)===-1?-1:1;
+              if(sign*facing*(e.ux*other.ux+e.uz*other.uz)>-.94)continue;
+              const dx=px-other.x,dz=pz-other.z,t=dx*other.ux+dz*other.uz;
+              if(t<0||t>other.span||Math.abs(other.y+t*other.grade-e.y-e.grade*e.span/2)>1.5)continue;
+              const across=facing*(dx*other.uz-dz*other.ux);
+              if(Math.abs(across+(other.width-other.laneWidth)/2)<3){
+                conflict=true;break;
+              }
+            }
+          }
+        }
+        if(conflict)lanes.splice(lanes.indexOf(inner),1);
+      }
       root.TrafficFlow.planNetwork(ends);
     }
     function removeTile(tileKey){
@@ -508,7 +542,7 @@
         nearby.sort((a, b) => distance(a) - distance(b));
       }
       for (const mesh of batches) mesh.count = 0;
-      const limit=peak?225:175;
+      const limit=Math.round(175+50*intensity);
       let people = 0, vehicles = 0;
       const candidates = [], occupied = new Map();
       function blocked(v, self, following) {

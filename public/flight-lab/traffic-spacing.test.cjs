@@ -124,3 +124,17 @@ test('opposing signal phases build queues and release the same cars on both road
   }
   assert.equal(released.size,2);
 });
+
+test('overlapping divided carriageways keep the opposing inner lanes clear',()=>{
+  const T=require('./vendor/three.min.js');
+  for(const separation of [10,16]){
+    const roads=[1,-1].map(sign=>({kind:'primary',width:13.4,oneway:sign,
+      points:[[sign*separation/2,0,-150],[sign*separation/2,0,150]]}));
+    const traffic=ctx.createStreetLife(T,new T.Scene(),roads,[],true);
+    traffic.update(.05,0,0);
+    const vehicles=traffic.vehicles();
+    assert.ok(vehicles.length>10);
+    const lanes=new Set(vehicles.map(v=>v.lane));
+    assert.equal(lanes.size,separation===10?6:8);
+  }
+});

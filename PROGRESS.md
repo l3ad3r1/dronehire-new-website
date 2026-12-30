@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 5 follow-up
+
+- Added morning and evening controls and gradual weekday demand changes. Prevented opposing traffic in overlapping median lanes on divided roads. Narrow and wide divided road tests pass.
+- In progress, smooth cross-district changes in lane width and heading. Next verify trip times and queue recovery across demand modes.
+
 ## Graphics batch 5
 
 - Shared one traffic scene across streamed districts. Linked compatible road ends with vehicle and lane state preserved. Added the preview control. Five link tests and eleven traffic and rendering tests passed.
