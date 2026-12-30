@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 4
+
+- Adjusted storefront projections to respect narrow and angled road setbacks. Four shop tests passed.
+- In progress, integrate junction markings, road wear, bus shelters, drainage and construction routing. Next inspect ten street views and rerun the flight benchmark.
+
 ## Graphics batch 3
 
 - Integrated mapped skyline silhouettes, detail changes for blocks, trees and lamps, traffic culling and offscreen reflection checks. All 75 tests passed, including four simulated tile crossings.

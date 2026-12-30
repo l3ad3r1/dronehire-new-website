@@ -21,7 +21,10 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
   }
   for (const r of roads) {
     if (r.bridge || r.width<2.5 || /motorway|trunk/.test(r.kind)) continue;
-    for (const [x,,z] of r.points) insert(roadGrid,x,z,{x,z,width:r.width});
+    for (let i=0;i<r.points.length;i++) {
+      const [x,,z]=r.points[i], [u,,v]=r.points[i+1]||r.points[i];
+      insert(roadGrid,x,z,{x,z,width:r.width,dx:u-x,dz:v-z});
+    }
   }
 
   const candidates = [];
@@ -241,10 +244,26 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       const tile=tileKey(signs[first+i]);
       if(!cells.has(tile))cells.set(tile,{pos:[],uv:[],rgb:[],indices:[]});
       const {pos,uv,rgb,indices}=cells.get(tile);
+      // Reserve pedestrian space between the full frontage and road edge.
+      // Sample along the wall so even an angled kerb limits the canopy ends.
+      let reach=1.32;
+      if(!large)nearby(roadGrid,x,z,r=>{
+        const len2=r.dx*r.dx+r.dz*r.dz;
+        const count=Math.ceil(width*2);
+        for(let j=0;j<=count;j++){
+          const u=width*(j/count-.5),a=x+nz*u-r.x,c=z-nx*u-r.z;
+          const t=len2?Math.max(0,Math.min(1,(a*r.dx+c*r.dz)/len2)):0;
+          const dx=t*r.dx-a,dz=t*r.dz-c;
+          if(dx*nx+dz*nz<0)continue;
+          reach=Math.min(reach,Math.hypot(dx,dz)-r.width/2-.65);
+        }
+      });
+      // Keep the sign legible on tight lots with a shallow fascia.
+      const scale=Math.max(.06,reach)/1.32;
       function quad(l,r,low,high,d1,d2,color,rect=flat) {
         const n=pos.length/3,c=new T.Color(color).convertSRGBToLinear();
         for(const [u,y,d] of [[l,low,d1],[r,low,d1],[r,high,d2],[l,high,d2]]) {
-          pos.push(x+nz*u+nx*d,y,z-nx*u+nz*d);rgb.push(c.r,c.g,c.b);
+          pos.push(x+nz*u+nx*d*scale,y,z-nx*u+nz*d*scale);rgb.push(c.r,c.g,c.b);
         }
         const [a,b,cx,cy]=rect;
         uv.push(a/size,1-cy/sheet.height,cx/size,1-cy/sheet.height,cx/size,1-b/sheet.height,a/size,1-b/sheet.height);
@@ -254,7 +273,7 @@ function createStorefronts(T, scene, buildings, roads, shops, ground) {
       function reveal(u,low,high,near,far,color){
         const n=pos.length/3,c=new T.Color(color).convertSRGBToLinear();
         for(const [y,d] of [[low,far],[low,near],[high,near],[high,far]]){
-          pos.push(x+nz*u+nx*d,y,z-nx*u+nz*d);
+          pos.push(x+nz*u+nx*d*scale,y,z-nx*u+nz*d*scale);
           rgb.push(c.r,c.g,c.b);uv.push(8/size,8/sheet.height);
         }
         indices.push(n,n+1,n+2,n,n+2,n+3);

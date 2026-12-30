@@ -71,3 +71,19 @@ test('shops share one material while banks and cafes have distinct street-facing
   assert.ok(Math.abs(bank-1.05)<.001);
   assert.ok(cafe>.79&&cafe<=1.32&&Math.abs(cafe-bank)>.05);
 });
+
+test('a tight angled kerb shortens the shop awning across the entire frontage',()=>{
+  const paint=new Proxy({createLinearGradient(){return {addColorStop(){}};}},
+    {get:(obj,key)=>obj[key]||(()=>{})});
+  const ctx=vm.createContext({document:{createElement:()=>({getContext:()=>paint})}});
+  vm.runInContext(fs.readFileSync(require.resolve('./storefronts.js'),'utf8'),ctx);
+  const group=new T.Group();
+  const b={points:[[-3,0],[3,0],[3,8],[-3,8]],height:10,base:0,kind:'yes',name:''};
+  const roads=[{width:6,kind:'residential',points:[[-5,0,-5.6],[5,0,-3.6]]}];
+  const signs=ctx.createStorefronts(T,group,[b],roads,[[0,0,'Coffee','cafe']],()=>0);
+  assert.equal(signs.length,1);
+  const mesh=group.children[0].children[0];
+  mesh.geometry.computeBoundingBox();
+  const depth=-mesh.geometry.boundingBox.min.z;
+  assert.ok(depth>0&&depth<.4);
+});
