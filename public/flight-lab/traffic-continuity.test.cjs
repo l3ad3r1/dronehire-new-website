@@ -94,3 +94,30 @@ test('a lane width and elevation change blends over the seam without a sideways 
   }
   assert.ok(crossed>0);
 });
+
+test('mapped Road No 36 carries both opposing streams across the Madhapur tile edge',()=>{
+  const traffic=ctx.createStreetLife(T,new T.Scene(),[],[],true);
+  for(const i of [0,1]){
+    const key=i+'_0', border=1250-i*2500;
+    const roads=require('./map/'+key+'.json').roads
+      .filter(r=>r[4]==='Road No 36'&&r[5].some(([x])=>x===border))
+      .map(([kind,width,oneway,bridge,name,points])=>({
+        kind,width,oneway,bridge,name,points:points.map(([x,z])=>[x,0,z])
+      }));
+    traffic.addTile(key,roads,[],i*2500,0);
+  }
+  const previous=new Map(),directions=new Set();
+  for(let i=0;i<240;i++){
+    traffic.update(.08,1250,-183);
+    for(const v of traffic.vehicles()){
+      const old=previous.get(v);
+      if(old&&old.tile!==v.edge.tileKey){
+        assert.ok(Math.hypot(v.x-old.x,v.z-old.z)<.8);
+        assert.equal(old.model,v.vehicle);
+        directions.add(Math.sign(v.x-old.x));
+      }
+      previous.set(v,{tile:v.edge.tileKey,model:v.vehicle,x:v.x,z:v.z});
+    }
+  }
+  assert.deepEqual([...directions].sort(),[-1,1]);
+});

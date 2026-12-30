@@ -80,6 +80,19 @@ Run node scripts/benchmark-traffic.cjs to repeat the flat-terrain, 150 m corrido
 
 The 60 s software Chromium 151 route against 394a428 went from 383.4 to 349.9 ms median, 450.1 to 383.3 ms p95, 135 to 135 peak calls, 722,267 to 702,819 peak triangles, two tiles in both runs, 2,900,341 to 2,920,070 uncompressed bytes. No browser errors. Other CPU work overlapped the baseline, so do not infer a hardware speedup. The suite passed 106 tests including bidirectional tile transfers and queue release.
 
+## Batch 5 follow-up
+
+Auto transitions gradually during the first and last 30 minutes of each weekday window. The manual morning and evening modes model different demand and speeds. Nearby signals on divided crossings now coordinate. Conflicting median lanes are excluded from vehicle placement. The flat-height audit counted 5,549 directed boundary links across 58,324 roads, up from 5,546 after five additions and two removals. A mapped Road No 36 test follows the same vehicles across the border in both directions.
+
+The extended scripts/benchmark-traffic.cjs uses the same 150 m sections. Each cell gives mean simulated seconds for completed vehicles with the count in parentheses.
+
+| Section | Off-peak | Generic peak | Morning | Evening |
+|---|---:|---:|---:|---:|
+| HITEC City Road | 15.32 (38) | 26.25 (21) | 29.74 (12) | 33.31 (27) |
+| Darul Shifa Road works | 55.34 (2) | 62.81 (6) | 64.26 (3) | 68.92 (6) |
+
+The HITEC generic peak occupancy speed including stops rose from 5.69 to 20.37 km/h. Darul Shifa still has long queues and small completed samples. These timings test the model, not real trip predictions. Desktop and mobile previews were checked and 115 tests passed.
+
 ## Repeatable review
 
 Capture the same camera angle at 2, 40 and 100 m above local ground at Madhapur (6), Hussain Sagar (8), Charminar (9), Golconda (10), TCS (14), the Secretariat (15) and Darul Shifa (18). Record a 60-second route in the same browser and device before and after each batch. Record median and 95th percentile frame time, draw calls, triangles, transferred bytes and peak resident tile count. Reject regressions over 10% in frame time or a new visible seam. Run node --test public/flight-lab/*.test.cjs after each batch. Deploy separately after review.

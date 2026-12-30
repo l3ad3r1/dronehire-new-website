@@ -49,8 +49,10 @@ function measure(tile, name, startPoint, start) {
     const works = tile === '4_3' && name === 'Darul Shifa Road' && p[0][0] === 207.7 && p[0][1] === -179.5;
     return { kind, width, oneway, bridge, name, points, works: works ? { footOffset: 6.02 } : undefined };
   });
-  return [false, true].map(peak => {
+  return ['off-peak', 'peak', 'morning', 'evening'].map(period => {
+    const peak = period !== 'off-peak';
     const traffic = globalThis.createStreetLife(THREE, new THREE.Scene(), roads, [], peak);
+    traffic.setPeak(peak, period);
     const previous = new Map(), trips = [];
     let speedSum = 0, samples = 0;
     const dt = .2, warmup = 30, duration = 150;
@@ -79,7 +81,7 @@ function measure(tile, name, startPoint, start) {
       }
     }
     if (!samples || !trips.length) throw Error('No complete traversal for ' + name + ' ' + (peak ? 'peak' : 'off-peak'));
-    return { road: name, period: peak ? 'peak' : 'off-peak', sectionMetres: 150, trips: trips.length,
+    return { road: name, period, sectionMetres: 150, trips: trips.length,
       meanSeconds: +(trips.reduce((a, b) => a + b, 0) / trips.length).toFixed(2),
       includingStopsKph: +(speedSum / samples * 3.6).toFixed(2) };
   });

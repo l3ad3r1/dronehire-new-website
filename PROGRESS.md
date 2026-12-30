@@ -3,7 +3,7 @@
 ## Graphics batch 5 follow-up
 
 - Added morning and evening controls and gradual weekday demand changes. Prevented opposing traffic in overlapping median lanes on divided roads. Narrow and wide divided road tests pass.
-- Smoothed pose transitions over ten metres at joins. Preserved vehicle arrival phase during demand changes. Adjacent divided signals now coordinate. All eleven queue and continuity tests passed. Next compare modes on both mapped routes.
+- Smoothed pose transitions over ten metres at joins. Preserved vehicle arrival phase during demand changes. Adjacent divided signals now coordinate. All eleven queue and continuity tests passed. Completed four-mode comparison and verified both directions on mapped Road No 36. Desktop and mobile previews checked. 115 tests passed. Next review persistent Old City queues and GPU performance before Batch 6.
 
 ## Graphics batch 5
 
