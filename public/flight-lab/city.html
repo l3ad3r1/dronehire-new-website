@@ -43,6 +43,15 @@
     <a id="street-view" target="_blank" rel="noopener noreferrer" title="Open Google Street View near the drone, facing its heading">Google Street View ↗</a>
   </nav>
 </header>
+<div id="traffic-preview" class="panel">
+  <label for="traffic-period">Traffic preview</label>
+  <select id="traffic-period" aria-describedby="traffic-status">
+    <option value="auto">Auto · Hyderabad time</option>
+    <option value="peak">Peak</option>
+    <option value="off-peak">Off-peak</option>
+  </select>
+  <span id="traffic-status" role="status" aria-live="polite"></span>
+</div>
 <div id="street-tools" class="panel" hidden>
   <button id="street-back" aria-label="Move back 10 metres">←</button>
   <div><b id="street-name"></b><small>Drag to look · Drone paused</small></div>
@@ -68,7 +77,10 @@
 <script src="vendor/three.min.js"></script>
 <script src="district-buildings.js"></script>
 <script src="district-bridge.js"></script>
+<script src="traffic-flow.js"></script>
+<script src="traffic-links.js"></script>
 <script src="street-life.js"></script>
+<script src="traffic-preview.js"></script>
 <script src="district-trees.js"></script>
 <script src="storefronts.js"></script>
 <script src="district-land.js"></script>
