@@ -57,11 +57,13 @@ function makeRadar(world){
 
 async function start(){
   const T=THREE, view=el('view');
+  const lowPower=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||
+    (matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<800);
   const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.outputEncoding=T.sRGBEncoding;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(60,1,.28,5500);
   function resize(){
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(innerWidth*innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1.25:1.5,Math.sqrt((lowPower?1250000:2200000)/(innerWidth*innerHeight))));
     renderer.setSize(view.clientWidth,view.clientHeight,false);
     camera.aspect=view.clientWidth/view.clientHeight;
     camera.fov=camera.aspect<1?78:60;
@@ -75,11 +77,10 @@ async function start(){
   const launch=Number(new URLSearchParams(location.search).get('launch'));
   let home=locations[launch]&&locations[launch][5]===site?launch:initial;
   let destination=null,loadingPad=true;
-  const sky=createSky(T,scene);
-  scene.fog.density=.00076;
+  const sky=createSky(T,scene,lowPower);
   const updateSkyline=createSkyline(T,scene);
   const traffic=createStreetLife(T,scene,[]);
-  const world=createCityMap(T,scene,locations,()=>{redraw=true;},traffic);
+  const world=createCityMap(T,scene,locations,()=>{redraw=true;},traffic,lowPower);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,drag=null;
@@ -252,6 +253,7 @@ async function start(){
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
     else camera.rotation.set(look,-yaw+aircraft.angle,-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);
+    sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);

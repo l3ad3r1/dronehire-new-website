@@ -3,7 +3,7 @@
 ## Graphics batch 6
 
 - Added weathered glass, plaster and roof finishes, projected actor shadows and feathered tree shade. Building and metro shadow painter tested. Thirteen traffic and road tests passed.
-- Next integrate atmospheric lighting and shadow passes, then verify matched desktop/mobile views and performance.
+- Integrated atmospheric lighting, terrain shadows, lake glints and reduced mobile rendering cost. Fixed a reserved GLSL name in the actor shadow shader and verified the Madhapur horizon in software WebGL. Next tune cloud contrast and verify final performance.
 
 ## Graphics batch 5 follow-up
 

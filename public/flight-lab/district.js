@@ -1,5 +1,5 @@
 /* East is +x, south is +z. Y is metres above the common 500 m datum. All X/Z coordinates are tile-local unless specified. */
-function createDistrict(T, scene, data, relief, surface, shops, launches) {
+function createDistrict(T, scene, data, relief, surface, shops, launches, lowPower=false) {
   const extent = data.extent, size = extent * 2;
   const [east,south]=data.center, samples=size/10, maskSize=1024;
   const site=data.site, durgam=site==='madhapur';
@@ -144,22 +144,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     if(!road.bridge) stroke(ctx,road.p,road.width+2.6,'#c2b8a2');
   }
   for(const r of roads) if(!r.bridge) stroke(ctx,r.p,r.width,r.width<3?'#b6a891':r.width<6?'#77766f':'#545658');
-  // Bake afternoon shadows once so they stay sharp without a district-sized shadow map.
-  ctx.fillStyle='rgba(23,34,47,.34)';
-  for(const b of buildings) {
-    const p=new Path2D();
-    const dx=b.height*.54, dz=b.height*.26;
-
-    const pts=b.points;
-    const area=pts.reduce((s,[x,z],i)=>s+x*pts[(i+1)%pts.length][1]-z*pts[(i+1)%pts.length][0],0);
-    for(let i=0;i<pts.length;i++){
-      const [x,z]=pts[i], [u,v]=pts[(i+1)%pts.length];
-      if(((u-x)*dz-(v-z)*dx)*area>=0) continue;
-      p.moveTo(x,z);p.lineTo(u,v);p.lineTo(u+dx,v+dz);p.lineTo(x+dx,z+dz);p.closePath();
-    }
-    ctx.fill(p);
-    stroke(ctx,b.p,2,'#1c252c4d');
-  }
+  paintCityShadows(ctx,buildings,data.landscape.tracks,lowPower,ground);
   // Keep the pavement and sightline in front of a signed entrance clear.
   const signs=createStorefronts(T,scene,buildings,roads,shops,ground);
   mask.fillStyle='rgb(6,0,0)';
@@ -311,7 +296,7 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
     const grade=(ground(x+2*dx,z+2*dz)-ground(x-2*dx,z-2*dz))/4;
     parked.push({x,z,y:ground(x,z)+.035,yaw,pitch:-Math.atan(grade),paint});
   }
-  const reflect=lake&&(durgam||site==='sagar')?createLake(T,scene,lake.points,level,durgam):null;
+  const reflect=lake&&(durgam||site==='sagar')?createLake(T,scene,lake.points,level,durgam,lowPower):null;
   function obstacle(x,z){
     let h=-Infinity;
     for(const b of obstacles.get(key(x,z))||[]) {
@@ -382,12 +367,12 @@ function createViaducts(T,scene,roads,east){
   scene.add(supports);
 }
 
-function createLake(T,scene,points,level,durgam){
+function createLake(T,scene,points,level,durgam,lowPower){
   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
   const geo=new T.ShapeGeometry(shape);
   geo.rotateX(-Math.PI/2);
   geo.translate(0,level,0);
-  const target=new T.WebGLRenderTarget(512,384);
+  const target=new T.WebGLRenderTarget(lowPower?256:512,lowPower?192:384);
   target.texture.encoding=T.sRGBEncoding;
   const mirror=new T.PerspectiveCamera();
   const projected=new T.Matrix4();
@@ -416,7 +401,11 @@ function createLake(T,scene,points,level,durgam){
         vec3 reflected=texture2D(mirrorMap,sampleUV+wave).rgb;
         color=mix(color,reflected*vec3(.8,.94,1.),.36+.36*fresnel);
         color+=.068*(r-.8)+.052*noise(v.xz*.022);
-        color+=vec3(1.,.94,.75)*smoothstep(1.29,1.64,r)*.32;
+        // Sun glitter follows the camera angle and the moving ripple normals.
+        vec3 halfVector=normalize(ray+normalize(vec3(-.54,1.,-.26)));
+        vec3 waterNormal=normalize(vec3(wave.x*27.,1.,wave.y*10.));
+        float glint=pow(max(0.,dot(halfVector,waterNormal)),145.);
+        color+=vec3(1.,.90,.68)*glint*.68;
         float bridge=abs(v.z-(637.15-(v.x-217.35)*.25521)-8.-r*3.);
         ${durgam?'color*=.70+.30*smoothstep(10.,17.,bridge);':''}
         gl_FragColor=vec4(color,1.);
@@ -431,7 +420,7 @@ function createLake(T,scene,points,level,durgam){
   function update(dt,renderer,camera){
     elapsed+=dt;
     material.uniforms.time.value+=dt;
-    if(elapsed<.15 || (durgam&&Math.hypot(camera.position.x-400,camera.position.z-680)>1750))return;
+    if(elapsed<(lowPower?.27:.15) || (durgam&&Math.hypot(camera.position.x-400,camera.position.z-680)>1750))return;
     viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     viewVolume.setFromProjectionMatrix(viewProjection);
     if(!viewVolume.intersectsBox(waterBounds))return;
@@ -449,38 +438,6 @@ function createLake(T,scene,points,level,durgam){
     lake.visible=true;
   }
   return {update,dispose:()=>target.dispose()};
-}
-
-function createSky(T,scene) {
-  scene.fog=new T.FogExp2(0xcfd6d5,.00093);
-  scene.add(new T.HemisphereLight(0xe9f3ff,0xc2b196,.78));
-  const sun=new T.DirectionalLight(0xfff1d9,.86);
-  sun.position.set(-.54,1,-.26);
-  scene.add(sun);
-  const sky=new T.Mesh(new T.SphereGeometry(4600,40,24),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,
-    vertexShader:`varying vec3 v;
-      void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 v;
-      float hash(vec2 p){return fract(sin(dot(p,vec2(72.19,41.7)))*15478.37);}
-      float noise(vec2 p){
-        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-      }
-      void main(){
-        vec3 ray=normalize(v);
-        float a=max(0.,ray.y);
-        vec3 col=mix(vec3(.812,.84,.835),vec3(.26,.58,.83),1.-exp(-a*4.));
-        vec2 q=ray.xz/(a+.065)*2.;
-        float n=noise(q)*.56+noise(q*2.13)*.28+noise(q*5.21)*.11+noise(q*11.)*.05;
-        col=mix(col,vec3(.99,.98,.94),smoothstep(.46,.81,n)*smoothstep(0.,.21,a)*.86);
-        float glow=max(dot(ray,normalize(vec3(-.54,1.,-.26))),0.);
-        col+=vec3(1.,.89,.7)*(.25*pow(glow,9.)+.8*pow(glow,400.));
-        gl_FragColor=vec4(col,1.);
-      }`
-  }));
-  scene.add(sky);
-  return sky;
 }
 
 // Use shared mapped nodes, never a screen-space crossing of two polylines.

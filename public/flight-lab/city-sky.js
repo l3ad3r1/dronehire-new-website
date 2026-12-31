@@ -32,8 +32,8 @@ function makeCloudField(size=256){
 
 function createSky(T,scene,lowPower=false){
   scene.fog=new T.FogExp2(0xcfd6d5,.00076);
-  scene.add(new T.HemisphereLight(0xe9f3ff,0xc2b196,.78));
-  const sun=new T.DirectionalLight(0xfff1d9,.86);
+  scene.add(new T.HemisphereLight(0xd4e8ff,0xa59986,.70));
+  const sun=new T.DirectionalLight(0xffebce,1.04);
   sun.position.set(-.54,1,-.26);
   scene.add(sun);
   const clouds=new T.DataTexture(makeCloudField(),256,256,T.RGBAFormat);

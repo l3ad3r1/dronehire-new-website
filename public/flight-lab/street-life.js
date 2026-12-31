@@ -381,8 +381,8 @@
         vec2 shift=vCast*vec2(1.,-1.);
         vec2 foot=(vUv-.5)*(1.+abs(shift))+.5+shift*.5;
         float contact=texture2D(alphaMap,foot).g;
-        float cast=texture2D(alphaMap,foot-shift*.72).g;
-        diffuseColor.a*=max(contact*.87,cast*.56);
+        float projectedShade=texture2D(alphaMap,foot-shift*.72).g;
+        diffuseColor.a*=max(contact*.87,projectedShade*.56);
       `);
     };
     shadows.name = 'Contact shadows';

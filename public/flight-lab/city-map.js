@@ -89,7 +89,7 @@ function disposeTile(tile){
   for(const r of resources)r.dispose();
 }
 
-function createCityMap(T,scene,launches,changed,traffic){
+function createCityMap(T,scene,launches,changed,traffic,lowPower=false){
   const tiles=new Map(),loading=new Map(),retryAt=new Map();
   let wanted=new Set(),previousX=Infinity,previousZ=Infinity;
   async function get(url){
@@ -147,7 +147,7 @@ function createCityMap(T,scene,launches,changed,traffic){
     const group=new T.Group();
     group.position.set(cx,0,cz);
     const pads=launches.map(([x,z])=>[x-cx,z-cz]);
-    const world=createDistrict(T,group,data,data.relief,surface,details.shops,pads);
+    const world=createDistrict(T,group,data,data.relief,surface,details.shops,pads,lowPower);
     const radar=tileRadar(data,world);
     scene.add(group);
     tiles.set(key,{world,group,radar,cx,cz});
