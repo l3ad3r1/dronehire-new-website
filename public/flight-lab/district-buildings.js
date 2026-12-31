@@ -143,9 +143,29 @@
         }
       }
     }
-    for (let i = 0; i < bytes.length; i += 4) {
-      const noise = .92 + random() * .08;
-      bytes[i] *= noise; bytes[i + 1] *= noise; bytes[i + 2] *= noise;
+    // Rain marks collect below sills and at roof joints. Precompute the
+    // column profiles so this stays a single texture upload per finish.
+    const runoff = Array.from({length:n}, () => 0);
+    if (style !== 'glass') {
+      for (let x=0; x<n; x+=64) {
+        for (let k=0; k<9; k++) {
+          const center=x+Math.floor(random()*64), width=1+Math.floor(random()*4);
+          const strength=.025+random()*.085;
+          for (let d=-width; d<=width; d++) runoff[(center+d+n)%n] += strength*(1-Math.abs(d)/(width+1));
+        }
+      }
+    }
+    for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+      const i=(y*n+x)*4, floorY=y%64;
+      let noise=.93+random()*.07;
+      if (style === 'roof') {
+        const joint=Math.min(x%64,63-x%64,floorY,63-floorY);
+        noise *= 1 - runoff[x] * Math.exp(-joint/7);
+      } else if (style !== 'glass') {
+        // Streaks taper into plaster beneath the sill, with cleaner lintels.
+        noise *= 1 - runoff[x] * (floorY<14 ? .35+.65*floorY/14 : .16);
+      }
+      bytes[i] *= noise; bytes[i+1] *= noise; bytes[i+2] *= noise;
     }
     const map = new T.DataTexture(bytes, n, n, T.RGBAFormat);
     map.encoding = T.sRGBEncoding;
@@ -179,13 +199,18 @@
         diffuseColor *= mapTexelToLinear(texture2D(map,panel));
       `);
     };
-    // Bright sky in upper panes, muted reflections toward the street.
+    // Slightly uneven curtain-wall glass bends the reflected sky per pane.
     materials.glass.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_fragment>', `
         vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
-        float sky = smoothstep(-0.28, 0.16, reflected.y);
+        vec2 pane = vUv * vec2(16., 8.);
+        vec2 local = fract(pane) - 0.5;
+        float bend = sin(dot(mod(floor(pane), 16.), vec2(2.17, 1.31)));
+        float elevation = reflected.y + 0.025 * bend + 0.018 * local.x * local.y;
+        float sky = smoothstep(-0.28, 0.16, elevation);
         float glancing = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-        outgoingLight += diffuseColor.rgb * (0.12 + sky * 0.58 + glancing * 0.7);
+        float cloud = 0.94 + 0.06 * sin(reflected.x * 17. + reflected.z * 11. + elevation * 23.);
+        outgoingLight += diffuseColor.rgb * (0.12 + sky * 0.58 * cloud + glancing * 0.7);
       `);
     };
     // Match the distant silhouette to the exact roof ring. Use the average
