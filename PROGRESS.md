@@ -3,7 +3,7 @@
 ## Graphics batch 6
 
 - Added weathered glass, plaster and roof finishes, projected actor shadows and feathered tree shade. Building and metro shadow painter tested. Thirteen traffic and road tests passed.
-- Integrated atmospheric lighting, terrain shadows, lake glints and reduced mobile rendering cost. Fixed a reserved GLSL name in the actor shadow shader and verified the Madhapur horizon in software WebGL. Next tune cloud contrast and verify final performance.
+- Integrated atmospheric lighting, terrain shadows, lake glints and reduced mobile rendering cost. Fixed a reserved GLSL name in the actor shadow shader and verified the Madhapur horizon in software WebGL. Desktop glazing now shares animated sky cloud data. All 124 tests pass. Software replay median 283.3 ms (+6.2%), p95 300 ms. Next check street, skyline and lake shots on both layouts.
 
 ## Graphics batch 5 follow-up
 

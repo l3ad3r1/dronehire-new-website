@@ -146,6 +146,7 @@ function createCityMap(T,scene,launches,changed,traffic,lowPower=false){
     }
     const group=new T.Group();
     group.position.set(cx,0,cz);
+    group.userData.daylight=scene.userData.daylight;
     const pads=launches.map(([x,z])=>[x-cx,z-cz]);
     const world=createDistrict(T,group,data,data.relief,surface,details.shops,pads,lowPower);
     const radar=tileRadar(data,world);

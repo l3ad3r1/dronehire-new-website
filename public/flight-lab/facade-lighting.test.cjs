@@ -4,14 +4,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const T = require('./vendor/three.min.js');
 
-function create() {
+function create(scene=new T.Scene()) {
   const context = vm.createContext({});
   vm.runInContext(fs.readFileSync(require.resolve('./district-buildings.js'), 'utf8'), context);
   const rows = ['residential', 'office', 'office'].map((kind, i) => ({
     kind, name: '', base: 0, height: 15, styleSeed: i,
     points: [[0, 0], [20, 0], [20, 20], [0, 20]].map(([x, z]) => [x + i * 30, z])
   }));
-  return context.createDistrictBuildings(T, new T.Scene(), rows);
+  return context.createDistrictBuildings(T, scene, rows);
 }
 
 test('weathered finishes remain deterministic and share the existing batches', () => {
@@ -42,3 +42,22 @@ test('glass adds view-dependent pane reflections without an extra mesh', () => {
   assert.equal(glass[0].visible, true);
 });
 
+
+test('glass and sky share one drifting cloud field on desktop only',()=>{
+  const {createSky}=require('./city-sky.js');
+  for(const lowPower of [false,true]){
+    const scene=new T.Scene(),sky=createSky(T,scene,lowPower);
+    const mesh=create(scene).children.find(m=>m.name==='glass');
+    const shader={uniforms:{},fragmentShader:'#include <envmap_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    if(lowPower){
+      assert.equal(shader.uniforms.clouds,undefined);
+      assert.equal(mesh.material.defines?.REFLECT_CLOUDS,undefined);
+    }else{
+      assert.equal(shader.uniforms.clouds,sky.material.uniforms.clouds);
+      assert.equal(mesh.material.defines.REFLECT_CLOUDS,1);
+      sky.userData.update(1,100);
+      assert.ok(shader.uniforms.drift.value>0);
+    }
+  }
+});

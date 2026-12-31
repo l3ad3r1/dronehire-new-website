@@ -42,6 +42,7 @@ function createSky(T,scene,lowPower=false){
   clouds.needsUpdate=true;
   const uniforms={clouds:{value:clouds},drift:{value:0},heightShift:{value:0},
     sunDirection:{value:sun.position.clone().normalize()}};
+  if(!lowPower)scene.userData.daylight=uniforms;
   const sky=new T.Mesh(new T.SphereGeometry(4600,40,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     defines:lowPower?{LOW_POWER:1}:{},
@@ -56,7 +57,7 @@ function createSky(T,scene,lowPower=false){
         vec3 ray=normalize(rayDirection);
         float h=max(ray.y,0.);
         vec3 horizon=vec3(.812,.84,.835);
-        vec3 col=mix(horizon,vec3(.30,.57,.79),1.-exp(-h*3.2));
+        vec3 col=mix(horizon,vec3(.20,.495,.755),1.-exp(-h*4.0));
         float mu=max(dot(ray,sunDirection),0.);
         float m2=mu*mu,m4=m2*m2,m8=m4*m4,m32=m8*m8*m8*m8;
         float m128=m32*m32*m32*m32;
@@ -64,17 +65,17 @@ function createSky(T,scene,lowPower=false){
         col+=vec3(1.,.91,.72)*smoothstep(.99990,.99996,mu)*.8;
         // Project a high cloud layer onto a horizontal plane. Fade before the
         // horizon to keep the projection stable and the skyline unobscured.
-        vec2 uv=ray.xz/max(h,.12)*.19+vec2(drift,heightShift);
+        vec2 uv=ray.xz/(h+.045)*.19+vec2(drift,heightShift);
         vec2 field=texture2D(clouds,uv).rg;
         float density=field.r;
         #ifndef LOW_POWER
           vec2 high=texture2D(clouds,uv*1.71+vec2(.37-drift*.34,.61)).rg;
           density=mix(density,high.r,.19);
         #endif
-        float cover=smoothstep(.48,.70,density)*smoothstep(.035,.24,h);
-        vec3 cloudColor=mix(vec3(.71,.76,.78),vec3(.98,.96,.91),field.g);
+        float cover=smoothstep(.445,.655,density)*smoothstep(.055,.22,h);
+        vec3 cloudColor=mix(vec3(.68,.735,.78),vec3(1.,.995,.975),smoothstep(.1,.78,field.g));
         cloudColor+=vec3(.16,.12,.07)*m8;
-        col=mix(col,cloudColor,cover*.78);
+        col=mix(col,cloudColor,cover*.91);
         gl_FragColor=vec4(col,1.);
       }`
   }));

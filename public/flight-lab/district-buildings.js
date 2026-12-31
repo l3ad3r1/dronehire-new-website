@@ -200,7 +200,15 @@
       `);
     };
     // Slightly uneven curtain-wall glass bends the reflected sky per pane.
+    const daylight=scene.userData.daylight;
+    if(daylight)materials.glass.defines={REFLECT_CLOUDS:1};
     materials.glass.onBeforeCompile = shader => {
+      if(daylight){
+        shader.uniforms.clouds=daylight.clouds;
+        shader.uniforms.drift=daylight.drift;
+        shader.uniforms.heightShift=daylight.heightShift;
+        shader.fragmentShader='uniform sampler2D clouds; uniform float drift, heightShift;\n'+shader.fragmentShader;
+      }
       shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_fragment>', `
         vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
         vec2 pane = vUv * vec2(16., 8.);
@@ -209,7 +217,15 @@
         float elevation = reflected.y + 0.025 * bend + 0.018 * local.x * local.y;
         float sky = smoothstep(-0.28, 0.16, elevation);
         float glancing = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-        float cloud = 0.94 + 0.06 * sin(reflected.x * 17. + reflected.z * 11. + elevation * 23.);
+        float cloud=1.;
+        #ifdef REFLECT_CLOUDS
+          vec2 cloudUV=reflected.xz/(max(elevation,0.)+.045)*.19+vec2(drift,heightShift);
+          float density=texture2D(clouds,cloudUV).r;
+          cloud=.84+.57*smoothstep(.445,.655,density)*smoothstep(.055,.22,elevation);
+          vec3 skyTint=mix(vec3(.72,.78,.82),vec3(.24,.52,.85),smoothstep(0.,.52,elevation));
+          float paneMask=1.-smoothstep(.41,.49,max(abs(local.x),abs(local.y)));
+          outgoingLight+=skyTint*sky*cloud*paneMask*(.045+.17*glancing);
+        #endif
         outgoingLight += diffuseColor.rgb * (0.12 + sky * 0.58 * cloud + glancing * 0.7);
       `);
     };
