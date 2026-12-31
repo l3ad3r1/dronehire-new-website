@@ -206,9 +206,20 @@ function createDistrict(T, scene, data, relief, surface, shops, launches) {
   const junctions=streetJunctions(roads);
   const curbs=createCurbDetails(T,scene,roads,ground,cover,extent,obstacles,junctions);
   const plantingCover=(x,z)=>curbs.clearance(x,z)>-Infinity?'building':cover(x,z);
-  ctx.fillStyle='rgba(14,31,24,.38)';
-  const vegetation=createDistrictTrees(T,scene,ground,plantingCover,extent,(x,z,r)=>{
-    ctx.beginPath();ctx.ellipse(x+r*.72,z+r*.36,r*1.25,r,.44,0,Math.PI*2);ctx.fill();
+  // Paint a reusable feathered crown instead of an opaque oval per tree.
+  const stamp=document.createElement('canvas');
+  stamp.width=stamp.height=48;
+  const brush=stamp.getContext('2d');
+  const shade=brush.createRadialGradient(24,24,0,24,24,24);
+  shade.addColorStop(0,'rgba(15,32,38,.49)');
+  shade.addColorStop(.60,'rgba(15,32,38,.38)');
+  shade.addColorStop(.83,'rgba(15,32,38,.19)');
+  shade.addColorStop(1,'rgba(15,32,38,0)');
+  brush.fillStyle=shade;brush.fillRect(0,0,48,48);
+  const vegetation=createDistrictTrees(T,scene,ground,plantingCover,extent,(x,z,r,height)=>{
+    const h=height?height*.72:r*.5;
+    ctx.drawImage(stamp,x+h*.54-r*1.22,z+h*.26-r*1.1,r*2.44,r*2.2);
+    if(height&&r>2)ctx.drawImage(stamp,x-r*.38,z-r*.38,r*.76,r*.76);
   },roads,data.center,data.landscape.tracks);
   const terrain=new T.PlaneGeometry(size,size,relief.length-1,relief.length-1);
   terrain.rotateX(-Math.PI/2);

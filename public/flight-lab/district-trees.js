@@ -170,7 +170,7 @@ function createDistrictTrees(THREE, scene, ground, cover, extent, shade, roads, 
   function plant(x, z, type, height, width) {
     if(!metroClear(x,z,width*.71 + 1)) return;
     trees[type].push([x, ground(x,z)-.28, z, width, height, width]);
-    if (shade) shade(x, z, width * .46);
+    if (shade) shade(x, z, width * .46, height);
     treeCount++;
   }
   const cells = Math.ceil(2 * extent / step);

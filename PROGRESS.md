@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 6
+
+- Added weathered glass, plaster and roof finishes, projected actor shadows and feathered tree shade. Building and metro shadow painter tested. Thirteen traffic and road tests passed.
+- Next integrate atmospheric lighting and shadow passes, then verify matched desktop/mobile views and performance.
+
 ## Graphics batch 5 follow-up
 
 - Added morning and evening controls and gradual weekday demand changes. Prevented opposing traffic in overlapping median lanes on divided roads. Narrow and wide divided road tests pass.

@@ -353,7 +353,9 @@
     const ink = new Uint8Array(32 * 32 * 4);
     for (let i = 0; i < 1024; i++) {
       const x = (i % 32 - 15.5) / 16, z = (Math.floor(i / 32) - 15.5) / 16;
-      ink[i * 4 + 1] = 255 * Math.max(0, 1 - x * x - z * z) ** 1.4;
+      // Rounded contact patch and a softer penumbra share one lookup.
+      const distance=Math.hypot(Math.max(0,Math.abs(x)-.37),Math.max(0,Math.abs(z)-.46));
+      ink[i * 4 + 1]=255*Math.max(0,1-distance/.5)**1.5;
     }
     const alphaMap = new T.DataTexture(ink, 32, 32, T.RGBAFormat);
     alphaMap.magFilter = alphaMap.minFilter = T.LinearFilter;
@@ -361,6 +363,28 @@
     const shadows = new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI / 2),
       new T.MeshBasicMaterial({ color: 0x080d15, transparent: true, opacity: .72,
         alphaMap, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 480);
+    // Project the actor height into the road plane. Both patches share
+    // the original draw, so additional traffic needs no new shadow passes.
+    shadows.material.onBeforeCompile=shader=>{
+      const varying='varying vec2 vCast;\n';
+      shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vec3 across=instanceMatrix[0].xyz, along=instanceMatrix[2].xyz;
+        float depth=length(along);
+        float height=depth<2.0?1.6:(depth>9.0?3.0:1.45);
+        vec3 sunOffset=vec3(.54,0.,.26)*height;
+        vCast=vec2(dot(sunOffset,across)/dot(across,across),
+                   dot(sunOffset,along)/dot(along,along));
+        transformed.xz=transformed.xz*(1.+abs(vCast))+vCast*.5;
+      `);
+      shader.fragmentShader=varying+shader.fragmentShader.replace('#include <alphamap_fragment>', `
+        vec2 shift=vCast*vec2(1.,-1.);
+        vec2 foot=(vUv-.5)*(1.+abs(shift))+.5+shift*.5;
+        float contact=texture2D(alphaMap,foot).g;
+        float cast=texture2D(alphaMap,foot-shift*.72).g;
+        diffuseColor.a*=max(contact*.87,cast*.56);
+      `);
+    };
     shadows.name = 'Contact shadows';
     shadows.frustumCulled = false;
     shadows.instanceMatrix.setUsage(T.DynamicDrawUsage);
