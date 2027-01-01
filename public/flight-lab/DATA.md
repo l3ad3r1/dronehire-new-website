@@ -100,3 +100,7 @@ The simulator uses original procedural meshes with close-up framing adjusted for
 - [DJI FPV](https://www.dji.com/dji-fpv/specs) uses fixed arms and whole three-blade propellers. Shift uses the 39 m/s horizontal manual-mode limit with the simulator's assisted controls.
 - [DJI Agras T25](https://ag.dji.com/t25/specs) uses two atomizers and a 20 L tank. The simulator uses a 10 m/s operating limit based on the [T25 manual](https://dl.djicdn.com/downloads/t50_t25/20250109/T50_T25_User_Manual_v1.0_EN.pdf#page=33).
 - [DJI Matrice 30T](https://enterprise.dji.com/matrice-30/specs) uses a multi-lens gimbal, dual battery packs and a 23 m/s horizontal limit.
+
+### Camera practice
+
+In free flight press Z to enter FPV on either camera-equipped inspection model. Press Z again or tap the lens button to cycle framing. The [Mavic 3 Pro](https://www.dji.com/mavic-3-pro/specs) uses 24, 70 and 166 mm equivalent settings. The [Matrice 30T](https://enterprise.dji.com/matrice-30/specs) uses the 24 mm wide view and 113 and 405 mm zoom endpoints. The renderer applies the focal length ratio to the simulator's wide view and reduces drag sensitivity proportionally. It does not simulate sensor optics or thermal imaging.
