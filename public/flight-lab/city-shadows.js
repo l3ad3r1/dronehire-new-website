@@ -1,5 +1,5 @@
 /* Static afternoon shadows, painted once onto the district terrain texture. */
-function paintCityShadows(ctx,buildings,tracks,lowPower,ground) {
+function paintCityShadows(ctx,buildings,decks,lowPower,ground,roads=[]) {
   const cast=new Path2D(), contact=new Path2D();
   // Consistent winding makes overlapping subpaths a single fill.
   function polygon(path,points) {
@@ -28,28 +28,33 @@ function paintCityShadows(ctx,buildings,tracks,lowPower,ground) {
     project(b.points,b.height);
     polygon(contact,b.points);
   }
-  // Metro decks are four metres wide and at least 8.5 m above ground.
-  // Sample long segments so changes in the terrain affect the projection.
-  for(const line of tracks)for(let i=1;i<line.length;i++){
-    const [ax,az]=line[i-1],[bx,bz]=line[i];
-    const length=Math.hypot(bx-ax,bz-az);
-    if(!length)continue;
-    const nx=-(bz-az)/length*2,nz=(bx-ax)/length*2;
-    const count=Math.ceil(length/10);
-    for(let j=0;j<count;j++){
-      const x=ax+(bx-ax)*j/count,z=az+(bz-az)*j/count;
-      const u=ax+(bx-ax)*(j+1)/count,v=az+(bz-az)*(j+1)/count;
-      const projectDeck=(px,pz)=>{
-        const deck=ground(px,pz)+8.5;
-        let h=8.5;
-        for(let k=0;k<2;k++)
-          h=Math.max(0,deck-ground(px+h*.54,pz+h*.26));
-        return [px+h*.54,pz+h*.26];
-      };
-      const [sx,sz]=projectDeck(x,z),[tx,tz]=projectDeck(u,v);
-      // The deck is elevated, so its shadow starts at the projected deck.
-      polygon(cast,[[sx-nx,sz-nz],[tx-nx,tz-nz],
-        [tx+nx,tz+nz],[sx+nx,sz+nz]]);
+  // Intersect rays from the actual deck edges with the terrain.
+  function projectEdge(x,y,z) {
+    let h=Math.max(0,y-ground(x,z));
+    for(let k=0;k<4;k++) h=Math.max(0,y-ground(x+h*.54,z+h*.26));
+    return [x+h*.54,z+h*.26];
+  }
+  function edges(p,nx,nz,half) {
+    return [-1,1].map(s=>projectEdge(p.x+s*nx*half,p.y,p.z+s*nz*half));
+  }
+  function deckQuad(a,b) { polygon(cast,[a[0],b[0],b[1],a[1]]); }
+  for(const samples of decks) {
+    let previous;
+    for(const p of samples) {
+      const edge=edges(p,p.nx,p.nz,2);
+      if(previous) deckQuad(previous,edge);
+      previous=edge;
+    }
+  }
+  for(const road of roads) {
+    // The lake shader supplies the Durgam bridge shadow on the water.
+    if(!road.bridge||road.name==='Durgam Cheruvu Bridge') continue;
+    for(let i=1;i<road.points.length;i++) {
+      const [x,y,z]=road.points[i-1],[u,v,w]=road.points[i];
+      const length=Math.hypot(u-x,w-z);
+      if(length<.01) continue;
+      const nx=-(w-z)/length,nz=(u-x)/length,half=road.width/2+1.65;
+      deckQuad(edges({x,y,z},nx,nz,half),edges({x:u,y:v,z:w},nx,nz,half));
     }
   }
   ctx.save();

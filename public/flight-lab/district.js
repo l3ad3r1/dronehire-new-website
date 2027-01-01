@@ -144,7 +144,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches, lowPow
     if(!road.bridge) stroke(ctx,road.p,road.width+2.6,'#c2b8a2');
   }
   for(const r of roads) if(!r.bridge) stroke(ctx,r.p,r.width,r.width<3?'#b6a891':r.width<6?'#77766f':'#545658');
-  paintCityShadows(ctx,buildings,data.landscape.tracks,lowPower,ground);
+  const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
+  paintCityShadows(ctx,buildings,metroClearance.decks||[],lowPower,ground,roads);
   // Keep the pavement and sightline in front of a signed entrance clear.
   const signs=createStorefronts(T,scene,buildings,roads,shops,ground);
   mask.fillStyle='rgb(6,0,0)';
@@ -274,7 +275,6 @@ function createDistrict(T, scene, data, relief, surface, shops, launches, lowPow
   scene.add(floor);
   const blocks=createDistrictBuildings(T,scene,buildings);
 
-  const metroClearance=data.landscape.tracks.length?createMetro(T,scene,data.landscape.tracks,ground,roads):()=>-Infinity;
   createViaducts(T,scene,roads,east);
   const paintClear=createRoadClearance(roads.filter(r=>!r.bridge&&r.width>=3),0);
   const updateLights=createStreetDetails(T,scene,roads,ground,junctions,paintClear);

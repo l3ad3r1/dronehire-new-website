@@ -63,7 +63,7 @@ function createMetro(T, scene, lines, ground, roads) {
       face('concrete',tile,p(a,bottom,1.15),p(b,bottom,1.15),p(b,top,.85),p(a,top,.85));
     }
   }
-  const routes=[];
+  const routes=[],decks=[];
   for(const line of lines) {
     if(line.length<2) continue;
     const distance=[0];
@@ -95,6 +95,7 @@ function createMetro(T, scene, lines, ground, roads) {
       samples[i].nx=-(b.z-a.z)/d;
       samples[i].nz=(b.x-a.x)/d;
     }
+    decks.push(samples);
     if(length>100) routes.push({samples, length});
     const cross=(p,offset,y,w,h)=>section(p.x+p.nx*offset,p.y+y,p.z+p.nz*offset,p.nx,p.nz,w,h);
     for(let i=1;i<samples.length;i++) {
@@ -132,6 +133,7 @@ function createMetro(T, scene, lines, ground, roads) {
     }
     return h;
   };
+  clearance.decks=decks;
   // Bake the painted body and its fittings once. A whole train needs just
   // two instanced draws, regardless of how many windows and doors it has.
   if(!routes.length)return clearance;
