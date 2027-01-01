@@ -12,7 +12,17 @@ function createAircraftView(T, renderer, button) {
   const fpv=document.getElementById('fpv'), lens=document.getElementById('lens');
   // Full-frame equivalent focal lengths. The M30T uses the endpoints of its zoom lens.
   const optics={mavic:[24,70,166],rescue:[24,113,405]};
-  let lenses, focal=0;
+  let lenses, focal=0, zoom=1;
+  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function targetZoom(){return mode===2&&lenses?lenses[focal]/24:1;}
+  function advanceLens(dt){
+    const target=targetZoom();
+    if(mode!==2||!lenses||reducedMotion?.matches){zoom=target;return;}
+    if(!(dt>0)||!Number.isFinite(dt))return;
+    // Interpolate in log space so equal focal ratios take equal time.
+    const error=Math.log(target/zoom);
+    zoom=Math.abs(error)<.001?target:zoom*Math.exp(error*(1-Math.exp(-9*dt)));
+  }
   function updateLens(){
     lens.hidden=!lenses||mode!==2;
     if(lens.hidden)return;
@@ -23,6 +33,7 @@ function createAircraftView(T, renderer, button) {
     if(!lenses)return;
     if(mode!==2){setMode(2);return;}
     focal=(focal+1)%lenses.length;
+    if(reducedMotion?.matches)zoom=targetZoom();
     updateLens();
     document.getElementById('view').focus({preventScroll:true});
   }
@@ -42,6 +53,7 @@ function createAircraftView(T, renderer, button) {
   }
   function setMode(next) {
     mode=next;
+    zoom=targetZoom();
     updateLens();
     if(mode!==2)external=mode;
     fpv.setAttribute('aria-pressed',String(mode===2));
@@ -77,7 +89,7 @@ function createAircraftView(T, renderer, button) {
     renderer.render(scene,camera);
     renderer.autoClear=true;
   }
-  return {draw,cycle,select,cycleLens,get zoom(){return mode===2&&lenses?lenses[focal]/24:1;},payload(on){active.payload?.(on);},get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
+  return {draw,cycle,select,cycleLens,advanceLens,get zoom(){return zoom;},payload(on){active.payload?.(on);},get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
 }
 
 
