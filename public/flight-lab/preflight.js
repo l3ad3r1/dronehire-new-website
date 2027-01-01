@@ -73,10 +73,12 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   scene.add(sun,new T.HemisphereLight(0xe1eeff,0xffecd6,.86));
   createLaunchPad(T,scene);
   const models=new Map();
-  let aircraft,drone,model,arms;
+  let aircraft,drone,model,arms,fixedArms;
   function selectAircraft(id){
     if(model)scene.remove(model);
     aircraft=id;
+    fixedArms=id==='fpv';
+    steps[0]=fixedArms?'Mounts':'Arms';
     if(!models.has(id)){
       const craft=fleet?createFleetDrone(T,id):createMavic(T);
       craft.model.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
@@ -95,7 +97,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     }
   }
   if(fleet){
-    const roles={mavic:'Camera',fpv:'FPV',agri:'Farm',rescue:'Rescue'};
+    const names={mavic:'Mavic 3 Pro',fpv:'DJI FPV',agri:'Agras T25',rescue:'M30T'};
     for(const [id,profile] of Object.entries(fleet)){
       const label=document.createElement('label'),radio=document.createElement('input');
       radio.type='radio';radio.name='pf-aircraft';radio.value=id;radio.checked=id==='mavic';
@@ -103,7 +105,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
       radio.onchange=()=>{selectAircraft(id);reset();};
       const speed=document.createElement('span');
       speed.textContent='N '+profile.kmh+' km/h';
-      label.append(radio,roles[id],speed);
+      label.append(radio,names[id],speed);
       $('.pf-fleet').append(label);
     }
   }
@@ -137,21 +139,29 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
       const inspecting=step===1;
       const flags=inspecting?state.props:state.arms;
       const count=flags.filter(Boolean).length;
-      describe(inspecting?'Inspect the propellers':'Unfold the arms',
-        inspecting?'Select a motor to spread its blades and inspect both tips.':'Tap each numbered motor to swing its arm into place. Drag the pad to rotate.');
+      if(fixedArms){
+        describe(inspecting?'Fit the propellers':'Check motor mounts',
+          inspecting?'Tap each motor to fit a three-blade propeller. Turn it to inspect the hub and tips.':'The arms are fixed. Drag the pad to rotate, then tap each mount to confirm it looks secure.');
+      }else{
+        describe(inspecting?'Inspect the propellers':'Unfold the arms',
+          inspecting?'Select a motor to spread its blades and inspect each tip.':'Tap each numbered motor to swing its arm into place. Drag the pad to rotate.');
+      }
       arms.forEach((arm,i)=>{
         if(flags[i])return;
-        marker(i,(inspecting?'Inspect ':'Unfold ')+arm.name,()=>{
+        const label=fixedArms
+          ?(inspecting?'Fit '+arm.name+' propeller':'Check '+arm.name+' mount')
+          :(inspecting?'Inspect ':'Unfold ')+arm.name;
+        marker(i,label,()=>{
           if(inspecting)inspect(i);
           else{state.unfold(i);show(state.arms.every(Boolean)?1:0);}
         });
       });
-      tools.innerHTML='<span class="pf-count">'+count+' / 4 '+(inspecting?'inspected':'unfolded')+'</span>';
+      tools.innerHTML='<span class="pf-count">'+count+' / 4 '+(inspecting?'inspected':fixedArms?'checked':'unfolded')+'</span>';
       if(!inspecting){
         const practice=action('Practice sticks',()=>{
           const open=dock.hidden;
           displayRadio(open);
-          practice.textContent=open?'Back to arms':'Practice sticks';
+          practice.textContent=open?(fixedArms?'Back to mounts':'Back to arms'):'Practice sticks';
           pins.hidden=open;
           if(open)describe('Mode 2 · Motors off','Left stick controls lift and yaw. Right stick controls pitch and roll. Drag either one to see its effect.');
           else show(0);
@@ -192,7 +202,9 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   }
   function inspect(i){
     clear();chosen=i;spinning=0;
-    describe(arms[i].name+' propeller','Check both blade edges, orange tips and the hub. Turn the blades to see the other side.');
+    describe(arms[i].name+' propeller',fixedArms?
+      'Check that the hub is seated. Turn the propeller and inspect all three blades for chips or cracks.':
+      'Check the blade edges, tips and hub. Turn the blades to inspect each side.');
     const confirm=action('Blades intact',()=>{
       state.inspect(i);show(state.props.every(Boolean)?2:1);
     },true);
@@ -211,7 +223,10 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     state=preparationState();height=0;spinning=0;zoom=0;angle=.28;
     drone.power(false);
     model.position.y=.062;
-    arms.forEach((a,i)=>{extension[i]=blades[i]=0;a.setExtension(0);a.setBlades(0);});
+    arms.forEach((a,i)=>{
+      extension[i]=fixedArms?1:0;blades[i]=0;
+      a.setExtension(extension[i]);a.setBlades(0);
+    });
     $('.pf-live').textContent='POWER OFF';
     show(0);
   }

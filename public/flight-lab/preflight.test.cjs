@@ -50,12 +50,13 @@ test('manual lift stops on release, hands off at two metres and resets on next s
 });
 function preflightFixture(){
   const noop=()=>{};
-  const elements={}, buttons=[], launches=[], radios=[], built=[], resets=[];
+  const mounts={}, elements={}, buttons=[], launches=[], radios=[], built=[], resets=[];
   const header={append:button=>buttons.push(button)};
   const dialog={setAttribute:noop,close(){this.open=false;},showModal(){this.open=true;},
     querySelector(key){
       if(key==='.pf-head')return header;
-      return elements[key]??={setAttribute:noop,add:noop,append:noop,replaceChildren:noop};
+      return elements[key]??={children:[],setAttribute:noop,add:noop,
+        append(node){this.children.push(node);},replaceChildren(){this.children=[];}};
     },classList:{toggle:noop}};
   const context={
     document:{createElement(tag){
@@ -71,13 +72,15 @@ function preflightFixture(){
     createRemote:()=>({clear:noop,setMode:noop}),createLaunchPad:noop,
     createFleetDrone:(T,id)=>{
       built.push(id);
-      return {model:{traverse:noop,position:{}},arms:[],power:on=>{if(!on)resets.push(id);}};
+      const arms=mounts[id]=Array.from({length:4},(_,i)=>({name:'Motor '+i,
+        setExtension(t){this.extension=t;},setBlades(t){this.blades=t;}}));
+      return {model:{traverse:noop,position:{}},arms,power:on=>{if(!on)resets.push(id);}};
     },
     createMavic:()=>({model:{traverse:noop,position:{}},arms:[],power:noop})
   };
   const create=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\ncreatePreflight',context);
   const options={remote:{},locations:['Madhapur','HITEC City'],onLaunch:(...args)=>launches.push(args)};
-  return {create,options,buttons,launches,dialog,radios,built,resets,elements};
+  return {create,options,buttons,launches,dialog,radios,built,resets,elements,mounts};
 }
 
 test('only opt-in free flight can skip to a two metre hover at the selected site',()=>{
@@ -119,4 +122,38 @@ test('switching aircraft resets checks, reuses models and preserves the selected
   assert.deepEqual(resets,['mavic','fpv','mavic','fpv']);
   buttons[0].onclick();
   assert.deepEqual(launches,[[1,2,'fpv']]);
+});
+
+test('DJI FPV checks fixed mounts, fits tri-blade props and resets without folding',()=>{
+  const {create,options,radios,elements,mounts}=preflightFixture();
+  const fleet={mavic:{name:'DJI Mavic 3 Pro'},fpv:{name:'DJI FPV'}};
+  create({...options,fleet}).open(0);
+  radios[1].onchange();
+  const pins=elements['.pf-pins'],copy=elements['.pf-copy'],tools=elements['.pf-tools'];
+  const checkMounts=()=>{
+    assert.match(copy.innerHTML,/Check motor mounts/);
+    assert.equal(pins.children.length,4);
+    assert.ok(mounts.fpv.every(a=>a.extension===1&&a.blades===0));
+  };
+  checkMounts();
+  for(let i=0;i<4;i++){
+    assert.match(pins.children[0].title,/^Check /);
+    pins.children[0].onclick();
+  }
+  for(let i=0;i<4;i++){
+    assert.match(pins.children[0].title,/^Fit /);
+    pins.children[0].onclick();
+    assert.match(copy.innerHTML,/three blades/);
+    const [confirm,turn]=tools.children;
+    assert.equal(confirm.disabled,true);
+    turn.onclick();
+    assert.equal(confirm.disabled,false);
+    confirm.onclick();
+  }
+  assert.match(copy.innerHTML,/Power on/);
+  elements['#pf-reset'].onclick();
+  checkMounts();
+  radios[0].onchange();
+  assert.match(copy.innerHTML,/Unfold the arms/);
+  assert.ok(mounts.mavic.every(a=>a.extension===0));
 });
