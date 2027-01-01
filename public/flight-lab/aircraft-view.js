@@ -2,23 +2,36 @@
  * on the kilometre-scale city pass. The two cameras use the same viewing azimuth. */
 function createAircraftView(T, renderer, button) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, .01, 12);
-  const {model, update} = createMavic(T);
+  const drones = new Map();
+  let active, name;
   const sun = new T.DirectionalLight(0xfff1d9, 1.18);
   const edge = new T.DirectionalLight(0xcce6ff, .72);
   edge.position.set(1,.7,-1);
-  scene.add(model, new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
+  scene.add(new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
   const modes = ['Chase','Front','FPV'];
   let mode = 0;
-  function cycle() {
-    mode=(mode+1)%modes.length;
+  function select(id,label) {
+    if(active)scene.remove(active.model);
+    if(!drones.has(id))drones.set(id,createFleetDrone(T,id));
+    active=drones.get(id);
+    scene.add(active.model);
+    active.power(true);
+    active.motors(true);
+    name=label;
+    setMode(id==='fpv'?2:0);
+  }
+  function setMode(next) {
+    mode=next;
     document.querySelector('.cross').hidden=mode!==2;
     button.querySelector('span').textContent=modes[mode];
-    button.title='Mavic 3 Pro · Switch to '+modes[(mode+1)%3]+' (V)';
+    button.title=name+' · Switch to '+modes[(mode+1)%3]+' (V)';
     document.getElementById('view').focus({preventScroll:true});
   }
+  function cycle(){setMode((mode+1)%modes.length);}
   button.onclick=cycle;
   function draw(dt,time,yaw,pitch,flight) {
-    if (mode===2) return;
+    if (mode===2 || !active) return;
+    const {model,update}=active;
     model.rotation.set(flight.pitch+.006*Math.sin(time*2.7),.012*Math.sin(time*1.15),
       flight.roll+.005*Math.cos(time*2),'YXZ');
     model.position.y=.006*Math.sin(time*3.2)+.002*flight.vy;
@@ -40,7 +53,7 @@ function createAircraftView(T, renderer, button) {
     renderer.render(scene,camera);
     renderer.autoClear=true;
   }
-  return {draw,cycle,get angle(){return mode===1 ? Math.PI-.55 : 0;}};
+  return {draw,cycle,select,get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
 }
 
 
@@ -91,10 +104,11 @@ function createAircraftShadow(T,scene,world){
   mesh.name='Aircraft ground shadow';
   mesh.visible=false;
   scene.add(mesh);
-  return (flying,x,y,z,yaw)=>{
+  return (flying,x,y,z,yaw,size=1)=>{
     const p=flying&&aircraftShadowPoint(world,x,y,z);
     mesh.visible=!!p;
     if(!p)return;
+    mesh.scale.setScalar(size);
     mesh.position.set(p.x,p.y+.018,p.z);
     const tile=world.tiles.get(tileKey(p.x,p.z));
     const u=p.x-tile.cx,v=p.z-tile.cz;

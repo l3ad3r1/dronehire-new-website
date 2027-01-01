@@ -59,6 +59,13 @@ async function start(){
   const T=THREE, view=el('view');
   const lowPower=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||
     (matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<800);
+  const fleet={
+    mavic:{name:'DJI Mavic 3 Pro',description:'Stabilized camera flight',kmh:43,size:1},
+    fpv:{name:'Vector FPV',description:'Wide view · boost to 180 km/h',kmh:120,size:.63},
+    agri:{name:'Kisan AG',description:'Heavy lift · water spray',kmh:22,size:3.6},
+    rescue:{name:'Beacon SAR',description:'Fast search · spotlight',kmh:58,size:1.5}
+  };
+  let droneId='mavic';
   const renderer=new T.WebGLRenderer({canvas:view,antialias:!lowPower,alpha:false,powerPreference:'high-performance'});
   renderer.outputEncoding=T.sRGBEncoding;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(60,1,.28,5500);
@@ -158,16 +165,22 @@ async function start(){
   }
   let pending;
   const checklist=createPreflight({
-    remote,lowPower,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
+    remote,lowPower,fleet,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
     onLocation(index){
       pending=preview(index);
       pending.catch(showError);
     },
-    async onLaunch(index,height){
+    async onLaunch(index,height,id='mavic'){
       if(phase!=='prepare')return;
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
+      droneId=id;
+      const name=fleet[id].name;
+      aircraft.select(id,name);
+      el('change-drone').textContent=name;
+      view.setAttribute('aria-label',name+' flight over Hyderabad');
       phase='fly';y=pad+height;pitch=index===18 ? -.06 : index>=15 ? .19 : index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
+      if(id==='fpv')pitch=-.07;
       Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();
@@ -179,6 +192,7 @@ async function start(){
     pending=preview(home);
     pending.then(()=>checklist.open(home),showError);
   }
+  el('change-drone').onclick=prepare;
   el('places').add(new Option('New preflight…','reset'));
   el('places').onchange=()=>{
     if(el('places').value==='reset'){prepare();return;}
@@ -243,20 +257,23 @@ async function start(){
     let warning='';
     if(phase==='fly'){
       warning=CityDynamics.advanceDynamics(flight,{
-        forward,right:side,up,yaw:turn,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
+        forward,right:side,up,yaw:turn,aircraft:droneId,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
       },dt,contact);
       ({x,y,z,yaw}=flight);
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.
     if(street)camera.position.set(street.x,street.y,street.z);
     else camera.position.set(x,phase==='prepare'?target:y,z);
+    const racing=phase==='fly'&&droneId==='fpv'&&aircraft.firstPerson;
+    const fov=(camera.aspect<1?78:60)+(racing?24:0);
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     const look=pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
-    else camera.rotation.set(look,-yaw+aircraft.angle,-.024*flight.yawRate,'YXZ');
+    else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();
-    aircraftShadow(phase==='fly',x,y,z,yaw);
+    aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].size);
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);

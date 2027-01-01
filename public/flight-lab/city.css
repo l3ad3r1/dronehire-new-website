@@ -113,3 +113,10 @@ body[data-phase="lift"] #flight-scene #traffic-preview{display:none}
   #flight-scene #traffic-preview{top:184px;left:12px;gap:3px 6px;padding:6px 8px}
   #flight-scene #traffic-period{height:36px;max-width:none}
 }
+
+#fleet-tools{grid-column:1/-1;display:flex;gap:5px;border-top:1px solid #ffffff30;padding-top:5px}
+#fleet-tools button{flex:auto;border:1px solid #ffffff40;color:white;background:#242424;font:600 11px var(--dh-mono,monospace);padding:7px}
+#change-drone::after{content:" ⇄";color:#ff9a66}
+#fleet-tools button:hover,#fleet-tools button[aria-pressed="true"]{border-color:var(--dh-orange);color:#ff9a66}
+#fleet-tools button[hidden],body[data-phase="street"] #fleet-tools{display:none}
+@media(pointer:coarse){#fleet-tools button{min-height:36px}}
