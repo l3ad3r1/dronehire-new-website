@@ -59,7 +59,7 @@ async function start(){
   const T=THREE, view=el('view');
   const lowPower=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||
     (matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<800);
-  const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({canvas:view,antialias:!lowPower,alpha:false,powerPreference:'high-performance'});
   renderer.outputEncoding=T.sRGBEncoding;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(60,1,.28,5500);
   function resize(){
@@ -157,7 +157,7 @@ async function start(){
   }
   let pending;
   const checklist=createPreflight({
-    remote,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
+    remote,lowPower,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
     onLocation(index){
       pending=preview(index);
       pending.catch(showError);
