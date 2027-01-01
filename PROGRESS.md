@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Camera controls and propeller checks
+
+- Added FPV gimbal tilt, horizon and downward presets for Mavic and Matrice, smooth zoom with reduced motion support, and direct propeller rotation with inspection progress.
+- All 149 simulator tests passed. Chromium verified mouse rotation and confirmation, plus lens and tilt controls on desktop and emulated touch. Local only. Next check blade dragging on a physical touch device when available.
+
 ## Aircraft inspection and lenses
 
 - Added detailed optics, motor hardware and Agras tank plumbing. Mavic 3 Pro and Matrice 30T support three simulated lens settings in FPV via Z or the lens button. Preflight now supports orbit, zoom and reset. All 145 tests passed. Verified four launches and camera changes at 1080 × 700 and on an emulated 390 × 780 touch screen without browser errors. Verified lens cycling and preflight zoom/reset on touch. Local only. Next check gestures on a physical phone when available.

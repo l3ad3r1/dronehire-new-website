@@ -104,3 +104,7 @@ The simulator uses original procedural meshes with close-up framing adjusted for
 ### Camera practice
 
 In free flight press Z to enter FPV on either camera-equipped inspection model. Press Z again or tap the lens button to cycle framing. The [Mavic 3 Pro](https://www.dji.com/mavic-3-pro/specs) uses 24, 70 and 166 mm equivalent settings. The [Matrice 30T](https://enterprise.dji.com/matrice-30/specs) uses the 24 mm wide view and 113 and 405 mm zoom endpoints. The renderer applies the focal length ratio to the simulator's wide view and reduces drag sensitivity proportionally. It does not simulate sensor optics or thermal imaging.
+
+In Mavic and Matrice FPV, use the tilt slider to frame a shot. Press H for the horizon or B to look straight down. Switching focal lengths eases the zoom unless reduced motion is enabled.
+
+During the propeller check, drag around the selected hub to turn the blades through 180 degrees or use **Turn blades**. Inspect the model before confirming. Drag outside the dashed circle to orbit the view.
