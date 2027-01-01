@@ -2,10 +2,32 @@
 (function(root){
   'use strict';
   const step=1/120, gravity=9.81, mass=.9;
-  const modes={
-    cine:{speed:4,climb:1.5,tilt:.32,turn:.72},
-    normal:{speed:12,climb:4,tilt:.56,turn:1.08},
-    sport:{speed:21,climb:7,tilt:.76,turn:1.65}
+  // Assisted velocity targets in m/s, attitude limits in radians and yaw in rad/s.
+  const profiles={
+    mavic:{
+      response:14,boost:50,boostTilt:.84,
+      cine:{speed:4,climb:1.5,tilt:.32,turn:.72},
+      normal:{speed:12,climb:4,tilt:.56,turn:1.08},
+      sport:{speed:21,climb:7,tilt:.76,turn:1.65}
+    },
+    fpv:{
+      response:23,boost:50,boostTilt:1.06,
+      cine:{speed:10,climb:3,tilt:.52,turn:1.4},
+      normal:{speed:120/3.6,climb:9,tilt:.94,turn:2.8},
+      sport:{speed:45,climb:14,tilt:1.04,turn:4.2}
+    },
+    agri:{
+      response:10,boost:10,boostTilt:.48,
+      cine:{speed:2,climb:1,tilt:.18,turn:.38},
+      normal:{speed:6,climb:2,tilt:.32,turn:.64},
+      sport:{speed:9,climb:3,tilt:.43,turn:.94}
+    },
+    rescue:{
+      response:16,boost:25,boostTilt:.9,
+      cine:{speed:5,climb:2,tilt:.38,turn:.8},
+      normal:{speed:16,climb:5,tilt:.68,turn:1.35},
+      sport:{speed:22,climb:8,tilt:.81,turn:1.9}
+    }
   };
   const unit=v=>Math.max(-1,Math.min(1,v||0));
   function resetDynamics(s){
@@ -22,10 +44,12 @@
     return '';
   }
   function advanceDynamics(s,input,dt,resolve=freeMove){
-    const mode=modes[input.mode]||modes.normal;
+    const profile=Object.hasOwn(profiles,input.aircraft)?profiles[input.aircraft]:profiles.mavic;
+    const mode=input.mode==='sport'?profile.sport:input.mode==='cine'?profile.cine:profile.normal;
+    const stiffness=profile.response**2,damping=2*profile.response;
     const forward=unit(input.forward),right=unit(input.right);
-    const speed=(input.boost?50:mode.speed)/Math.max(1,Math.hypot(forward,right));
-    const tilt=input.boost?.84:mode.tilt;
+    const speed=(input.boost?profile.boost:mode.speed)/Math.max(1,Math.hypot(forward,right));
+    const tilt=input.boost?profile.boostTilt:mode.tilt;
     let warning='';
     // Discard long pauses so a suspended tab cannot fly through the city on resume.
     s.remaining+=Math.max(0,Math.min(.25,dt));
@@ -44,8 +68,8 @@
       const demandPitch=-Math.atan2(af*scale,lift);
       const demandRoll=-Math.atan2(ar*scale,Math.hypot(lift,af*scale));
       // Damped angular acceleration models the attitude controller's response.
-      s.pitchRate+=((demandPitch-s.pitch)*196-28*s.pitchRate)*step;
-      s.rollRate+=((demandRoll-s.roll)*196-28*s.rollRate)*step;
+      s.pitchRate+=((demandPitch-s.pitch)*stiffness-damping*s.pitchRate)*step;
+      s.rollRate+=((demandRoll-s.roll)*stiffness-damping*s.rollRate)*step;
       s.pitch+=s.pitchRate*step;s.roll+=s.rollRate*step;
       const vertical=Math.cos(s.pitch)*Math.cos(s.roll);
       const demandThrust=Math.min(2.2*mass*gravity,mass*lift/vertical);
