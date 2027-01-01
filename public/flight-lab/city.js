@@ -166,6 +166,7 @@ async function start(){
   let pending;
   const checklist=createPreflight({
     remote,lowPower,fleet,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
+    onAircraft(id){document.body.dataset.aircraft=id;},
     onLocation(index){
       pending=preview(index);
       pending.catch(showError);

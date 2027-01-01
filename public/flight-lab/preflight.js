@@ -19,7 +19,7 @@ function preflightDelta(now,last){
   return Math.max(0,Math.min(.15,(now-last)/1000));
 }
 
-function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,lowPower=false,allowSkip=false,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,onAircraft,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
@@ -86,6 +86,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,lo
     ({model,arms}=drone);
     scene.add(model);
     if(fleet){
+      onAircraft?.(id);
       const {name,description}=fleet[id];
       $('.pf-head strong').textContent=name;
       $('.pf-role').textContent=description;
