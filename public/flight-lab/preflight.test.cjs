@@ -48,27 +48,42 @@ test('manual lift stops on release, hands off at two metres and resets on next s
   assert.equal(fresh.ready(),false);
   assert.equal(fresh.lift(.1,true),0);
 });
-test('only opt-in free flight can skip to a two metre hover at the selected site',()=>{
+function preflightFixture(){
   const noop=()=>{};
-  const elements={}, buttons=[], launches=[];
+  const elements={}, buttons=[], launches=[], radios=[], built=[], resets=[];
   const header={append:button=>buttons.push(button)};
   const dialog={setAttribute:noop,close(){this.open=false;},showModal(){this.open=true;},
     querySelector(key){
       if(key==='.pf-head')return header;
-      return elements[key]??={add:noop,append:noop,replaceChildren:noop};
+      return elements[key]??={setAttribute:noop,add:noop,append:noop,replaceChildren:noop};
     },classList:{toggle:noop}};
   const context={
-    document:{createElement:tag=>tag==='dialog'?dialog:{},body:{append:noop}},
+    document:{createElement(tag){
+      if(tag==='dialog')return dialog;
+      const el={setAttribute:noop,append:noop};
+      if(tag==='input')radios.push(el);
+      return el;
+    },body:{append:noop}},
     window:{addEventListener:noop},Option:class{},performance,requestAnimationFrame:noop,cancelAnimationFrame:noop,
-    THREE:{WebGLRenderer:class{shadowMap={}},Scene:class{add(){}},PerspectiveCamera:class{},
+    THREE:{WebGLRenderer:class{shadowMap={}},Scene:class{add(){} remove(){}},PerspectiveCamera:class{},
       DirectionalLight:class{position={set:noop};shadow={camera:{},mapSize:{set:noop}}},
       HemisphereLight:class{},Vector3:class{}},
     createRemote:()=>({clear:noop,setMode:noop}),createLaunchPad:noop,
+    createFleetDrone:(T,id)=>{
+      built.push(id);
+      return {model:{traverse:noop,position:{}},arms:[],power:on=>{if(!on)resets.push(id);}};
+    },
     createMavic:()=>({model:{traverse:noop,position:{}},arms:[],power:noop})
   };
   const create=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\ncreatePreflight',context);
   const options={remote:{},locations:['Madhapur','HITEC City'],onLaunch:(...args)=>launches.push(args)};
+  return {create,options,buttons,launches,dialog,radios,built,resets,elements};
+}
+
+test('only opt-in free flight can skip to a two metre hover at the selected site',()=>{
+  const {create,options,buttons,launches,dialog,radios}=preflightFixture();
   create(options).open(0);
+  assert.equal(radios.length,0);
   assert.equal(buttons.length,0);
   const free=create({...options,allowSkip:true});
   free.open(1);
@@ -86,4 +101,22 @@ test('a stale first animation timestamp cannot reverse preflight camera smoothin
   assert.equal(delta(532,3587),0);
   assert.equal(delta(3603,3587),.016);
   assert.equal(delta(4332,532),.15);
+});
+
+test('switching aircraft resets checks, reuses models and preserves the selected launch site',()=>{
+  const {create,options,buttons,launches,radios,built,resets,elements}=preflightFixture();
+  const fleet={mavic:{name:'Camera',description:'Survey',kmh:36},fpv:{name:'Vector',description:'Racing',kmh:140}};
+  const free=create({...options,allowSkip:true,fleet});
+  free.open(1);
+  assert.deepEqual(built,['mavic']);
+  assert.deepEqual(radios.map(r=>r.value),['mavic','fpv']);
+  radios[1].onchange();
+  assert.equal(elements['.pf-head strong'].textContent,'Vector');
+  assert.equal(elements['.pf-role'].textContent,'Racing');
+  radios[0].onchange();
+  radios[1].onchange();
+  assert.deepEqual(built,['mavic','fpv']);
+  assert.deepEqual(resets,['mavic','fpv','mavic','fpv']);
+  buttons[0].onclick();
+  assert.deepEqual(launches,[[1,2,'fpv']]);
 });

@@ -19,15 +19,16 @@ function preflightDelta(now,last){
   return Math.max(0,Math.min(.15,(now-last)/1000));
 }
 
-function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower=false,allowSkip=false,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
   dialog.innerHTML=`
     <div class="pf-head">
-      <div><small>DRONEHIRE &nbsp; / &nbsp; FLIGHT LAB</small><strong>DJI Mavic 3 Pro</strong></div>
+      <div><small>DRONEHIRE &nbsp; / &nbsp; FLIGHT LAB</small><strong>DJI Mavic 3 Pro</strong>${fleet?'<div class="pf-role" aria-live="polite"></div>':''}</div>
       <select aria-label="Launch site"></select>
     </div>
+    ${fleet?'<div class="pf-fleet" role="radiogroup" aria-label="Choose aircraft"></div>':''}
     <div class="pf-strip"></div>
     <div class="pf-layout">
       <div class="pf-stage">
@@ -71,10 +72,41 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower
   sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.0006;
   scene.add(sun,new T.HemisphereLight(0xe1eeff,0xffecd6,.86));
   createLaunchPad(T,scene);
-  const drone=createMavic(T);
-  const {model,arms}=drone;
-  model.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
-  scene.add(model);
+  const models=new Map();
+  let aircraft,drone,model,arms;
+  function selectAircraft(id){
+    if(model)scene.remove(model);
+    aircraft=id;
+    if(!models.has(id)){
+      const craft=fleet?createFleetDrone(T,id):createMavic(T);
+      craft.model.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
+      models.set(id,craft);
+    }
+    drone=models.get(id);
+    ({model,arms}=drone);
+    scene.add(model);
+    if(fleet){
+      const {name,description}=fleet[id];
+      $('.pf-head strong').textContent=name;
+      $('.pf-role').textContent=description;
+      dialog.setAttribute('aria-label',name+' preflight');
+      canvas.setAttribute('aria-label','Interactive '+name+' on a landing pad');
+    }
+  }
+  if(fleet){
+    const roles={mavic:'Camera',fpv:'FPV',agri:'Farm',rescue:'Rescue'};
+    for(const [id,profile] of Object.entries(fleet)){
+      const label=document.createElement('label'),radio=document.createElement('input');
+      radio.type='radio';radio.name='pf-aircraft';radio.value=id;radio.checked=id==='mavic';
+      radio.setAttribute('aria-label',profile.name+' · Normal mode '+profile.kmh+' km/h');
+      radio.onchange=()=>{selectAircraft(id);reset();};
+      const speed=document.createElement('span');
+      speed.textContent='N '+profile.kmh+' km/h';
+      label.append(radio,roles[id],speed);
+      $('.pf-fleet').append(label);
+    }
+  }
+  selectAircraft('mavic');
   const v=new T.Vector3(), aim=new T.Vector3(), focus=new T.Vector3(), destination=new T.Vector3();
   const extension=[0,0,0,0], blades=[0,0,0,0];
   let state,step,chosen,hold,powerTime,last,request,height,spinning,zoom,angle,drag;
@@ -183,7 +215,9 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower
     show(0);
   }
   function launch(metres){
-    hold=false;trainer.clear();dialog.close();onLaunch(site.selectedIndex,metres);
+    hold=false;trainer.clear();dialog.close();
+    if(fleet)onLaunch(site.selectedIndex,metres,aircraft);
+    else onLaunch(site.selectedIndex,metres);
   }
   if(allowSkip)action('Skip preflight',()=>launch(2),false,$('.pf-head'));
   function frame(now){
@@ -258,7 +292,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower
   dialog.oncancel=e=>{e.preventDefault();cancel();};
   dialog.onkeydown=e=>{
     e.stopPropagation();
-    if(e.code==='ArrowUp'&&step===4&&e.target!==site){e.preventDefault();hold=true;}
+    if(e.code==='ArrowUp'&&step===4&&e.target!==site&&e.target.type!=='radio'){e.preventDefault();hold=true;}
   };
   dialog.onkeyup=e=>{if(e.code==='ArrowUp')hold=false;};
   window.addEventListener('blur',()=>hold=false);

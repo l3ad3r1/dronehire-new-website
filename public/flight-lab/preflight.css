@@ -58,3 +58,21 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
  .pf-dialog h2{font-size:16px}
  .pf-dialog p{font-size:12px}
 }
+
+.pf-dialog .pf-role{font-size:12px;color:#c4c4c4;margin-top:3px}
+.pf-dialog .pf-fleet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 20px 4px}
+.pf-fleet label{position:relative;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 9px;min-height:44px;background:#202020;border:1px solid #ffffff26;font:600 12px var(--dh-mono,monospace);text-transform:uppercase}
+.pf-fleet span{font-size:11px;color:#c4c4c4;text-transform:none}
+.pf-fleet input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pf-fleet label:hover,.pf-fleet label:has(:checked){border-color:var(--dh-orange,#ff731c)}
+.pf-fleet label:has(:checked){background:#392316;color:#ffab7a;box-shadow:inset 0 -2px var(--dh-orange,#ff731c)}
+.pf-fleet label:has(:focus-visible){outline:2px solid white;outline-offset:1px}
+@media(max-width:780px){
+ .pf-dialog .pf-fleet{padding:8px 14px 3px;gap:4px}
+ .pf-fleet label{flex-direction:column;font-size:11px}
+ .pf-fleet span{font-size:10px}
+ .pf-dialog .pf-head:has(.pf-role) small{display:none}
+ .pf-dialog .pf-head:has(.pf-role) select{flex:1;min-width:0;width:0}
+ .pf-dialog .pf-head:has(.pf-role)>div{width:100%}
+ .pf-dialog:has(.pf-fleet) .pf-stage{height:clamp(190px,36dvh,330px)}
+}
