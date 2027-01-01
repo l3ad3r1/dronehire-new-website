@@ -2,7 +2,7 @@
 
 ## Production aircraft references
 
-- Retained the existing Mavic 3 Pro and updated both controller views with DJI FPV, Agras T25 and Matrice 30T model labels. Added model-specific geometry, fixed-arm fitting for FPV and adjusted speed envelopes. Four launches passed in Chromium and touch emulation. Next recheck tablet-width framing and the regression suite.
+- Retained the existing Mavic 3 Pro and updated both controller views with DJI FPV, Agras T25 and Matrice 30T model labels. Added model-specific geometry, fixed-arm fitting for FPV and adjusted speed envelopes. Four launches passed in Chromium and touch emulation. Rechecked 1080 px framing and all three camera views with no browser errors. All 139 tests passed. Local only. Next verify on a physical phone when available.
 
 ## Flight fleet
 

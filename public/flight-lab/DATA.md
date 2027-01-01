@@ -91,3 +91,12 @@ python scripts/merge-city-polygons.py CACHE_DIRECTORY/dh-batch2-candidates.json 
 python scripts/check-city-infill.py
 python scripts/measure-city-gaps.py CACHE_DIRECTORY gaps.csv
 ```
+
+## Free flight aircraft
+
+The simulator uses original procedural meshes with close-up framing adjusted for inspection. Real-world rotor footprints inform ground shadows. The simulator keeps assisted braking and a common Mode 2 controller across the fleet. Controller shells, cine speeds, utility cruise speeds and the optional searchlight are training representations.
+
+- [DJI Mavic 3 Pro](https://www.dji.com/mavic-3-pro/specs) uses the existing three-camera model and a 21 m/s sport target.
+- [DJI FPV](https://www.dji.com/dji-fpv/specs) uses fixed arms and whole three-blade propellers. Shift uses the 39 m/s horizontal manual-mode limit with the simulator's assisted controls.
+- [DJI Agras T25](https://ag.dji.com/t25/specs) uses two atomizers and a 20 L tank. The simulator uses a 10 m/s operating limit based on the [T25 manual](https://dl.djicdn.com/downloads/t50_t25/20250109/T50_T25_User_Manual_v1.0_EN.pdf#page=33).
+- [DJI Matrice 30T](https://enterprise.dji.com/matrice-30/specs) uses a multi-lens gimbal, dual battery packs and a 23 m/s horizontal limit.
