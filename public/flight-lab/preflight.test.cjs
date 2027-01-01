@@ -127,6 +127,20 @@ test('model orbit and zoom are bounded and reset independently of preparation',(
   assert.equal(view.scale,1);
 });
 
+test('rotor drag resolves angles in a projected ellipse and wraps across the seam',()=>{
+  const source=readFileSync(require.resolve('./preflight.js'),'utf8');
+  const angle=runInNewContext(source+'\npreflightRotorAngle');
+  const delta=runInNewContext(source+'\npreflightTurnDelta');
+  const basis={cx:100,cy:80,xx:60,xy:10,zx:-8,zy:35};
+  assert.equal(angle(100,80,basis),null);
+  assert.equal(angle(100,80,null),null);
+  assert.equal(angle(100,80,{...basis,xx:0,xy:0}),null);
+  assert.ok(Math.abs(angle(160,90,basis))<1e-9);
+  assert.ok(Math.abs(angle(92,115,basis)-Math.PI/2)<1e-9);
+  assert.ok(Math.abs(delta(Math.PI-.1,-Math.PI+.1)-.2)<1e-9);
+  assert.ok(Math.abs(delta(-Math.PI+.1,Math.PI-.1)+.2)<1e-9);
+});
+
 test('touch orbit can be toggled and view controls leave skip available',()=>{
   const {create,options,elements,buttons,launches}=preflightFixture();
   create({...options,allowSkip:true}).open(1);
@@ -182,8 +196,11 @@ test('DJI FPV checks fixed mounts, fits tri-blade props and resets without foldi
     assert.match(copy.innerHTML,/three blades/);
     const [confirm,turn]=tools.children;
     assert.equal(confirm.disabled,true);
+    confirm.onclick();
+    assert.match(copy.innerHTML,/three blades/);
     turn.onclick();
     assert.equal(confirm.disabled,false);
+    confirm.onclick();
     confirm.onclick();
   }
   assert.match(copy.innerHTML,/Power on/);

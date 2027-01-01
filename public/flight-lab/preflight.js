@@ -30,6 +30,17 @@ function preflightView(){
   };
 }
 
+function preflightRotorAngle(x,y,basis){
+  if(!basis)return null;
+  const {cx,cy,xx,xy,zx,zy}=basis,det=xx*zy-xy*zx;
+  if(Math.abs(det)<1)return null;
+  const dx=x-cx,dy=y-cy,u=(dx*zy-dy*zx)/det,v=(xx*dy-xy*dx)/det;
+  return Math.hypot(u,v)<.14?null:Math.atan2(v,u);
+}
+function preflightTurnDelta(from,to){
+  return Math.atan2(Math.sin(to-from),Math.cos(to-from));
+}
+
 function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,onAircraft,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
@@ -45,6 +56,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
       <div class="pf-stage">
         <canvas tabindex="0" aria-label="Interactive Mavic 3 Pro on a landing pad"></canvas>
         <span class="pf-live">POWER OFF</span>
+        <div class="pf-rotor-grip" hidden aria-hidden="true"></div>
         <div class="pf-pins"></div>
       </div>
       <div class="pf-instructions">
@@ -66,6 +78,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   document.body.append(dialog);
   const $=selector=>dialog.querySelector(selector);
   const site=$('select'),stage=$('.pf-stage'),canvas=$('canvas'),pins=$('.pf-pins'),tools=$('.pf-tools');
+  const grip=$('.pf-rotor-grip');
   locations.forEach((name,i)=>site.add(new Option(name,i)));
   const steps=['Arms','Propellers','Power','Checks','Takeoff'];
   const dock=$('.pf-remote');
@@ -132,6 +145,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   const v=new T.Vector3(), aim=new T.Vector3(), focus=new T.Vector3(), destination=new T.Vector3();
   const extension=[0,0,0,0], blades=[0,0,0,0];
   let state,step,chosen,hold,powerTime,last,request,height,spinning,zoom,angle,drag=null;
+  let rotorDrag=null,rotorBasis=null,recordTurn=null;
   const view=preflightView(),orbitMode=$('.pf-inspect-mode');
   function setOrbitMode(active){
     stage.classList.toggle('pf-touch-orbit',active);
@@ -151,6 +165,8 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   }
   function clear(){
     hold=false;drag=null;pins.hidden=false;markers=[];pins.replaceChildren();tools.replaceChildren();
+    if(rotorDrag&&grip.hasPointerCapture?.(rotorDrag.id))grip.releasePointerCapture(rotorDrag.id);
+    rotorDrag=null;rotorBasis=null;recordTurn=null;grip.hidden=true;
   }
   function describe(title,body){
     $('.pf-copy').innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
@@ -231,14 +247,30 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   function inspect(i){
     clear();chosen=i;spinning=0;
     describe(arms[i].name+' propeller',fixedArms?
-      'Check that the hub is seated. Turn the propeller and inspect all three blades for chips or cracks.':
-      'Check the blade edges, tips and hub. Turn the blades to inspect each side.');
+      'Check that the hub is seated. Drag around the hub or turn the blades to inspect all three blades.':
+      'Drag around the hub or use Turn blades. Check the blade edges, tips and hub.');
+    let travel=0,confirmed=false;
     const confirm=action('Blades intact',()=>{
+      if(confirmed||chosen!==i||travel<Math.PI)return;
+      confirmed=true;confirm.disabled=true;
       state.inspect(i);show(state.props.every(Boolean)?2:1);
     },true);
     confirm.disabled=true;
-    action('Turn blades',()=>{spinning+=Math.PI;confirm.disabled=false;});
+    action('Turn blades',()=>{
+      if(spinning>0||confirmed)return;
+      spinning=Math.PI;recordTurn?.(Math.PI);
+    });
     action('Back',()=>show(1));
+    const progress=document.createElement('progress'),status=document.createElement('span');
+    progress.max=Math.PI;progress.value=0;progress.setAttribute('aria-label','Propeller inspection');
+    status.className='pf-rotor-status';status.setAttribute('role','status');status.textContent='Turn 180° to enable confirmation';
+    tools.append(progress);tools.append(status);
+    recordTurn=delta=>{
+      travel=Math.min(Math.PI,travel+Math.abs(delta));
+      progress.value=travel;confirm.disabled=travel<Math.PI;
+      const message=travel>=Math.PI?'Ready to confirm':Math.floor(travel/Math.PI*180)+'° / 180° inspected';
+      if(status.textContent!==message)status.textContent=message;
+    };
   }
   function bindHold(b){
     b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);hold=true;};
@@ -318,6 +350,19 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     destination.setFromSphericalCoords(zoom,Math.PI/2-pitch,angle+view.yaw);
     camera.position.copy(aim).add(destination);camera.lookAt(aim);
     renderer.render(scene,camera);
+    if(chosen>=0){
+      const hub=arms[chosen].hub,centre=new T.Vector3(),worldScale=new T.Vector3();
+      hub.getWorldPosition(centre);hub.getWorldScale(worldScale);
+      const screen=(x,y,z)=>{
+        v.copy(centre);v.x+=x;v.y+=y;v.z+=z;v.project(camera);
+        return [(v.x+1)*w/2,(1-v.y)*h/2];
+      };
+      const r=110*worldScale.x,[cx,cy]=screen(0,0,0),[x1,y1]=screen(r,0,0),[x2,y2]=screen(0,0,r);
+      const xx=x1-cx,xy=y1-cy,zx=x2-cx,zy=y2-cy;
+      rotorBasis={cx,cy,xx,xy,zx,zy};
+      grip.style.transform='matrix('+[xx/100,xy/100,zx/100,zy/100,cx-xx-zx,cy-xy-zy].join(',')+')';
+      grip.hidden=false;
+    }
     for(const {pin,i} of markers){
       if(i<0)v.set(0,35,43).applyMatrix4(model.matrixWorld);
       else arms[i].hub.getWorldPosition(v);
@@ -340,6 +385,31 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId)drag=null;
+  };
+  function rotorAngle(e){
+    const rect=stage.getBoundingClientRect();
+    return preflightRotorAngle(e.clientX-rect.left,e.clientY-rect.top,rotorBasis);
+  }
+  grip.onpointerdown=e=>{
+    if(e.button!==0||rotorDrag||chosen<0)return;
+    const a=rotorAngle(e);
+    if(a===null)return;
+    e.preventDefault();e.stopPropagation();
+    spinning=0;rotorDrag={id:e.pointerId,angle:a};
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove=e=>{
+    if(!rotorDrag||rotorDrag.id!==e.pointerId||chosen<0)return;
+    const a=rotorAngle(e);
+    if(a===null){rotorDrag.angle=null;return;}
+    if(rotorDrag.angle!==null){
+      const delta=preflightTurnDelta(rotorDrag.angle,a);
+      arms[chosen].hub.rotation.y-=delta;recordTurn?.(delta);
+    }
+    rotorDrag.angle=a;
+  };
+  grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
+    if(rotorDrag?.id===e.pointerId)rotorDrag=null;
   };
   canvas.onkeydown=e=>{
     const moves={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]};

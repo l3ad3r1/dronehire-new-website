@@ -19,6 +19,10 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
 .pf-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .pf-stage.pf-touch-orbit canvas{touch-action:none}
 .pf-stage canvas:active{cursor:grabbing}
+.pf-rotor-grip{position:absolute;left:0;top:0;width:200px;height:200px;transform-origin:0 0;border:1px dashed #ffbb6980;border-radius:50%;touch-action:none;cursor:grab}
+.pf-rotor-grip:active{cursor:grabbing;border-color:#ffbb69}
+.pf-dialog .pf-tools:has(.pf-rotor-status) progress{height:8px;accent-color:#ff914e}
+.pf-rotor-status{color:#c5d2d9;font:12px Arial,sans-serif}
 .pf-dialog .pf-view-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:14px}
 .pf-dialog .pf-view-tools button{height:34px;padding:0 9px;touch-action:manipulation}
 .pf-dialog .pf-view-tools button[aria-pressed=true]{background:#704020;border-color:#ffa66d}
