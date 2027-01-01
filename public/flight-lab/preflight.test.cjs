@@ -55,7 +55,10 @@ function preflightFixture(){
   const dialog={setAttribute:noop,close(){this.open=false;},showModal(){this.open=true;},
     querySelector(key){
       if(key==='.pf-head')return header;
-      return elements[key]??={children:[],setAttribute:noop,add:noop,
+      return elements[key]??={children:[],attributes:{},classList:{toggle:noop,contains:()=>false},
+        setAttribute(name,value){this.attributes[name]=value;},getAttribute(name){return this.attributes[name];},
+        listeners:{},addEventListener(name,fn){this.listeners[name]=fn;},add:noop,
+        focus:noop,setPointerCapture:noop,
         append(node){this.children.push(node);},replaceChildren(){this.children=[];}};
     },classList:{toggle:noop}};
   const context={
@@ -104,6 +107,39 @@ test('a stale first animation timestamp cannot reverse preflight camera smoothin
   assert.equal(delta(532,3587),0);
   assert.equal(delta(3603,3587),.016);
   assert.equal(delta(4332,532),.15);
+});
+
+test('model orbit and zoom are bounded and reset independently of preparation',()=>{
+  const view=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\npreflightView')();
+  view.orbit(10,20);
+  assert.ok(view.yaw<0 && view.pitch>0);
+  view.orbit(0,1000);
+  assert.equal(view.pitch,.4);
+  view.orbit(0,-1000);
+  assert.equal(view.pitch,-.65);
+  view.dolly(100);
+  assert.equal(view.scale,1.8);
+  view.dolly(.01);
+  assert.equal(view.scale,.55);
+  view.reset();
+  assert.equal(view.yaw,0);
+  assert.equal(view.pitch,0);
+  assert.equal(view.scale,1);
+});
+
+test('touch orbit can be toggled and view controls leave skip available',()=>{
+  const {create,options,elements,buttons,launches}=preflightFixture();
+  create({...options,allowSkip:true}).open(1);
+  const mode=elements['.pf-inspect-mode'];
+  mode.onclick();
+  assert.equal(mode.getAttribute('aria-pressed'),'true');
+  mode.onclick();
+  assert.equal(mode.getAttribute('aria-pressed'),'false');
+  elements['.pf-zoom-in'].onclick();
+  elements['.pf-zoom-out'].onclick();
+  elements['.pf-view-reset'].onclick();
+  buttons[0].onclick();
+  assert.deepEqual(launches,[[1,2]]);
 });
 
 test('switching aircraft resets checks, reuses models and preserves the selected launch site',()=>{

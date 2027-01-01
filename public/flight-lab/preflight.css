@@ -16,7 +16,13 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
 .pf-strip span.done{color:#9ce3bc;border-color:#72c49b}
 .pf-layout{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;margin:16px 20px 0;gap:20px}
 .pf-dialog .pf-stage{position:relative;min-width:0;height:min(55dvh,450px);overflow:hidden;border-radius:12px;background:#4a4843}
-.pf-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.pf-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.pf-stage.pf-touch-orbit canvas{touch-action:none}
+.pf-stage canvas:active{cursor:grabbing}
+.pf-dialog .pf-view-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:14px}
+.pf-dialog .pf-view-tools button{height:34px;padding:0 9px;touch-action:manipulation}
+.pf-dialog .pf-view-tools button[aria-pressed=true]{background:#704020;border-color:#ffa66d}
+.pf-dialog .pf-view-tools small{width:100%;margin:0;color:#aebfc8;font:11px/1.35 Arial,sans-serif;letter-spacing:normal}
 .pf-dialog .pf-live{pointer-events:none;position:absolute;left:10px;top:10px;background:#10212bd9;color:white;padding:7px 10px;border-radius:6px}
 .pf-dialog h2{font:700 23px/1.12 Arial,sans-serif;margin:0;color:white;text-transform:none;letter-spacing:-.02em}
 .pf-dialog p{margin:7px 0 0;color:#c5d2d9;font:14px/1.45 Arial,sans-serif}
@@ -49,6 +55,7 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
  .pf-dialog strong{font-size:16px}
  .pf-dialog .pf-head select{max-width:45%;padding:0 5px}
  .pf-strip span{font-size:10px}
+ .pf-dialog .pf-view-tools{margin-bottom:8px}
 }
 @media(max-height:480px) and (min-width:570px){
  .pf-dialog .pf-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}

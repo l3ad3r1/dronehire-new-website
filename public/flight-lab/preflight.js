@@ -19,6 +19,17 @@ function preflightDelta(now,last){
   return Math.max(0,Math.min(.15,(now-last)/1000));
 }
 
+function preflightView(){
+  let yaw=0,pitch=0,scale=1;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  return {
+    get yaw(){return yaw;},get pitch(){return pitch;},get scale(){return scale;},
+    orbit(dx,dy){yaw-=dx*.012;pitch=clamp(pitch+dy*.009,-.65,.4);},
+    dolly(factor){scale=clamp(scale*factor,.55,1.8);},
+    reset(){yaw=0;pitch=0;scale=1;}
+  };
+}
+
 function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,onAircraft,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
@@ -32,11 +43,18 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     <div class="pf-strip"></div>
     <div class="pf-layout">
       <div class="pf-stage">
-        <canvas aria-label="Interactive Mavic 3 Pro on a landing pad"></canvas>
+        <canvas tabindex="0" aria-label="Interactive Mavic 3 Pro on a landing pad"></canvas>
         <span class="pf-live">POWER OFF</span>
         <div class="pf-pins"></div>
       </div>
       <div class="pf-instructions">
+        <div class="pf-view-tools" role="group" aria-label="Model view">
+          <button type="button" class="pf-inspect-mode" aria-pressed="false">Touch orbit</button>
+          <button type="button" class="pf-zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" class="pf-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="pf-view-reset">Reset view</button>
+          <small>Drag to orbit. Click the pad to enable wheel zoom.</small>
+        </div>
         <div class="pf-copy" aria-live="polite"></div>
         <div class="pf-tools"></div>
       </div>
@@ -112,7 +130,16 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   selectAircraft('mavic');
   const v=new T.Vector3(), aim=new T.Vector3(), focus=new T.Vector3(), destination=new T.Vector3();
   const extension=[0,0,0,0], blades=[0,0,0,0];
-  let state,step,chosen,hold,powerTime,last,request,height,spinning,zoom,angle,drag;
+  let state,step,chosen,hold,powerTime,last,request,height,spinning,zoom,angle,drag=null;
+  const view=preflightView(),orbitMode=$('.pf-inspect-mode');
+  function setOrbitMode(active){
+    stage.classList.toggle('pf-touch-orbit',active);
+    orbitMode.setAttribute('aria-pressed',String(active));
+  }
+  orbitMode.onclick=()=>setOrbitMode(orbitMode.getAttribute('aria-pressed')!=='true');
+  $('.pf-zoom-out').onclick=()=>view.dolly(1.2);
+  $('.pf-zoom-in').onclick=()=>view.dolly(1/1.2);
+  $('.pf-view-reset').onclick=()=>view.reset();
   let markers=[];
   function action(label,handler,primary=false,parent=tools){
     const button=document.createElement('button');
@@ -221,6 +248,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   }
   function reset(){
     state=preparationState();height=0;spinning=0;zoom=0;angle=.28;
+    view.reset();setOrbitMode(false);drag=null;
     drone.power(false);
     model.position.y=.062;
     arms.forEach((a,i)=>{
@@ -280,12 +308,12 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     focus.set(0,.04+height,0);
     if(chosen>=0)arms[chosen].hub.getWorldPosition(focus);
     const span=chosen>=0?.32:step===0?.55:step===2?.47:.65;
-    const pitch=step===4?.68:chosen>=0?1.31:1.06;
-    const dist=(span+Math.min(height*.75,1.25))/(.688*Math.min(camera.aspect,1));
+    const pitch=(step===4?.68:chosen>=0?1.31:1.06)+view.pitch;
+    const dist=(span+Math.min(height*.75,1.25))/(.688*Math.min(camera.aspect,1))*view.scale;
     if(!zoom)aim.copy(focus);
     zoom=zoom?zoom+(dist-zoom)*smooth:dist;
     aim.lerp(focus,smooth);
-    destination.setFromSphericalCoords(zoom,Math.PI/2-pitch,angle);
+    destination.setFromSphericalCoords(zoom,Math.PI/2-pitch,angle+view.yaw);
     camera.position.copy(aim).add(destination);camera.lookAt(aim);
     renderer.render(scene,camera);
     for(const {pin,i} of markers){
@@ -297,9 +325,32 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     }
     request=requestAnimationFrame(frame);
   }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;};
-  canvas.onpointermove=e=>{if(drag!==null){angle-=(e.clientX-drag)*.012;drag=e.clientX;}};
-  canvas.onlostpointercapture=()=>drag=null;
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||drag!==null)return;
+    if(e.pointerType==='mouse')canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    view.orbit(e.clientX-drag.x,e.clientY-drag.y);
+    drag.x=e.clientX;drag.y=e.clientY;
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId)drag=null;
+  };
+  canvas.onkeydown=e=>{
+    const moves={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]};
+    if(moves[e.key]){e.preventDefault();view.orbit(...moves[e.key]);}
+    else if(e.key==='+'||e.key==='='){e.preventDefault();view.dolly(1/1.2);}
+    else if(e.key==='-'){e.preventDefault();view.dolly(1.2);}
+  };
+  canvas.addEventListener('wheel',e=>{
+    if(document.activeElement!==canvas&&!stage.classList.contains('pf-touch-orbit'))return;
+    e.preventDefault();
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1);
+    view.dolly(Math.exp(Math.max(-1,Math.min(1,pixels*.0015))));
+  },{passive:false});
   site.disabled=locations.length===1;
   site.onchange=()=>{reset();onLocation(site.selectedIndex);};
   $('#pf-reset').onclick=reset;
@@ -308,6 +359,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
   dialog.oncancel=e=>{e.preventDefault();cancel();};
   dialog.onkeydown=e=>{
     e.stopPropagation();
+    if(e.defaultPrevented)return;
     if(e.code==='ArrowUp'&&step===4&&e.target!==site&&e.target.type!=='radio'){e.preventDefault();hold=true;}
   };
   dialog.onkeyup=e=>{if(e.code==='ArrowUp')hold=false;};
