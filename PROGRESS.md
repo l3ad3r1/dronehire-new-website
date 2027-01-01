@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Aircraft inspection and lenses
+
+- Added detailed optics, motor hardware and Agras tank plumbing. Mavic 3 Pro and Matrice 30T support three simulated lens settings in FPV via Z or the lens button. In progress: preflight orbit and zoom. Next verify framing, camera reset and checklist usability in Chromium.
+
 ## Production aircraft references
 
 - Retained the existing Mavic 3 Pro and updated both controller views with DJI FPV, Agras T25 and Matrice 30T model labels. Added model-specific geometry, fixed-arm fitting for FPV and adjusted speed envelopes. Four launches passed in Chromium and touch emulation. Rechecked 1080 px framing and all three camera views with no browser errors. All 139 tests passed. Local only. Next verify on a physical phone when available.
