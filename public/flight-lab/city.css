@@ -132,7 +132,6 @@ body[data-phase="lift"] #flight-scene #traffic-preview{display:none}
   #flight-scene #traffic-preview{top:60px}
 }
 
-body[data-phase="fly"] #fleet-tools:has(#lens:not([hidden])){display:grid;grid-template-columns:auto auto}
-#fleet-tools:has(#lens:not([hidden])) #change-drone{grid-column:1/-1}
-body[data-phase="fly"] #fleet-tools:has(#lens:not([hidden])):has(#payload:not([hidden])){grid-template-columns:auto auto auto}
+body[data-phase="fly"] #fleet-tools:has(#lens:not([hidden])):has(#payload:not([hidden])){display:grid;grid-template-columns:auto auto auto}
+#fleet-tools:has(#lens:not([hidden])):has(#payload:not([hidden])) #change-drone{grid-column:1/-1}
 #fleet-tools #lens{color:#ffad7e;font-variant-numeric:tabular-nums}
