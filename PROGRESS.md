@@ -2,8 +2,8 @@
 
 ## Graphics batch 6 follow-up
 
-- Confirmed accelerated D3D11 via the RTX 3070 Laptop GPU. No phone attached. Applied the mobile quality budget to preflight resolution, shadow maps and multisampling.
-- Added a height-sensitive aircraft silhouette on clear ground, oriented to the aircraft and terrain. Two focused tests passed. Next check accelerated views, deck shading and mobile emulation.
+- Added terrain-aligned drone shadows and projected metro and flyover shadows using graded decks. Reduced preflight and flight rendering costs on low-power devices.
+- Fixed a stale animation timestamp that could blank the launch pad. Verified the four distinct controls and visible aircraft on localhost in a 390 x 780 emulated touch viewport. All 129 simulator tests passed. The RTX 3070 replay held 16.7 ms median. Next verify performance on a physical phone when available. Local only.
 
 ## Graphics batch 6
 

@@ -101,6 +101,12 @@ Compared the Madhapur horizon at 100 m with 05a0eaa. Inspected 2 m street, 40 m 
 
 The 60 s 680 × 400 Chromium 151 software replay against 05a0eaa measured 266.7 to 283.3 ms median (+6.2%), 300 ms p95 in both runs, 135 peak draws, two resident tiles, 701,293 to 701,265 peak triangles and 2,923,425 to 2,937,814 uncompressed bytes. Runs were at different times. Physical GPU and mobile performance remain unverified.
 
+## Batch 6 accelerated review
+
+The 60-second Chromium 151 replay on an RTX 3070 Laptop GPU (D3D11) compared 05a0eaa with the Batch 6 working tree before the final preflight timing fix. Median frame time was 16.7 ms in both runs and p95 went from 16.8 to 16.7 ms. Both reached the 60 Hz refresh limit, so GPU headroom remains unknown. Peak draws stayed at 135 and resident tiles at two. Peak triangles rose from 702,135 to 702,159 and uncompressed bytes from 2,923,425 to 2,940,961.
+
+Metro and flyover shadows now follow graded decks. The drone projects a soft silhouette onto clear terrain below 24 m. Desktop and emulated touch captures showed the low hover shadow. A separate local touch check confirmed the preflight timing fix restored all four markers. All 129 tests passed. No physical phone was connected.
+
 ## Repeatable review
 
 Capture the same camera angle at 2, 40 and 100 m above local ground at Madhapur (6), Hussain Sagar (8), Charminar (9), Golconda (10), TCS (14), the Secretariat (15) and Darul Shifa (18). Record a 60-second route in the same browser and device before and after each batch. Record median and 95th percentile frame time, draw calls, triangles, transferred bytes and peak resident tile count. Reject regressions over 10% in frame time or a new visible seam. Run node --test public/flight-lab/*.test.cjs after each batch. Deploy separately after review.
