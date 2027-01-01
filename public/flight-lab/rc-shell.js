@@ -73,25 +73,25 @@ function createRCShell() {
         ${grips}
         <g text-anchor="middle" fill="#50585e" font-family="Arial,sans-serif">
           <text x="250" y="47" font-size="25" font-style="italic" letter-spacing="-2" font-weight="1000">dji</text>
-          <text x="330" y="180" font-size="11" font-weight="700" letter-spacing="2">RC  ·  MODE 2</text>
+          <text x="330" y="180" font-size="11" font-weight="700" letter-spacing="2">MAVIC 3 PRO  ·  MODE 2</text>
         </g>
       </g>
       <g class="rc-racer">
         <path d="${racer}" fill="url(#${id}carbon)" stroke="#090b0d" stroke-width="8"/>
         <path d="M18 150L23 119M31 83L35 62Q43 16 82 15M642 150L637 119M629 83L625 62Q617 16 578 15M213 183H447" fill="none" stroke="var(--rc-trim)" stroke-width="5"/>
         <path d="M228 45L239 26H249L238 45ZM243 45L254 26H264L253 45ZM258 45L269 26H279L268 45Z" fill="var(--rc-trim)"/>
-        <text x="330" y="178" text-anchor="middle" font-size="12" font-weight="bold" letter-spacing="2" fill="var(--rc-trim)">VECTOR · FPV</text>
+        <text x="330" y="178" text-anchor="middle" font-size="12" font-weight="bold" letter-spacing="2" fill="var(--rc-trim)">DJI FPV</text>
       </g>
       <g class="rc-field">
         <path d="${field}" fill="url(#${id}field)" stroke="#101414" stroke-width="8"/>
         ${bumpers}
         <g class="rc-farm" fill="var(--rc-trim)">
           <path d="M251 48Q224 47 229 26Q250 27 251 48M254 45Q251 22 272 21Q273 43 254 45"/>
-          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">KISAN · AG</text>
+          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">AGRAS T25</text>
         </g>
         <g class="rc-sar" fill="#fff">
           <path d="M245 22H255V31H264V41H255V50H245V41H236V31H245Z"/>
-          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">BEACON · SAR</text>
+          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">MATRICE 30T</text>
         </g>
       </g>
       ${labels}

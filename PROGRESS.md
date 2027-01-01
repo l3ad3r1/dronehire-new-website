@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Production aircraft references
+
+- Retained the existing Mavic 3 Pro and updated both controller views with DJI FPV, Agras T25 and Matrice 30T model labels. In progress: airframes, checklist and flight envelopes. Next validate model-specific startup, shadows and camera views on desktop and touch.
+
 ## Flight fleet
 
 - Added Vector FPV, Kisan AG and Beacon SAR alongside the original Mavic. Connected the picker, interactive folding models, profile-specific handling, scaled shadows and racer camera. Focused dynamics and checklist tests passed.
