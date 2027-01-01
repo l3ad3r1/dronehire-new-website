@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Production release caa8f36
+
+- Vercel production deployment EL1DZGhodXMmdJCtQwp48tpdofk4 succeeded for dronehire/dronehire. All 149 tests passed. Verified https://dronehire.vercel.app/training in Chromium with all four aircraft listed, Mavic launch, 70 mm FPV lens and downward camera tilt. Release complete.
+- Next optional check is physical phone testing of propeller gestures.
+
 ## Camera controls and propeller checks
 
 - Added FPV gimbal tilt, horizon and downward presets for Mavic and Matrice, smooth zoom with reduced motion support, and direct propeller rotation with inspection progress.
@@ -123,7 +128,7 @@ All audit bugs from Dronehire.md fixed across two rounds (commits `17525d4` and 
 - Platform: Vercel (auto-deploys from `l3ad3r1/dronehire-new-website` master)
 - Live: https://dronehire.vercel.app
 - `next.config.ts`: minimal SSR config, no static export
-- All changes pushed; Vercel build triggered on commit `0fcb2c4`
+- Last verified production commit `caa8f36`
 
 ## Google Sheets pilot database (done in code)
 - `apps-script/Code.gs`: doGet(?type=pilots) returns active pilots; doPost routes
