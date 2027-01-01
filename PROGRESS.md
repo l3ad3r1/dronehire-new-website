@@ -3,7 +3,7 @@
 ## Graphics batch 6 follow-up
 
 - Confirmed accelerated D3D11 via the RTX 3070 Laptop GPU. No phone attached. Applied the mobile quality budget to preflight resolution, shadow maps and multisampling.
-- In progress, check low-altitude and elevated deck shadows and compare the hardware replay.
+- Added a height-sensitive aircraft silhouette on clear ground, oriented to the aircraft and terrain. Two focused tests passed. Next check accelerated views, deck shading and mobile emulation.
 
 ## Graphics batch 6
 

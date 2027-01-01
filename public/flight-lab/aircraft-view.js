@@ -42,3 +42,67 @@ function createAircraftView(T, renderer, button) {
   }
   return {draw,cycle,get angle(){return mode===1 ? Math.PI-.55 : 0;}};
 }
+
+
+// The chase camera draws the aircraft in a separate scene. Its ground shadow
+// belongs in the city pass, so it remains in the same place when switching to FPV.
+function aircraftShadowPoint(world,x,y,z){
+  const initial=y-world.ground(x,z);
+  if(initial<=0||initial>=24)return null;
+  let height=initial;
+  for(let i=0;i<3;i++){
+    const u=x+.54*height,v=z+.26*height;
+    if(!world.tiles.has(tileKey(u,v)))return null;
+    const ground=world.ground(u,v);
+    if(i===2){
+      if(height<=0||height>=24||world.clearance(u,v)>ground+.1)return null;
+      return {x:u,y:ground,z:v,height};
+    }
+    height=y-ground;
+  }
+}
+
+function createAircraftShadow(T,scene,world){
+  // A metre-wide mask leaves space for the penumbra around the four rotors.
+  const mask=document.createElement('canvas');
+  mask.width=mask.height=128;
+  const c=mask.getContext('2d');
+  c.translate(64,64);
+  c.fillRect(-6,-15,12,29);
+  for(const side of [-1,1])for(const end of [-1,1]){
+    const x=side*16.8,z=end*20.4;
+    c.beginPath();c.moveTo(0,end*6);c.lineTo(x,z);
+    c.lineWidth=3;c.stroke();
+    c.beginPath();c.arc(x,z,15,0,Math.PI*2);
+    c.globalAlpha=.24;c.fill();c.globalAlpha=1;
+    c.beginPath();c.arc(x,z,2.5,0,Math.PI*2);c.fill();
+  }
+  const maps=[1,3,6,10].map(blur=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=128;
+    const brush=canvas.getContext('2d');
+    brush.filter='blur('+blur+'px)';
+    brush.drawImage(mask,0,0);
+    return new T.CanvasTexture(canvas);
+  });
+  const material=new T.MeshBasicMaterial({map:maps[0],transparent:true,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),material);
+  mesh.name='Aircraft ground shadow';
+  mesh.visible=false;
+  scene.add(mesh);
+  return (flying,x,y,z,yaw)=>{
+    const p=flying&&aircraftShadowPoint(world,x,y,z);
+    mesh.visible=!!p;
+    if(!p)return;
+    mesh.position.set(p.x,p.y+.018,p.z);
+    const tile=world.tiles.get(tileKey(p.x,p.z));
+    const u=p.x-tile.cx,v=p.z-tile.cz;
+    const slopeX=tile.world.ground(u+.5,v)-tile.world.ground(u-.5,v);
+    const slopeZ=tile.world.ground(u,v+.5)-tile.world.ground(u,v-.5);
+    mesh.rotation.set(Math.atan(slopeZ),0,-Math.atan(slopeX));
+    mesh.rotateY(-yaw);
+    material.map=maps[p.height<4?0:p.height<9?1:p.height<15?2:3];
+    material.opacity=.62*(1-T.MathUtils.smoothstep(p.height,6,24));
+  };
+}

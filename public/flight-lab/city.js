@@ -81,6 +81,7 @@ async function start(){
   const updateSkyline=createSkyline(T,scene);
   const traffic=createStreetLife(T,scene,[]);
   const world=createCityMap(T,scene,locations,()=>{redraw=true;},traffic,lowPower);
+  const aircraftShadow=createAircraftShadow(T,scene,world);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   let x,y,z,yaw,pitch,drag=null;
@@ -255,6 +256,7 @@ async function start(){
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();
+    aircraftShadow(phase==='fly',x,y,z,yaw);
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);
