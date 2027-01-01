@@ -220,6 +220,7 @@ async function start(){
     }
     if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
+    if(e.code==='KeyP' && !e.repeat)el('fpv').click();
     if(e.code.startsWith('Arrow'))e.preventDefault();
     keys.add(e.code);
   });
@@ -265,10 +266,11 @@ async function start(){
     // During the checks show a scenic preview while the aircraft stays at its pad.
     if(street)camera.position.set(street.x,street.y,street.z);
     else camera.position.set(x,phase==='prepare'?target:y,z);
-    const racing=phase==='fly'&&droneId==='fpv'&&aircraft.firstPerson;
-    const fov=(camera.aspect<1?78:60)+(racing?24:0);
+    const firstPerson=phase==='fly'&&aircraft.firstPerson;
+    const racing=firstPerson&&droneId==='fpv';
+    const fov=(camera.aspect<1?78:60)+(racing?24:firstPerson?12:0);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-    const look=pitch;
+    const look=racing?clamp(pitch+.22*flight.pitch,-1.54,1.4):pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
     else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:-.024*flight.yawRate,'YXZ');
     sky.position.copy(camera.position);

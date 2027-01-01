@@ -9,7 +9,8 @@ function createAircraftView(T, renderer, button) {
   edge.position.set(1,.7,-1);
   scene.add(new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
   const modes = ['Chase','Front','FPV'];
-  let mode = 0;
+  const fpv=document.getElementById('fpv');
+  let mode = 0, external = 0;
   function select(id,label) {
     if(active)scene.remove(active.model);
     if(!drones.has(id))drones.set(id,createFleetDrone(T,id));
@@ -22,6 +23,8 @@ function createAircraftView(T, renderer, button) {
   }
   function setMode(next) {
     mode=next;
+    if(mode!==2)external=mode;
+    fpv.setAttribute('aria-pressed',String(mode===2));
     document.querySelector('.cross').hidden=mode!==2;
     button.querySelector('span').textContent=modes[mode];
     button.title=name+' · Switch to '+modes[(mode+1)%3]+' (V)';
@@ -29,6 +32,7 @@ function createAircraftView(T, renderer, button) {
   }
   function cycle(){setMode((mode+1)%modes.length);}
   button.onclick=cycle;
+  fpv.onclick=()=>setMode(mode===2?external:2);
   function draw(dt,time,yaw,pitch,flight) {
     if (mode===2 || !active) return;
     const {model,update}=active;
@@ -53,7 +57,7 @@ function createAircraftView(T, renderer, button) {
     renderer.render(scene,camera);
     renderer.autoClear=true;
   }
-  return {draw,cycle,select,get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
+  return {draw,cycle,select,payload(on){active.payload?.(on);},get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
 }
 
 
