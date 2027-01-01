@@ -76,3 +76,11 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
  .pf-dialog .pf-head:has(.pf-role)>div{width:100%}
  .pf-dialog:has(.pf-fleet) .pf-stage{height:clamp(190px,36dvh,330px)}
 }
+@media(min-width:781px) and (max-height:610px){
+ .pf-dialog:has(.pf-fleet) .pf-stage{height:max(210px,calc(96dvh - 252px))}
+}
+@media(max-width:360px){
+ .pf-dialog:has(.pf-fleet) .pf-strip{gap:3px}
+ .pf-dialog:has(.pf-fleet) .pf-strip span{font-size:9px}
+ .pf-dialog:has(.pf-fleet) .pf-foot{flex-wrap:wrap}
+}
