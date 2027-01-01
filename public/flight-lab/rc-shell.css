@@ -87,3 +87,22 @@
   .dh-rc button[data-brake]::after{inset:-9px}
   .dh-rc .rc-screen strong{line-height:1.15}
 }
+
+/* Both the practice rig and the in-flight remote follow the active aircraft. */
+.dh-rc :is(.rc-racer,.rc-field,.rc-farm,.rc-sar){display:none}
+body[data-aircraft="fpv"] .dh-rc{--rc-trim:#d6ff3c}
+body[data-aircraft="agri"] .dh-rc{--rc-trim:#bcf89b;--rc-shell:#345b42}
+body[data-aircraft="rescue"] .dh-rc{--rc-trim:#ffae49;--rc-shell:#af440f}
+body[data-aircraft="fpv"] .dh-rc .rc-racer,
+body:is([data-aircraft="agri"],[data-aircraft="rescue"]) .dh-rc .rc-field,
+body[data-aircraft="agri"] .dh-rc .rc-farm,
+body[data-aircraft="rescue"] .dh-rc .rc-sar{display:inline}
+body:is([data-aircraft="fpv"],[data-aircraft="agri"],[data-aircraft="rescue"]) .dh-rc{
+  --rc-ink:#fff;
+  & .rc-original{display:none}
+  & [data-stick]{box-shadow:0 0 0 .36cqw var(--rc-trim),0 0 0 .74cqw #101314,inset 0 .9cqw 1cqw .45cqw #070809d1}
+  & button[data-mode]{color:var(--rc-ink)}
+  & button[data-brake]{background:linear-gradient(#ffffffc2,transparent 60%),var(--rc-trim);border-color:#151818;box-shadow:0 .42cqw .25cqw #060907}
+  & .rc-screen{border-radius:.7cqw;box-shadow:0 0 0 .24cqw #080a09,inset 0 .2cqw .4cqw #030507}
+  & .rc-screen span{color:var(--rc-trim)}
+}

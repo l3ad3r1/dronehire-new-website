@@ -22,8 +22,18 @@ function createRCShell() {
       <path d="M159 11C213 15 215 39 215 82V157Q215 184 194 187" stroke="#858b91" opacity=".43" fill="none"/>
       <path d="M159 12C212 16 214 39 214 82V157Q214 184 194 186" stroke="#fff" opacity=".6" fill="none"/>
     </g>`).join('');
+  // Keep the gimbals and switch centres fixed across interchangeable shells.
+  const racer='M10 161L25 67Q35 6 109 6H140L210 15H450L520 6H551Q625 6 635 67L650 161Q657 199 619 199L526 192L454 187H206L134 192L41 199Q3 199 10 161Z';
+  const field='M7 33L31 9H185L201 15H459L475 9H629L653 33V175L631 195H472L456 189H204L188 195H29L7 175Z';
+  const bumpers=[0,1].map(side=>`
+    <g transform="${side?'translate(660 0) scale(-1 1)':''}">
+      <path d="M54 10H29L6 33V173L28 195H56L36 173V32Z" fill="#15191b" stroke="#464d4e" stroke-width="3"/>
+      <path d="M12 56H32M12 67H32M12 78H32M12 127H32M12 138H32M12 149H32" stroke="var(--rc-trim)" stroke-width="4"/>
+      <path d="M219 23L208 35V169L218 180" fill="none" stroke="#121615" stroke-width="4"/>
+      ${[32,172].map(y=>`<circle cx="26" cy="${y}" r="7" fill="#72797b" stroke="#090b0c" stroke-width="3"/><path d="M22 ${y}h8" stroke="#191c1e" stroke-width="3"/>`).join('')}
+    </g>`).join('');
   const labels = [[116,'CLIMB','DESCEND','↶','↷','YAW'],[544,'FORWARD','BACK','‹','›','ROLL']].map(([x,up,down,left,right,axis]) => `
-    <g transform="translate(${x} 99)" text-anchor="middle" fill="#30383e" font-family="Arial,sans-serif" font-weight="700">
+    <g transform="translate(${x} 99)" text-anchor="middle" fill="var(--rc-ink,#30383e)" font-family="Arial,sans-serif" font-weight="700">
       <text y="-74" font-size="13">${up}</text>
       <text y="83" font-size="13">${down}</text>
       <text x="-83" y="6" font-size="22">${left}</text>
@@ -47,16 +57,44 @@ function createRCShell() {
         <pattern id="${id}knurl" width="4" height="4" patternUnits="userSpaceOnUse">
           <rect width="2" height="4" fill="#838990"/>
         </pattern>
+        <pattern id="${id}carbon" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+          <rect width="10" height="10" fill="#202328"/><path d="M0 0H5V5H0ZM5 5H10V10H5Z" fill="#33363a"/>
+        </pattern>
+        <linearGradient id="${id}field" x2="0%" y2="100%">
+          <stop stop-color="var(--rc-trim)"/><stop offset=".09" stop-color="var(--rc-shell)"/>
+          <stop offset=".78" stop-color="var(--rc-shell)"/><stop offset="1" stop-color="#141916"/>
+        </linearGradient>
       </defs>
       ${halves}
-      <path d="${panel}" transform="translate(0 6)" fill="#52575d"/>
-      <path d="${panel}" transform="translate(0 4)" fill="#8f949a"/>
-      <path d="${panel}" fill="url(#${id}body)" stroke="#808890"/>
-      ${grips}${labels}
-      <g text-anchor="middle" fill="#50585e" font-family="Arial,sans-serif">
-        <text x="250" y="47" font-size="25" font-style="italic" letter-spacing="-2" font-weight="1000">dji</text>
-        <text x="330" y="180" font-size="11" font-weight="700" letter-spacing="2">RC  ·  MODE 2</text>
+      <g class="rc-original">
+        <path d="${panel}" transform="translate(0 6)" fill="#52575d"/>
+        <path d="${panel}" transform="translate(0 4)" fill="#8f949a"/>
+        <path d="${panel}" fill="url(#${id}body)" stroke="#808890"/>
+        ${grips}
+        <g text-anchor="middle" fill="#50585e" font-family="Arial,sans-serif">
+          <text x="250" y="47" font-size="25" font-style="italic" letter-spacing="-2" font-weight="1000">dji</text>
+          <text x="330" y="180" font-size="11" font-weight="700" letter-spacing="2">RC  ·  MODE 2</text>
+        </g>
       </g>
+      <g class="rc-racer">
+        <path d="${racer}" fill="url(#${id}carbon)" stroke="#090b0d" stroke-width="8"/>
+        <path d="M18 150L23 119M31 83L35 62Q43 16 82 15M642 150L637 119M629 83L625 62Q617 16 578 15M213 183H447" fill="none" stroke="var(--rc-trim)" stroke-width="5"/>
+        <path d="M228 45L239 26H249L238 45ZM243 45L254 26H264L253 45ZM258 45L269 26H279L268 45Z" fill="var(--rc-trim)"/>
+        <text x="330" y="178" text-anchor="middle" font-size="12" font-weight="bold" letter-spacing="2" fill="var(--rc-trim)">VECTOR · FPV</text>
+      </g>
+      <g class="rc-field">
+        <path d="${field}" fill="url(#${id}field)" stroke="#101414" stroke-width="8"/>
+        ${bumpers}
+        <g class="rc-farm" fill="var(--rc-trim)">
+          <path d="M251 48Q224 47 229 26Q250 27 251 48M254 45Q251 22 272 21Q273 43 254 45"/>
+          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">KISAN · AG</text>
+        </g>
+        <g class="rc-sar" fill="#fff">
+          <path d="M245 22H255V31H264V41H255V50H245V41H236V31H245Z"/>
+          <text x="330" y="180" text-anchor="middle" font-size="13" font-weight="bold" letter-spacing="2">BEACON · SAR</text>
+        </g>
+      </g>
+      ${labels}
       <g fill="#214432" stroke="#606865" stroke-width="1.5">
         ${[234,245,256,267].map(x=>`<circle cx="${x}" cy="59" r="3.6" fill="#56ea98"/>`).join('')}
       </g>
