@@ -65,6 +65,12 @@
   <div><b id="street-name"></b><small>Drag to look · Drone paused</small></div>
   <button id="street-next" aria-label="Move ahead 10 metres">→</button>
 </div>
+<div id="gimbal" class="panel" role="group" aria-label="Camera tilt" hidden>
+  <button id="level-camera" title="Aim at the horizon (H)" aria-keyshortcuts="H" aria-label="Aim at the horizon">0°</button>
+  <input id="tilt" type="range" min="-90" max="30" step="1" value="0" aria-label="Camera tilt in degrees">
+  <output id="tilt-value" for="tilt" aria-live="off">0°</output>
+  <button id="down-camera" title="Look straight down (B)" aria-keyshortcuts="B" aria-label="Look straight down">−90°</button>
+</div>
 <div class="cross" hidden aria-hidden="true"></div>
 <div id="notice" role="status"></div>
 <div id="readout" class="panel">

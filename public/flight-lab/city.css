@@ -135,3 +135,18 @@ body[data-phase="lift"] #flight-scene #traffic-preview{display:none}
 body[data-phase="fly"] #fleet-tools:has(#lens:not([hidden])):has(#payload:not([hidden])){display:grid;grid-template-columns:auto auto auto}
 #fleet-tools:has(#lens:not([hidden])):has(#payload:not([hidden])) #change-drone{grid-column:1/-1}
 #fleet-tools #lens{color:#ffad7e;font-variant-numeric:tabular-nums}
+
+#flight-scene #gimbal{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  flex-direction:column;gap:4px;padding:4px;font:600 12px var(--dh-mono,monospace)
+}
+#flight-scene #gimbal[hidden],body:not([data-phase="fly"]) #flight-scene #gimbal{display:none}
+#gimbal button{justify-content:center;font:inherit;width:44px;height:36px;padding:0;border-radius:2px}
+#gimbal button:hover{border-color:var(--dh-orange)}
+#tilt{writing-mode:vertical-lr;direction:rtl;width:36px;height:clamp(72px,15dvh,140px);accent-color:var(--dh-orange);touch-action:none;cursor:pointer}
+#tilt-value{color:#ffad7e}
+@media(max-height:610px){
+  #flight-scene #gimbal{top:auto;bottom:48px;flex-direction:row;right:50%;transform:translateX(50%)}
+  #tilt{writing-mode:horizontal-tb;direction:ltr;width:88px;height:30px}
+  #tilt-value{min-width:34px;text-align:center}
+}

@@ -121,6 +121,16 @@ async function start(){
   const rad=Math.PI/180, keys=new Set();
   let street;
   let phase='prepare', pad, target, redraw=true;
+  const gimbal=el('gimbal'),tilt=el('tilt'),tiltValue=el('tilt-value');
+  const canTilt=()=>phase==='fly'&&aircraft.firstPerson&&(droneId==='mavic'||droneId==='rescue');
+  function setTilt(degrees){
+    pitch=degrees*rad;
+    tilt.value=degrees;
+    tiltValue.textContent=degrees+'°';
+  }
+  tilt.oninput=()=>setTilt(tilt.valueAsNumber);
+  el('level-camera').onclick=()=>setTilt(0);
+  el('down-camera').onclick=()=>setTilt(-90);
   setupTrafficPreview((peak,period,intensity)=>{traffic.setPeak(peak,period,intensity);redraw=true;});
   el('traffic-period').addEventListener('change',()=>view.focus());
   const remote=createRemote(el('city-remote'),{
@@ -246,6 +256,10 @@ async function start(){
       }
       return;
     }
+    if(canTilt()&&(e.code==='KeyH'||e.code==='KeyB')){
+      setTilt(e.code==='KeyH'?0:-90);return;
+    }
+    if(e.target===tilt&&e.code.startsWith('Arrow'))return;
     if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
     if(e.code==='KeyZ' && !e.repeat)aircraft.cycleLens();
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
@@ -269,12 +283,12 @@ async function start(){
     }else{
       const sensitivity=.004/aircraft.zoom;
       flight.yaw+=(e.clientX-drag.x)*sensitivity;
-      pitch=clamp(pitch-(e.clientY-drag.y)*sensitivity,-1.54,1.25);
+      pitch=clamp(pitch-(e.clientY-drag.y)*sensitivity,-Math.PI/2,1.25);
     }
     drag.x=e.clientX;drag.y=e.clientY;
   };
   view.onlostpointercapture=()=>{drag=null;};
-  view.onwheel=e=>{if(phase==='fly'&&e.altKey){e.preventDefault();pitch=clamp(pitch-e.deltaY*.001/aircraft.zoom,-1.54,1.25);}};
+  view.onwheel=e=>{if(phase==='fly'&&e.altKey){e.preventDefault();pitch=clamp(pitch-e.deltaY*.001/aircraft.zoom,-Math.PI/2,1.25);}};
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){
@@ -297,6 +311,17 @@ async function start(){
     // During the checks show a scenic preview while the aircraft stays at its pad.
     if(street)camera.position.set(street.x,street.y,street.z);
     else camera.position.set(x,phase==='prepare'?target:y,z);
+    aircraft.advanceLens(dt);
+    const adjusting=canTilt();
+    if(gimbal.hidden===adjusting)gimbal.hidden=!adjusting;
+    if(adjusting){
+      pitch=clamp(pitch,-Math.PI/2,30*rad);
+      const degrees=Math.round(pitch/rad);
+      if(tilt.valueAsNumber!==degrees){
+        tilt.value=degrees;
+        tiltValue.textContent=degrees+'°';
+      }
+    }
     const firstPerson=phase==='fly'&&aircraft.firstPerson;
     const racing=firstPerson&&droneId==='fpv';
     const fov=(camera.aspect<1?78:60)+(racing?24:firstPerson?12:0);
