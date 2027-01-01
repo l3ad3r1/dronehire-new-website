@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {createDynamics, advanceDynamics, resetDynamics} = require('./city-dynamics.js');
+const {createDynamics, advanceDynamics, resetDynamics, normalKmh} = require('./city-dynamics.js');
 
 const launch = (yaw = 0) => createDynamics({x:0, y:50, z:0, yaw});
 const speed = s => Math.hypot(s.vx, s.vz);
@@ -55,7 +55,7 @@ test('full diagonal input respects cruise speed in every flight mode', () => {
     assert.ok(Math.abs(speed(diagonal) - straight) < straight * .02);
     previous = straight;
   }
-  assert.ok(speed(fly(launch(), {forward:1, boost:true}, 12)) > previous);
+  assert.ok(Math.abs(speed(fly(launch(), {forward:1, boost:true}, 12))-previous)<.05);
 });
 
 test('the same timed manoeuvre gives consistent results across frame rates', () => {
@@ -109,23 +109,32 @@ test('powered flight stops against a roofline, then clears it after climbing',()
 });
 
 test('fleet profiles preserve mode order, boost limits and diagonal velocity hold',()=>{
-  for(const [aircraft,normal,peak] of [['mavic',12,50],['fpv',120/3.6,50],['agri',6,10],['rescue',16,25]]){
+  for(const [aircraft,normal,sport,peak] of [['mavic',15,21,21],['fpv',15,27,39],['agri',6,10,10],['rescue',16,23,23]]){
+    assert.equal(normalKmh(aircraft),Math.round(normal*3.6));
     const cruise=(mode,boost=false)=>speed(fly(launch(),{aircraft,mode,forward:1,right:1,boost},15));
     assert.ok(cruise('cine')<normal);
     assert.ok(Math.abs(cruise('normal')-normal)<.05,aircraft);
-    const sport=cruise('sport');
-    assert.ok(sport>normal && sport<peak);
+    assert.ok(Math.abs(cruise('sport')-sport)<.05,aircraft);
     assert.ok(Math.abs(cruise('normal',true)-peak)<.05,aircraft);
   }
   assert.deepEqual(fly(launch(),{aircraft:'mavic',forward:1},2),fly(launch(),{forward:1},2));
 });
 
+test('sport and boost respect separate climb and descent limits',()=>{
+  for(const [aircraft,climb,down] of [['mavic',8,6],['fpv',15,10],['agri',3,3],['rescue',6,5]]){
+    for(const controls of [{mode:'sport'},{boost:true}]){
+      const vertical=up=>fly(launch(),{aircraft,up,...controls},8).vy;
+      assert.ok(Math.abs(vertical(1)-climb)<.01,aircraft);
+      assert.ok(Math.abs(vertical(-1)+down)<.01,aircraft);
+    }
+  }
+});
+
 test('loaded sprayer turns and accelerates more gently than rescue and racing quads',()=>{
-  let previous=0,turn=0;
+  const sprayer=fly(launch(),{aircraft:'agri',forward:1,yaw:1},.3);
   for(const aircraft of ['agri','mavic','rescue','fpv']){
     const s=fly(launch(),{aircraft,forward:1,yaw:1},.3);
-    assert.ok(speed(s)>previous && s.yawRate>turn,aircraft);
-    previous=speed(s);turn=s.yawRate;
+    if(aircraft!=='agri')assert.ok(speed(s)>speed(sprayer) && s.yawRate>sprayer.yawRate,aircraft);
     fly(s,{aircraft},5);
     assert.ok(speed(s)<.05 && Math.abs(s.yawRate)<.01);
   }
@@ -134,7 +143,7 @@ test('loaded sprayer turns and accelerates more gently than rescue and racing qu
 test('boosted FPV cannot skip a thin obstacle during a slow frame',()=>{
   const resolve=require('./city-contact.js');
   const s=fly(launch(),{aircraft:'fpv',forward:1,boost:true},12);
-  assert.ok(speed(s)>49);
+  assert.ok(Math.abs(speed(s)-39)<.05);
   const wall=s.z-2;
   const world={clearance:(x,z)=>z<=wall && z>=wall-.21?100:0};
   const warning=advanceDynamics(s,{aircraft:'fpv',forward:1,boost:true},.25,
