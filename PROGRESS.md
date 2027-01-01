@@ -1,5 +1,10 @@
 # DroneHirePlatform — Progress
 
+## Graphics batch 6 follow-up
+
+- Confirmed accelerated D3D11 via the RTX 3070 Laptop GPU. No phone attached. Applied the mobile quality budget to preflight resolution, shadow maps and multisampling.
+- In progress, check low-altitude and elevated deck shadows and compare the hardware replay.
+
 ## Graphics batch 6
 
 - Added weathered glass, plaster and roof finishes, projected actor shadows and feathered tree shade. Building and metro shadow painter tested. Thirteen traffic and road tests passed.

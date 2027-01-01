@@ -14,7 +14,7 @@ function preparationState(){
   };
 }
 
-function createPreflight({remote,locations,onLocation,onLaunch,onCancel,allowSkip=false,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
@@ -54,7 +54,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,allowSki
     dialog.classList.toggle('using-rc',show);
     trainer.setMode(remote.mode);
   }
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
+  const renderer=new T.WebGLRenderer({canvas,antialias:!lowPower,alpha:false});
   renderer.outputEncoding=T.sRGBEncoding;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -62,7 +62,8 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,allowSki
   const sun=new T.DirectionalLight(0xfff0da,1.15);
   sun.position.set(-1,2,1);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-.55,right:.55,top:.55,bottom:-.55,near:.1,far:4});
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.0006;
+  const shadowSize=lowPower?512:1024;
+  sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.0006;
   scene.add(sun,new T.HemisphereLight(0xe1eeff,0xffecd6,.86));
   createLaunchPad(T,scene);
   const drone=createMavic(T);
@@ -203,7 +204,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,allowSki
       }
     }
     const w=stage.clientWidth,h=stage.clientHeight;
-    const dpr=Math.min(2,devicePixelRatio);
+    const dpr=Math.min(lowPower?1.25:2,devicePixelRatio);
     if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
       renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();
