@@ -39,6 +39,8 @@ function createFleetDrone(T,id){
   add(head,round,carbon,0,0,0,race?40:62,36,39);
   lens(0,-16,30,steel);lens(0,-20,26,rubber);lens(0,-23,19,0x1e5879);
   add(head,round,0x90daff,-3,4,-26,6,3,1);
+  let spray, lamps, sprayTime=0;
+  const nozzles=[];
   if(race){
     // Twin carbon plates, exposed flight stack, strapped LiPo and diversity antennas.
     for(const y of [-16,12])body(carbon,0,y,0,57,5,167);
@@ -76,25 +78,62 @@ function createFleetDrone(T,id){
       for(const s of [-1,1]){
         body(0x258cbb,s*23,-32,65,5,5,40);
         for(const x of [59,100]){
+          nozzles.push(s*x);
           cylinder(model,carbon,s*x,-37,82,11,13);
           cylinder(model,0xffba15,s*x,-46,82,15,5);
         }
       }
+      // All four plumes share one point buffer, updated only when spraying.
+      const geometry=new T.BufferGeometry();
+      const positions=new T.BufferAttribute(new Float32Array(nozzles.length*80*3),3);
+      positions.setUsage(T.DynamicDrawUsage);
+      geometry.setAttribute('position',positions);
+      spray=new T.Points(geometry,new T.PointsMaterial({
+        size:2.3,sizeAttenuation:false,color:0xb4eeff,transparent:true,opacity:.68,depthWrite:false
+      }));
+      spray.name='Water spray';
+      spray.visible=false;
+      spray.frustumCulled=false;
+      model.add(spray);
     }else{
+      lamps=new T.MeshBasicMaterial({vertexColors:true});
+      lamps.color.setScalar(.045);
       body(white,0,40,-21,46,6,46);
       for(const yaw of [0,Math.PI/2])body(0x205883,0,44,-21,10,2,36,0,yaw);
       for(const s of [-1,1]){
         body(carbon,s*33,19,64,24,11,27);
         body(s<0?0xff2633:0x248aff,s*33,26,65,21,7,24,0,0,0,lights);
-        lens(s*21,-14,17,steel);lens(s*21,-18,13,0xfff8c8,lights);
+        lens(s*21,-14,17,steel);lens(s*21,-18,13,0xfff8c8,lamps);
       }
       body(accent,0,-22,9,60,35,73);
       for(const s of [-1,1])body(carbon,s*18,-22,9,7,37,76);
     }
   }
   let powered=true, spinning=true;
+  function payload(on){
+    const enabled=!!on&&powered&&spinning;
+    if(lamps)lamps.color.setScalar(enabled?1:.045);
+    if(spray){
+      spray.visible=enabled;
+      if(!enabled)sprayTime=0;
+    }
+  }
+  function sprayWater(dt){
+    sprayTime+=dt*2.3;
+    const points=spray.geometry.attributes.position;
+    for(let i=0;i<points.count;i++){
+      const phase=(sprayTime+i*.618034)%1;
+      const age=phase>sprayTime?0:phase;
+      const x=nozzles[i%nozzles.length];
+      const spread=age*(12+i%47);
+      points.setXYZ(i,x+Math.cos(i*2.3)*spread,-49-age*(120+180*age),
+        82+Math.sin(i*2.3)*spread+age*age*42);
+    }
+    points.needsUpdate=true;
+  }
   function motors(on){
     spinning=!!on&&powered&&arms.every(a=>a.extension===1&&a.blades===1);
+    if(!spinning)payload(false);
     haze.visible=spinning;prop.opacity=spinning?.5:1;prop.depthWrite=!spinning;
   }
   function power(on){
@@ -144,7 +183,8 @@ function createFleetDrone(T,id){
     geometry.setIndex(indices);parent.add(new T.Mesh(geometry,mat));
   }
   for(const shape of [box,tube,round,disc])shape.dispose();
-  return {model,arms,power,motors,update(dt,pitch=0){
+  return {model,arms,power,motors,payload,update(dt,pitch=0){
+    if(spray?.visible)sprayWater(dt);
     head.rotation.x=race?.28:T.MathUtils.clamp(pitch,-Math.PI/2,.55);
     if(spinning)for(const arm of arms)arm.hub.rotation.y+=arm.sign*dt*(race?68:farm?32:42);
   }};
