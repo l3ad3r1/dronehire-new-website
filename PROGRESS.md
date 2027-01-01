@@ -3,7 +3,7 @@
 ## Flight fleet
 
 - Added Vector FPV, Kisan AG and Beacon SAR alongside the original Mavic. Connected the picker, interactive folding models, profile-specific handling, scaled shadows and racer camera. Focused dynamics and checklist tests passed.
-- Connected P for direct FPV and F for water spray or searchlight. Aircraft-specific controller shells in progress. Next verify all aircraft in local Chromium and run all simulator tests.
+- Connected P for direct FPV and F for water spray or searchlight. Verified the matching shells in practice and flight, with FPV instruments visible on touch screens. All 137 simulator tests passed. Desktop and emulated touch runs on localhost passed all four launches and camera changes without browser errors. Local only. Next check on a physical phone and deploy when requested.
 
 ## Graphics batch 6 follow-up
 
