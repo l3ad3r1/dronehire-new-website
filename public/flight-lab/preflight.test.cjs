@@ -80,3 +80,10 @@ test('only opt-in free flight can skip to a two metre hover at the selected site
   buttons[0].onclick();
   assert.deepEqual(launches,[[1,2],[0,2]]);
 });
+
+test('a stale first animation timestamp cannot reverse preflight camera smoothing',()=>{
+  const delta=runInNewContext(readFileSync(require.resolve('./preflight.js'),'utf8')+'\npreflightDelta');
+  assert.equal(delta(532,3587),0);
+  assert.equal(delta(3603,3587),.016);
+  assert.equal(delta(4332,532),.15);
+});

@@ -14,6 +14,11 @@ function preparationState(){
   };
 }
 
+// A costly map load can leave the first animation timestamp older than the dialog opening time.
+function preflightDelta(now,last){
+  return Math.max(0,Math.min(.15,(now-last)/1000));
+}
+
 function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
@@ -183,7 +188,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower
   if(allowSkip)action('Skip preflight',()=>launch(2),false,$('.pf-head'));
   function frame(now){
     if(!dialog.open)return;
-    const dt=Math.min(.15,(now-last)/1000);last=now;
+    const dt=preflightDelta(now,last);last=now;
     const smooth=1-Math.exp(-dt*9);
     if(step===2){
       powerTime=hold?powerTime+dt:0;
@@ -227,6 +232,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,lowPower
     const span=chosen>=0?.32:step===0?.55:step===2?.47:.65;
     const pitch=step===4?.68:chosen>=0?1.31:1.06;
     const dist=(span+Math.min(height*.75,1.25))/(.688*Math.min(camera.aspect,1));
+    if(!zoom)aim.copy(focus);
     zoom=zoom?zoom+(dist-zoom)*smooth:dist;
     aim.lerp(focus,smooth);
     destination.setFromSphericalCoords(zoom,Math.PI/2-pitch,angle);
