@@ -14,9 +14,17 @@ for(const id of ['fpv','agri','rescue']){
       arm.setExtension(0);
       arm.setBlades(0);
       const folded=arm.hinge.rotation.y;
+      if(id==='fpv'){
+        assert.equal(arm.extension,1);
+        assert.equal(arm.hub.visible,false);
+      }
       arm.setExtension(1);
       arm.setBlades(1);
-      assert.notEqual(arm.hinge.rotation.y,folded);
+      if(id==='fpv'){
+        assert.equal(arm.hinge.rotation.y,folded);
+        assert.equal(arm.hub.visible,true);
+        assert.equal(arm.hub.children.filter(child=>child.isGroup).length,3);
+      }else assert.notEqual(arm.hinge.rotation.y,folded);
     }
     const rotor=drone.arms[0].hub;
     const before=rotor.rotation.y;
