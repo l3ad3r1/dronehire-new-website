@@ -62,8 +62,8 @@ async function start(){
   const fleet={
     mavic:{name:'DJI Mavic 3 Pro',description:'Stabilized camera flight',kmh:43,size:1},
     fpv:{name:'Vector FPV',description:'Wide view · boost to 180 km/h',kmh:120,size:.63},
-    agri:{name:'Kisan AG',description:'Heavy lift · water spray',kmh:22,size:3.6},
-    rescue:{name:'Beacon SAR',description:'Fast search · spotlight',kmh:58,size:1.5}
+    agri:{name:'Kisan AG',description:'Heavy lift · water spray',kmh:22,size:3.6,tool:"Spray"},
+    rescue:{name:'Beacon SAR',description:'Fast search · spotlight',kmh:58,size:1.5,tool:"Light"}
   };
   let droneId='mavic';
   const renderer=new T.WebGLRenderer({canvas:view,antialias:!lowPower,alpha:false,powerPreference:'high-performance'});
@@ -91,6 +91,27 @@ async function start(){
   const aircraftShadow=createAircraftShadow(T,scene,world);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
+  const payload=el('payload');
+  let engaged=false,beam;
+  function setPayload(on){
+    const tool=fleet[droneId].tool;
+    engaged=!!tool&&on;
+    aircraft.payload(engaged);
+    payload.hidden=!tool;
+    payload.setAttribute('aria-pressed',String(engaged));
+    payload.textContent=tool?tool+(engaged?' ON':' OFF'):'';
+    payload.title='Toggle '+(tool||'payload')+' (F)';
+    if(engaged&&droneId==='rescue'&&!beam){
+      beam=new T.SpotLight(0xfff4d4,5,110,.22,.64,1.4);
+      scene.add(beam,beam.target);
+    }
+    if(beam)beam.visible=engaged&&droneId==='rescue';
+  }
+  payload.onclick=()=>{
+    if(phase!=='fly'||payload.hidden)return;
+    setPayload(!engaged);
+    view.focus({preventScroll:true});
+  };
   let x,y,z,yaw,pitch,drag=null;
   const flight=CityDynamics.createDynamics();
   const contact=(state,dt)=>resolveCityContact(state,dt,world,inMap);
@@ -125,6 +146,7 @@ async function start(){
   function toggleStreet(){
     if(phase==='prepare')return;
     stopInput();
+    if(engaged)setPayload(false);
     street=street?null:streetCamera(world.tiles,x,z,yaw);
     phase=street?'street':'fly';
     document.body.dataset.phase=phase;
@@ -178,16 +200,19 @@ async function start(){
       droneId=id;
       const name=fleet[id].name;
       aircraft.select(id,name);
+      setPayload(false);
       el('change-drone').textContent=name;
       view.setAttribute('aria-label',name+' flight over Hyderabad');
       phase='fly';y=pad+height;pitch=index===18 ? -.06 : index>=15 ? .19 : index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
       if(id==='fpv')pitch=-.07;
+      if(id==='rescue'||id==='agri')pitch=-.38;
       Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();
     }
   });
   function prepare(){
+    if(engaged)setPayload(false);
     phase='prepare';
     document.body.dataset.phase=phase;
     pending=preview(home);
@@ -220,6 +245,7 @@ async function start(){
     }
     if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
+    if(e.code==='KeyF' && !e.repeat)payload.click();
     if(e.code==='KeyP' && !e.repeat)el('fpv').click();
     if(e.code.startsWith('Arrow'))e.preventDefault();
     keys.add(e.code);
@@ -273,6 +299,10 @@ async function start(){
     const look=racing?clamp(pitch+.22*flight.pitch,-1.54,1.4):pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
     else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:-.024*flight.yawRate,'YXZ');
+    if(beam?.visible){
+      beam.position.set(x,y,z);
+      beam.target.position.set(x+Math.sin(yaw)*Math.cos(pitch),y+Math.sin(pitch),z-Math.cos(yaw)*Math.cos(pitch));
+    }
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();

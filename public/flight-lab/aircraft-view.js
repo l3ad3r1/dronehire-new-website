@@ -19,6 +19,7 @@ function createAircraftView(T, renderer, button) {
     active.power(true);
     active.motors(true);
     name=label;
+    external=0;
     setMode(id==='fpv'?2:0);
   }
   function setMode(next) {
