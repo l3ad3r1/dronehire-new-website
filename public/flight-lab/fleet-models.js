@@ -55,10 +55,13 @@ function createFleetDrone(T,id){
       body(carbon,side*29,-55,69,10,14,24);
       add(model,round,carbon,side*30,20,-76,31,32,33);
       add(model,tube,0x122333,side*30,20,-91,17,5,17,Math.PI/2);
-      body(accent,side*31,37,-45,5,4,57,.33,-side*.18);
+      // Seat the forward status strip in the canopy lip above the sensors.
+      body(carbon,side*22,30,-70,15,8,19,-.36,side*.18);
+      body(accent,side*22,33,-72,11,3,15,-.36,side*.18,0,lights);
       for(let i=0;i<6;i++)body(rubber,side*50,0,-18+i*7,9,18,3,.3);
     }
-    body(accent,0,31,-84,43,4,4,0,0,0,lights);
+    body(carbon,0,26,-81,39,10,12);
+    body(accent,0,26,-87,33,3,2,0,0,0,lights);
   }else{
     for(const side of [-1,1]){
       body(carbon,side*47,-58,0,9,8,155);
@@ -190,6 +193,10 @@ function createFleetDrone(T,id){
     hub.name='Propeller';hub.rotation.y=rest;
     cylinder(hub,rubber,0,0,0,12,10);
     add(hub,disc,carbon,0,0,0,radius,radius,1,-Math.PI/2,0,0,haze);
+    // Motion blur at the blade tips shares the translucent rotor batch.
+    const rim=new T.RingGeometry(radius*.93,radius,32);
+    add(hub,rim,steel,0,.2,0,1,1,1,-Math.PI/2,0,0,haze);
+    rim.dispose();
     const leaves=[];
     for(let i=0;i<(race?3:2);i++){
       const leaf=group(hub,0,i-1,0);leaves.push(leaf);
