@@ -92,3 +92,11 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
  .pf-dialog:has(.pf-fleet) .pf-strip span{font-size:9px}
  .pf-dialog:has(.pf-fleet) .pf-foot{flex-wrap:wrap}
 }
+
+.pf-dialog .pf-view-tools .pf-touch-hint,
+.pf-dialog .pf-view-tools .pf-inspect-mode{display:none}
+@media(any-pointer:coarse){
+ .pf-dialog .pf-view-tools .pf-pointer-hint{display:none}
+ .pf-dialog .pf-view-tools .pf-touch-hint,
+ .pf-dialog .pf-view-tools .pf-inspect-mode{display:block}
+}

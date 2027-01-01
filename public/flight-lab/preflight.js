@@ -53,7 +53,8 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
           <button type="button" class="pf-zoom-out" aria-label="Zoom out">−</button>
           <button type="button" class="pf-zoom-in" aria-label="Zoom in">+</button>
           <button type="button" class="pf-view-reset">Reset view</button>
-          <small>Drag to orbit. Click the pad to enable wheel zoom.</small>
+          <small class="pf-pointer-hint">Drag to orbit. Click the pad to enable wheel zoom.</small>
+          <small class="pf-touch-hint">Turn on Touch orbit to tilt the view with a swipe.</small>
         </div>
         <div class="pf-copy" aria-live="polite"></div>
         <div class="pf-tools"></div>
@@ -308,7 +309,8 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     focus.set(0,.04+height,0);
     if(chosen>=0)arms[chosen].hub.getWorldPosition(focus);
     const span=chosen>=0?.32:step===0?.55:step===2?.47:.65;
-    const pitch=(step===4?.68:chosen>=0?1.31:1.06)+view.pitch;
+    // Stay above the pad and short of the vertical pole where lookAt flips.
+    const pitch=Math.max(.22,Math.min(1.53,(step===4?.68:chosen>=0?1.31:1.06)+view.pitch));
     const dist=(span+Math.min(height*.75,1.25))/(.688*Math.min(camera.aspect,1))*view.scale;
     if(!zoom)aim.copy(focus);
     zoom=zoom?zoom+(dist-zoom)*smooth:dist;
