@@ -6,6 +6,20 @@ const T=require('./vendor/three.min.js');
 const make=runInNewContext(readFileSync(require.resolve('./fleet-models.js'),'utf8')+'\ncreateFleetDrone');
 
 for(const id of ['fpv','agri','rescue']){
+  test(id+' batches finite geometry and uses glossy optics',()=>{
+    const drone=make(T,id);
+    let meshes=0,gloss=0;
+    drone.model.traverse(part=>{
+      if(!part.isMesh)return;
+      meshes++;
+      if(part.material.shininess>100)gloss++;
+      for(const attribute of Object.values(part.geometry.attributes)){
+        assert.ok(attribute.array.every(Number.isFinite));
+      }
+    });
+    assert.ok(gloss>=1);
+    assert.ok(meshes<70,'details should remain batched');
+  });
   test(id+' retains four interactive motors through a preflight cycle',()=>{
     const drone=make(T,id);
     assert.equal(drone.arms.length,4);

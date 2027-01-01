@@ -10,6 +10,7 @@ function createFleetDrone(T,id){
   const carbon=0x20242a, rubber=0x101418, steel=0x85939a, white=0xf3f2e9;
   const accent=race?0x92da36:farm?0xdddcd2:0x878e95;
   const shell=new T.MeshPhongMaterial({vertexColors:true,shininess:32});
+  const glass=new T.MeshPhongMaterial({vertexColors:true,shininess:115,specular:0xb9dded});
   const lights=new T.MeshBasicMaterial({vertexColors:true});
   const prop=new T.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false});
   const haze=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide});
@@ -38,7 +39,8 @@ function createFleetDrone(T,id){
   const head=group(model,0,race?-4:farm?0:-32,race?-82:farm?-62:-74);
   const lens=(x,z,w,col,mat)=>add(head,tube,col,x,0,z,w,5,w,Math.PI/2,0,0,mat);
   add(head,round,carbon,0,0,0,race?49:farm?35:62,36,39);
-  lens(0,-16,30,steel);lens(0,-20,26,rubber);lens(0,-23,19,0x1e5879);
+  lens(0,-16,30,steel);lens(0,-20,26,rubber);lens(0,-23,19,0x1e5879,glass);
+  add(head,round,0x173950,0,0,-25,16,16,5,0,0,0,glass);
   add(head,round,0x90daff,-3,4,-26,6,3,1);
   let spray, lamps, sprayTime=0;
   const nozzles=[];
@@ -46,7 +48,7 @@ function createFleetDrone(T,id){
     // Smoked canopy, lower battery cassette and forward binocular vision sensors.
     add(model,round,0x424950,0,2,0,115,87,197);
     add(model,round,rubber,0,19,-11,109,76,170);
-    add(model,round,0x28333b,0,23,-10,105,73,166);
+    add(model,round,0x28333b,0,23,-10,105,73,166,0,0,0,glass);
     body(0x454b50,0,-25,35,69,54,127);
     body(rubber,0,-28,96,63,41,13);
     body(steel,0,-27,104,34,14,3);
@@ -54,11 +56,14 @@ function createFleetDrone(T,id){
     for(const side of [-1,1]){
       body(carbon,side*29,-55,69,10,14,24);
       add(model,round,carbon,side*30,20,-76,31,32,33);
-      add(model,tube,0x122333,side*30,20,-91,17,5,17,Math.PI/2);
+      add(model,tube,0x122333,side*30,20,-91,17,5,17,Math.PI/2,0,0,glass);
       // Seat the forward status strip in the canopy lip above the sensors.
       body(carbon,side*22,30,-70,15,8,19,-.36,side*.18);
       body(accent,side*22,33,-72,11,3,15,-.36,side*.18,0,lights);
       for(let i=0;i<6;i++)body(rubber,side*50,0,-18+i*7,9,18,3,.3);
+      for(let i=0;i<6;i++)body(steel,side*52,8,-18+i*7,5,2,3,.3);
+      body(carbon,side*38,-32,32,8,19,48);
+      for(const z of [16,49])body(steel,side*42,-29,z,3,5,5);
     }
     body(carbon,0,26,-81,39,10,12);
     body(accent,0,26,-87,33,3,2,0,0,0,lights);
@@ -85,6 +90,11 @@ function createFleetDrone(T,id){
         body(steel,side*40,15,14,4,45,72);
         for(const z of [-15,43])body(carbon,side*41,20,z,5,44,5);
         body(0x3b484e,side*21,-22,50,19,27,22);
+        // Recessed tank ribs and the supply line down to the pump.
+        for(const z of [-5,9,23,37])body(0xc3c5bd,side*43,17,z,3,31,3);
+        body(rubber,side*33,-15,43,6,30,6,0,0,side*.32);
+        body(steel,side*29,-27,46,8,6,9);
+        for(let i=0;i<4;i++)body(carbon,side*31,-24+i*5,52,3,2,13);
       }
       // Both centrifugal atomizers share a single particle draw.
       const geometry=new T.BufferGeometry();
@@ -112,12 +122,12 @@ function createFleetDrone(T,id){
         body(steel,x,39,72,22,4,10);
         for(let i=0;i<5;i++)body(0x697278,x,39,12+i*9,29,3,4);
         add(model,tube,rubber,x,19,-92,14,6,14,Math.PI/2);
-        add(model,tube,0x324863,x,19,-96,10,2,10,Math.PI/2);
+        add(model,tube,0x324863,x,19,-96,10,2,10,Math.PI/2,0,0,glass);
         body(carbon,side*23,-8,-69,8,35,13);
       }
       add(head,box,carbon,0,0,0,65,37,32);
       for(const x of [-21,21]){
-        lens(x,-18,17,steel);lens(x,-21,14,x<0?0x21192d:0x142b34);
+        lens(x,-18,17,steel);lens(x,-21,14,x<0?0x21192d:0x142b34,glass);
         add(head,round,0x89a9c0,x-2,2,-24,4,3,1);
       }
       body(carbon,0,46,-36,48,21,35);
@@ -163,6 +173,8 @@ function createFleetDrone(T,id){
     const dx=s*(race?88:farm?98:112), dz=end*(race?78:91);
     const length=Math.hypot(dx,dz), yaw=Math.atan2(dx,dz);
     cylinder(hinge,race?carbon:accent,0,0,0,22,18);
+    cylinder(hinge,steel,0,10,0,12,3);
+    add(hinge,box,rubber,0,12,0,8,1,2);
     if(farm){
       add(hinge,tube,carbon,dx/2,0,dz/2,14,length,14,Math.PI/2,yaw);
       add(hinge,box,steel,dx*.24,0,dz*.24,18,17,17,0,yaw);
@@ -177,6 +189,8 @@ function createFleetDrone(T,id){
     }else{
       add(hinge,box,race?0x41494f:accent,dx/2,0,dz/2,22,16,length,0,yaw);
       add(hinge,box,race?accent:carbon,dx*.76,0,dz*.76,23,17,9,0,yaw);
+      add(hinge,box,carbon,dx*.46,8,dz*.46,10,2,length*.48,0,yaw);
+      for(const t of [.23,.68])cylinder(hinge,steel,dx*t,10,dz*t,6,3);
       if(race&&end<0){
         add(hinge,box,carbon,dx,-32,dz+4,11,54,15,-.16);
         add(hinge,box,rubber,dx,-59,dz+8,13,6,19);
@@ -187,6 +201,15 @@ function createFleetDrone(T,id){
     cylinder(hinge,0xd48042,dx,11,dz,26,6);
     cylinder(hinge,rubber,dx,18,dz,29,9);
     cylinder(hinge,steel,dx,24,dz,18,4);
+    // Motor cooling slots and fasteners stay attached to the folding joint.
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      add(hinge,box,carbon,dx+Math.sin(a)*14,16,dz+Math.cos(a)*14,3,7,3,0,a);
+    }
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+Math.PI/4;
+      cylinder(hinge,steel,dx+Math.sin(a)*10,23,dz+Math.cos(a)*10,4,3);
+    }
     add(hinge,tube,end<0?0xff3730:0x23ff75,dx,-10,dz,25,5,25,0,0,0,lights);
     const hub=group(hinge,dx,28,dz), radius=race?99:farm?124:112;
     const rest=Math.atan2(dz,-dx);
