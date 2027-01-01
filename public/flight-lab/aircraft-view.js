@@ -9,7 +9,24 @@ function createAircraftView(T, renderer, button) {
   edge.position.set(1,.7,-1);
   scene.add(new T.HemisphereLight(0xeef7ff, 0xb2ac99, 1.08), sun, edge);
   const modes = ['Chase','Front','FPV'];
-  const fpv=document.getElementById('fpv');
+  const fpv=document.getElementById('fpv'), lens=document.getElementById('lens');
+  // Full-frame equivalent focal lengths. The M30T uses the endpoints of its zoom lens.
+  const optics={mavic:[24,70,166],rescue:[24,113,405]};
+  let lenses, focal=0;
+  function updateLens(){
+    lens.hidden=!lenses||mode!==2;
+    if(lens.hidden)return;
+    lens.textContent=lenses[focal]+' mm';
+    lens.title='Switch lens to '+lenses[(focal+1)%lenses.length]+' mm (Z)';
+  }
+  function cycleLens(){
+    if(!lenses)return;
+    if(mode!==2){setMode(2);return;}
+    focal=(focal+1)%lenses.length;
+    updateLens();
+    document.getElementById('view').focus({preventScroll:true});
+  }
+  lens.onclick=cycleLens;
   let mode = 0, external = 0;
   function select(id,label) {
     if(active)scene.remove(active.model);
@@ -19,11 +36,13 @@ function createAircraftView(T, renderer, button) {
     active.power(true);
     active.motors(true);
     name=label;
+    lenses=optics[id];focal=0;
     external=0;
     setMode(id==='fpv'?2:0);
   }
   function setMode(next) {
     mode=next;
+    updateLens();
     if(mode!==2)external=mode;
     fpv.setAttribute('aria-pressed',String(mode===2));
     document.querySelector('.cross').hidden=mode!==2;
@@ -58,7 +77,7 @@ function createAircraftView(T, renderer, button) {
     renderer.render(scene,camera);
     renderer.autoClear=true;
   }
-  return {draw,cycle,select,payload(on){active.payload?.(on);},get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
+  return {draw,cycle,select,cycleLens,get zoom(){return mode===2&&lenses?lenses[focal]/24:1;},payload(on){active.payload?.(on);},get firstPerson(){return mode===2;},get angle(){return mode===1 ? Math.PI-.55 : 0;}};
 }
 
 

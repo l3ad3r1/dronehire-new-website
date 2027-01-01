@@ -62,10 +62,10 @@ async function start(){
   // Approximate rotor-tip footprints in metres. The close-up models are
   // framed independently so the same checklist works across aircraft sizes.
   const fleet={
-    mavic:{name:'DJI Mavic 3 Pro',description:'Three-camera gimbal',footprint:[.50,.55]},
+    mavic:{name:'DJI Mavic 3 Pro',description:'24 / 70 / 166 mm · Z for lenses',footprint:[.50,.55]},
     fpv:{name:'DJI FPV',description:'Assisted · boost to 140 km/h',footprint:[.312,.255]},
     agri:{name:'DJI Agras T25',description:'20 L tank · dual atomizers',footprint:[2.675,2.585],tool:'Spray'},
-    rescue:{name:'DJI Matrice 30T',description:'Search · spotlight accessory',footprint:[.94,.84],tool:'Light'}
+    rescue:{name:'DJI Matrice 30T',description:'24–405 mm · Z for lenses',footprint:[.94,.84],tool:'Light'}
   };
   for(const [id,profile] of Object.entries(fleet))profile.kmh=CityDynamics.normalKmh(id);
   let droneId='mavic';
@@ -247,6 +247,7 @@ async function start(){
       return;
     }
     if(e.code==='KeyR'){if(!e.repeat)prepare();return;}
+    if(e.code==='KeyZ' && !e.repeat)aircraft.cycleLens();
     if(e.code==='KeyV' && !e.repeat)aircraft.cycle();
     if(e.code==='KeyF' && !e.repeat)payload.click();
     if(e.code==='KeyP' && !e.repeat)el('fpv').click();
@@ -266,13 +267,14 @@ async function start(){
       street.yaw+=(e.clientX-drag.x)*.004;
       street.pitch=clamp(street.pitch-(e.clientY-drag.y)*.004,-1.4,1.4);
     }else{
-      flight.yaw+=(e.clientX-drag.x)*.004;
-      pitch=clamp(pitch-(e.clientY-drag.y)*.004,-1.54,1.25);
+      const sensitivity=.004/aircraft.zoom;
+      flight.yaw+=(e.clientX-drag.x)*sensitivity;
+      pitch=clamp(pitch-(e.clientY-drag.y)*sensitivity,-1.54,1.25);
     }
     drag.x=e.clientX;drag.y=e.clientY;
   };
   view.onlostpointercapture=()=>{drag=null;};
-  view.onwheel=e=>{if(phase==='fly'&&e.altKey){e.preventDefault();pitch=clamp(pitch-e.deltaY*.001,-1.54,1.25);}};
+  view.onwheel=e=>{if(phase==='fly'&&e.altKey){e.preventDefault();pitch=clamp(pitch-e.deltaY*.001/aircraft.zoom,-1.54,1.25);}};
   const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
   let last=performance.now(),hudTime=0;
   function frame(now){
@@ -298,10 +300,13 @@ async function start(){
     const firstPerson=phase==='fly'&&aircraft.firstPerson;
     const racing=firstPerson&&droneId==='fpv';
     const fov=(camera.aspect<1?78:60)+(racing?24:firstPerson?12:0);
-    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
+    const zoom=firstPerson?aircraft.zoom:1;
+    if(camera.fov!==fov||camera.zoom!==zoom){
+      camera.fov=fov;camera.zoom=zoom;camera.updateProjectionMatrix();
+    }
     const look=racing?clamp(pitch+.22*flight.pitch,-1.54,1.4):pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
-    else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:-.024*flight.yawRate,'YXZ');
+    else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:firstPerson?0:-.024*flight.yawRate,'YXZ');
     if(beam?.visible){
       beam.position.set(x,y,z);
       beam.target.position.set(x+Math.sin(yaw)*Math.cos(pitch),y+Math.sin(pitch),z-Math.cos(yaw)*Math.cos(pitch));
