@@ -80,6 +80,7 @@ dialog.pf-dialog{margin:auto;padding:0;border:1px solid #ffffff32;border-radius:
  .pf-dialog:has(.pf-fleet) .pf-stage{height:max(210px,calc(96dvh - 252px))}
 }
 @media(max-width:360px){
+ .pf-fleet label,.pf-fleet span{font-size:9px;letter-spacing:0}
  .pf-dialog:has(.pf-fleet) .pf-strip{gap:3px}
  .pf-dialog:has(.pf-fleet) .pf-strip span{font-size:9px}
  .pf-dialog:has(.pf-fleet) .pf-foot{flex-wrap:wrap}

@@ -59,12 +59,15 @@ async function start(){
   const T=THREE, view=el('view');
   const lowPower=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||
     (matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<800);
+  // Approximate rotor-tip footprints in metres. The close-up models are
+  // framed independently so the same checklist works across aircraft sizes.
   const fleet={
-    mavic:{name:'DJI Mavic 3 Pro',description:'Stabilized camera flight',kmh:43,size:1},
-    fpv:{name:'Vector FPV',description:'Wide view · boost to 180 km/h',kmh:120,size:.63},
-    agri:{name:'Kisan AG',description:'Heavy lift · water spray',kmh:22,size:3.6,tool:"Spray"},
-    rescue:{name:'Beacon SAR',description:'Fast search · spotlight',kmh:58,size:1.5,tool:"Light"}
+    mavic:{name:'DJI Mavic 3 Pro',description:'Three-camera gimbal',footprint:[.50,.55]},
+    fpv:{name:'DJI FPV',description:'Assisted · boost to 140 km/h',footprint:[.312,.255]},
+    agri:{name:'DJI Agras T25',description:'20 L tank · dual atomizers',footprint:[2.675,2.585],tool:'Spray'},
+    rescue:{name:'DJI Matrice 30T',description:'Search · spotlight accessory',footprint:[.94,.84],tool:'Light'}
   };
+  for(const [id,profile] of Object.entries(fleet))profile.kmh=CityDynamics.normalKmh(id);
   let droneId='mavic';
   const renderer=new T.WebGLRenderer({canvas:view,antialias:!lowPower,alpha:false,powerPreference:'high-performance'});
   renderer.outputEncoding=T.sRGBEncoding;
@@ -306,7 +309,7 @@ async function start(){
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();
-    aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].size);
+    aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].footprint);
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);

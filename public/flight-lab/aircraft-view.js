@@ -109,11 +109,12 @@ function createAircraftShadow(T,scene,world){
   mesh.name='Aircraft ground shadow';
   mesh.visible=false;
   scene.add(mesh);
-  return (flying,x,y,z,yaw,size=1)=>{
+  return (flying,x,y,z,yaw,footprint)=>{
     const p=flying&&aircraftShadowPoint(world,x,y,z);
     mesh.visible=!!p;
     if(!p)return;
-    mesh.scale.setScalar(size);
+    // The four disks span 63.6 by 70.8 pixels of the 128-pixel mask.
+    mesh.scale.set(footprint[0]*128/63.6,1,footprint[1]*128/70.8);
     mesh.position.set(p.x,p.y+.018,p.z);
     const tile=world.tiles.get(tileKey(p.x,p.z));
     const u=p.x-tile.cx,v=p.z-tile.cz;
