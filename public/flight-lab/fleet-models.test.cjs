@@ -84,3 +84,45 @@ test('Matrice rear propellers sit beneath their booms and spin opposite adjacent
   });
   assert.deepEqual(Array.from(turns),[1,-1,-1,1]);
 });
+ 
+test('rotors spool smoothly, respond to thrust and coast to a crisp stop',()=>{
+  const drone=make(T,'fpv');
+  const hub=drone.arms[0].hub;
+  const start=hub.rotation.y;
+  drone.update(.05);
+  const first=hub.rotation.y-start;
+  drone.update(.05);
+  const second=hub.rotation.y-start-first;
+  assert.ok(Math.abs(second)>Math.abs(first));
+  drone.update(1,0,{thrust:8.829});
+  const a=hub.rotation.y;
+  drone.update(.1,0,{thrust:8.829});
+  const hover=Math.abs(hub.rotation.y-a);
+  const b=hub.rotation.y;
+  drone.update(.5,0,{thrust:17.658});
+  assert.ok(Math.abs(hub.rotation.y-b)/.5>hover/.1);
+  drone.motors(false);
+  const stopped=hub.rotation.y;
+  drone.update(.1);
+  assert.notEqual(hub.rotation.y,stopped);
+  drone.update(3);
+  const settled=hub.rotation.y;
+  drone.update(.1);
+  assert.ok(Math.abs(hub.rotation.y-settled)<1e-8);
+  drone.power(false);
+  drone.update(.5);
+  assert.ok(Math.abs(hub.rotation.y-settled)<1e-8);
+});
+
+test('folding immediately stops rotor motion and rate inputs differentiate motors',()=>{
+  const drone=make(T,'agri');
+  drone.update(1);
+  const before=drone.arms.map(a=>a.hub.rotation.y);
+  drone.update(.1,0,{thrust:8.829,rollRate:2,pitchRate:1,yawRate:.5});
+  const speeds=drone.arms.map((a,i)=>Math.abs(a.hub.rotation.y-before[i]));
+  assert.ok(Math.max(...speeds)-Math.min(...speeds)>.1);
+  drone.arms[0].setExtension(0);
+  const stopped=drone.arms.map(a=>a.hub.rotation.y);
+  drone.update(.5);
+  assert.deepEqual(drone.arms.map(a=>a.hub.rotation.y),stopped);
+});

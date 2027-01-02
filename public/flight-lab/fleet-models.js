@@ -12,7 +12,7 @@ function createFleetDrone(T,id){
   const glass=new T.MeshPhongMaterial({vertexColors:true,shininess:115,specular:0xb9dded});
   const lights=new T.MeshBasicMaterial({vertexColors:true});
   const prop=new T.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false});
-  const haze=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide});
+  const haze=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const box=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16);
   const round=new T.SphereGeometry(.5,16,10), disc=new T.CircleGeometry(1,32);
   const group=(parent,x,y,z)=>{
@@ -229,7 +229,7 @@ function createFleetDrone(T,id){
     add(model,tube,steel,0,59,-54,13,4,13,Math.PI/2);
     add(model,tube,0xffeac2,0,59,-56,10,2,10,Math.PI/2,0,0,lamps);
   }
-  let powered=true, spinning=true;
+  let powered=true, spinning=true, rotorSpeed=0;
   function payload(on){
     const enabled=!!on&&powered&&spinning;
     if(lamps)lamps.color.setScalar(enabled?1:.045);
@@ -254,7 +254,9 @@ function createFleetDrone(T,id){
   function motors(on){
     spinning=!!on&&powered&&arms.every(a=>a.extension===1&&a.blades===1);
     if(!spinning)payload(false);
-    haze.visible=spinning;prop.opacity=spinning?.5:1;prop.depthWrite=!spinning;
+    if(!powered||!arms.every(a=>a.extension===1&&a.blades===1)){
+      rotorSpeed=0;haze.opacity=0;prop.opacity=1;prop.depthWrite=true;
+    }
   }
   function power(on){
     powered=!!on;lights.color.setScalar(powered?1:.035);
@@ -319,11 +321,31 @@ function createFleetDrone(T,id){
     const rest=Math.atan2(inverted?-dz:dz,-dx);
     hub.name='Propeller';hub.rotation.y=rest;
     cylinder(hub,rubber,0,0,0,12,10);
-    add(hub,disc,carbon,0,0,0,radius,radius,1,-Math.PI/2,0,0,haze);
-    // Motion blur at the blade tips shares the translucent rotor batch.
-    const rim=new T.RingGeometry(radius*.93,radius,32);
-    add(hub,rim,steel,0,.2,0,1,1,1,-Math.PI/2,0,0,haze);
-    rim.dispose();
+    // Short tapered arcs trail each blade. Their gaps keep the rotor readable
+    // at oblique angles without the flicker of a solid transparent disc.
+    const count=race?3:2, direction=(inverted?-1:1)*s*end;
+    for(let bladeIndex=0;bladeIndex<count;bladeIndex++){
+      for(const [r,span,width] of [[.93,1.18,.025],[.72,.77,.018]]){
+        const positions=[],normals=[],indices=[],steps=12;
+        const startAngle=Math.PI/2+(bladeIndex-(count-1)/2)*2*Math.PI/count;
+        for(let j=0;j<=steps;j++){
+          const t=j/steps,a=startAngle-direction*span*t;
+          const w=radius*width*Math.sin(Math.PI*t);
+          for(const d of [-w,w]){
+            const rad=radius*r+d;
+            positions.push(Math.sin(a)*rad,.25,Math.cos(a)*rad);
+            normals.push(0,1,0);
+          }
+          if(j){const k=j*2;indices.push(k-2,k-1,k,k-1,k+1,k);}
+        }
+        const arc=new T.BufferGeometry();
+        arc.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        arc.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+        arc.setIndex(indices);
+        add(hub,arc,steel,0,0,0,1,1,1,0,0,0,haze);
+        arc.dispose();
+      }
+    }
     const leaves=[];
     for(let i=0;i<(race?3:2);i++){
       const leaf=group(hub,0,i-1,0);leaves.push(leaf);
@@ -366,9 +388,28 @@ function createFleetDrone(T,id){
     geometry.setIndex(indices);parent.add(new T.Mesh(geometry,mat));
   }
   for(const shape of [box,tube,round,disc])shape.dispose();
-  return {model,arms,power,motors,payload,update(dt,pitch=0){
+  return {model,arms,power,motors,payload,update(dt,pitch=0,flight){
     if(spray?.visible)sprayWater(dt);
     head.rotation.x=race?.28:T.MathUtils.clamp(pitch,-Math.PI/2,.55);
-    if(spinning)for(const arm of arms)arm.hub.rotation.y+=arm.axis*arm.sign*dt*(race?68:farm?32:42);
+    // Exponential response gives the motors a smooth start and coast down.
+    const thrust=Number.isFinite(flight?.thrust)?flight.thrust: .9*9.81;
+    const target=spinning?T.MathUtils.clamp(Math.sqrt(Math.max(0,thrust)/(.9*9.81)),.35,1.45):0;
+    const elapsed=Math.max(0,dt), response=spinning?5:8;
+    const previous=rotorSpeed, decay=Math.exp(-response*elapsed);
+    rotorSpeed=target+(previous-target)*decay;
+    // Integrate the response over the frame to keep rotation stable across rates.
+    const travel=target*elapsed+(previous-target)*(1-decay)/response;
+    const blur=T.MathUtils.clamp((rotorSpeed-.12)/.7,0,1);
+    haze.opacity=.16*blur;
+    prop.opacity=1-.58*blur;
+    prop.depthWrite=blur<.1;
+    for(const arm of arms){
+      const x=arm.hinge.position.x, z=arm.hinge.position.z;
+      const pitchRate=Number.isFinite(flight?.pitchRate)?flight.pitchRate:0;
+      const rollRate=Number.isFinite(flight?.rollRate)?flight.rollRate:0;
+      const yawRate=Number.isFinite(flight?.yawRate)?flight.yawRate:0;
+      const correction=T.MathUtils.clamp(1+Math.sign(z)*pitchRate*.07-Math.sign(x)*rollRate*.07+arm.sign*yawRate*.045,.75,1.25);
+      arm.hub.rotation.y+=arm.axis*arm.sign*travel*(race?68:farm?32:42)*correction;
+    }
   }};
 }
