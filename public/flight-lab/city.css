@@ -185,3 +185,13 @@ body[data-scenario="rescue"] #traffic-preview > :is(label,select,#traffic-status
 #drill-marker{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:26px;height:26px;
   pointer-events:none;border:2px solid #98edf4;box-shadow:0 0 3px #000,inset 0 0 3px #000}
 body:not([data-phase="fly"]) #drill-marker{display:none}
+
+#flight-review{border-top:1px solid #ffffff35;margin-top:7px;max-width:245px}
+#flight-review summary{cursor:pointer;padding:9px 0 4px;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+#review-mode{float:right;color:#98edf4}
+#review-stats{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:6px 0}
+#review-stats dt{color:#d2d5d8;font-weight:400}
+#review-stats dd{margin:0;text-align:right;color:#83e8bd;font-variant-numeric:tabular-nums}
+#review-tip{margin:7px 0 0;color:#ffbc97;font:500 12px/1.4 var(--dh-body,Arial)}
+#drill.complete #drill-tools{justify-content:flex-end}
+#drill.complete #drill-repeat{border-color:var(--dh-orange);color:#ffbc97}
