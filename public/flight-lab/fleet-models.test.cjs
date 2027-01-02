@@ -84,7 +84,7 @@ test('Matrice rear propellers sit beneath their booms and spin opposite adjacent
   });
   assert.deepEqual(Array.from(turns),[1,-1,-1,1]);
 });
- 
+
 test('rotors spool smoothly, respond to thrust and coast to a crisp stop',()=>{
   const drone=make(T,'fpv');
   const hub=drone.arms[0].hub;
@@ -125,4 +125,19 @@ test('folding immediately stops rotor motion and rate inputs differentiate motor
   const stopped=drone.arms.map(a=>a.hub.rotation.y);
   drone.update(.5);
   assert.deepEqual(drone.arms.map(a=>a.hub.rotation.y),stopped);
+});
+
+test('positive pitch and roll speed up the lifting side of the airframe',()=>{
+  for(const id of ['fpv','agri','rescue']){
+    const drone=make(T,id);
+    function motion(rates){
+      const start=drone.arms.map(a=>a.hub.rotation.y);
+      drone.update(.1,0,rates);
+      return drone.arms.map((a,i)=>Math.abs(a.hub.rotation.y-start[i]));
+    }
+    const pitch=motion({pitchRate:1});
+    assert.ok(pitch[0]>pitch[2]&&pitch[1]>pitch[3],id);
+    const roll=motion({rollRate:1});
+    assert.ok(roll[1]>roll[0]&&roll[3]>roll[2],id);
+  }
 });

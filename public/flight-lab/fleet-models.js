@@ -14,7 +14,7 @@ function createFleetDrone(T,id){
   const prop=new T.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false});
   const haze=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const box=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16);
-  const round=new T.SphereGeometry(.5,16,10), disc=new T.CircleGeometry(1,32);
+  const round=new T.SphereGeometry(.5,16,10);
   const group=(parent,x,y,z)=>{
     const part=new T.Group();
     parent.add(part);part.position.set(x,y,z);
@@ -387,7 +387,7 @@ function createFleetDrone(T,id){
       geometry.setAttribute(key,new T.Float32BufferAttribute(values,3));
     geometry.setIndex(indices);parent.add(new T.Mesh(geometry,mat));
   }
-  for(const shape of [box,tube,round,disc])shape.dispose();
+  for(const shape of [box,tube,round])shape.dispose();
   return {model,arms,power,motors,payload,update(dt,pitch=0,flight){
     if(spray?.visible)sprayWater(dt);
     head.rotation.x=race?.28:T.MathUtils.clamp(pitch,-Math.PI/2,.55);
@@ -400,15 +400,17 @@ function createFleetDrone(T,id){
     // Integrate the response over the frame to keep rotation stable across rates.
     const travel=target*elapsed+(previous-target)*(1-decay)/response;
     const blur=T.MathUtils.clamp((rotorSpeed-.12)/.7,0,1);
-    haze.opacity=.16*blur;
+    haze.visible=blur>0;
+    haze.opacity=.21*blur;
     prop.opacity=1-.58*blur;
     prop.depthWrite=blur<.1;
+    const pitchRate=Number.isFinite(flight?.pitchRate)?flight.pitchRate:0;
+    const rollRate=Number.isFinite(flight?.rollRate)?flight.rollRate:0;
+    const yawRate=Number.isFinite(flight?.yawRate)?flight.yawRate:0;
+    // Positive pitch raises the nose (-Z), positive roll lifts the right side (+X).
     for(const arm of arms){
-      const x=arm.hinge.position.x, z=arm.hinge.position.z;
-      const pitchRate=Number.isFinite(flight?.pitchRate)?flight.pitchRate:0;
-      const rollRate=Number.isFinite(flight?.rollRate)?flight.rollRate:0;
-      const yawRate=Number.isFinite(flight?.yawRate)?flight.yawRate:0;
-      const correction=T.MathUtils.clamp(1+Math.sign(z)*pitchRate*.07-Math.sign(x)*rollRate*.07+arm.sign*yawRate*.045,.75,1.25);
+      const {x,z}=arm.hinge.position;
+      const correction=T.MathUtils.clamp(1-Math.sign(z)*pitchRate*.07+Math.sign(x)*rollRate*.07+arm.sign*yawRate*.045,.75,1.25);
       arm.hub.rotation.y+=arm.axis*arm.sign*travel*(race?68:farm?32:42)*correction;
     }
   }};

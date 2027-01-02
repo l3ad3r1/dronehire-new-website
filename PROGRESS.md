@@ -2,7 +2,7 @@
 
 ## Rotor motion
 
-- Connected the flight dynamics to the external camera models. In progress: rotor speed, motion trails and low-altitude shadows. Next verify the three redesigned aircraft in flight and run simulator tests.
+- Connected the flight dynamics to the external camera models. Added progressive motor speed, blade-tip trails and projected banked shadows for the three redesigned models. Chase and Front checks passed. Next verify final integration and full tests.
 
 ## Airframe redesign
 
