@@ -12,7 +12,11 @@ function siteOffset(site){
 const tileIndex=x=>Math.floor(x/tileSize+.5);
 const tileKey=(x,z)=>tileIndex(x)+'_'+tileIndex(z);
 const owners=new Map(Object.keys(mapSites).map(site=>[tileKey(...siteOffset(site)),site]));
-const inMap=(x,z)=>x>=-3400&&z>=-3400&&x<=13400&&z<=13400;
+// Standalone agricultural exercise southwest of the streamed city.
+const farmCenter=[-12500,12500];
+const farmKey=tileKey(...farmCenter);
+const inMap=(x,z)=>Math.abs(x-farmCenter[0])<=1000&&Math.abs(z-farmCenter[1])<=1000||
+  x>=-3400&&z>=-3400&&x<=13400&&z<=13400;
 
 function prepareTileMonuments(site,data,mask){
   const [dx,dz]=data.offset;
@@ -91,6 +95,7 @@ function disposeTile(tile){
 
 function createCityMap(T,scene,launches,changed,traffic,lowPower=false){
   const tiles=new Map(),loading=new Map(),retryAt=new Map();
+  let farmTile;
   let wanted=new Set(),previousX=Infinity,previousZ=Infinity;
   async function get(url){
     const res=await fetch(url);
@@ -111,6 +116,19 @@ function createCityMap(T,scene,launches,changed,traffic,lowPower=false){
   }
   async function build(key){
     const [cx,cz]=key.split('_').map(v=>Number(v)*tileSize);
+    if(key===farmKey){
+      if(!farmTile){
+        const group=new T.Group();
+        group.position.set(cx,0,cz);
+        const {clearance,radar}=createFarmField(T,group);
+        const world={ground:()=>0,clearance,obstacle:clearance,roads:[],update(){}};
+        farmTile={world,group,radar,cx,cz};
+      }
+      tiles.set(key,farmTile);
+      scene.add(farmTile.group);
+      changed();
+      return;
+    }
     const prefix='map/'+key;
     signNames??=get('map/local-signs.json').catch(error=>{signNames=null;throw error;});
     const [data,surface,details,profiles,heights,signs,infill,google,extra]=await Promise.all([
@@ -170,8 +188,12 @@ function createCityMap(T,scene,launches,changed,traffic,lowPower=false){
       if(wanted.has(key))continue;
       // Hysteresis prevents repeated construction when hovering on a boundary.
       if(Math.abs(x-tile.cx)<2600&&Math.abs(z-tile.cz)<2600&&tiles.size<=6)continue;
-      traffic?.removeTile(key);
-      disposeTile(tile);tiles.delete(key);
+      if(tile===farmTile)scene.remove(tile.group);
+      else{
+        traffic?.removeTile(key);
+        disposeTile(tile);
+      }
+      tiles.delete(key);
     }
   }
   function stream(x,z){

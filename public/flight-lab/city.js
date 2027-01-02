@@ -1,6 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const farmSite=19,rescueSite=20;
 const locations=[
   // x, z, preview altitude, heading, gimbal angle, optional district
   [585,830,79,-33,-13],
@@ -21,10 +22,12 @@ const locations=[
   [9000,3012,25,-90,-11],
   [10026,7180,15,180,-12],
   [9340,8479,12,-90,-10],
-  [10227,7231,15,166,-12]
-].map(([x,z,h,yaw,pitch,site])=>{
+  [10227,7231,15,166,-12],
+  [...farmCenter,18,0,-18],
+  [5660,1590,25,0,-26]
+].map(([x,z,h,yaw,pitch,site],index)=>{
   const [dx,dz]=siteOffset(site);
-  return [x+dx,z+dz,h+(site?0:56),yaw,pitch,site];
+  return [x+dx,z+dz,h+(site||index===farmSite?0:56),yaw,pitch,site];
 });
 
 function makeRadar(world){
@@ -86,11 +89,22 @@ async function start(){
   const site=locations[initial][5];
   const launch=Number(new URLSearchParams(location.search).get('launch'));
   let home=locations[launch]&&locations[launch][5]===site?launch:initial;
+  let cityHome=home<farmSite?home:initial;
+  let incident,exercise;
+  const flightLabel=()=>home===farmSite?'HYDERABAD  /  TRAINING FARM':
+    home===rescueSite?'HYDERABAD  /  NIGHT RESCUE DRILL':'HYDERABAD  /  FREE FLIGHT';
   let destination=null,loadingPad=true;
   const sky=createSky(T,scene,lowPower);
   const updateSkyline=createSkyline(T,scene);
   const traffic=createStreetLife(T,scene,[]);
   const world=createCityMap(T,scene,locations,()=>{redraw=true;},traffic,lowPower);
+  const terrainClearance=world.clearance;
+  world.clearance=(x,z)=>{
+    const h=terrainClearance(x,z);
+    if(!incident?.visible)return h;
+    const dx=x-incident.position.x,dz=z-incident.position.z;
+    return Math.abs(dx)<40&&Math.abs(dz)<60?Math.max(h,exercise.clearance(dx,dz)):h;
+  };
   const aircraftShadow=createAircraftShadow(T,scene,world);
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
@@ -164,14 +178,14 @@ async function start(){
     view.focus({preventScroll:true});
   }
   function toggleStreet(){
-    if(phase==='prepare')return;
+    if(phase==='prepare'||home===farmSite)return;
     stopInput();
     if(engaged)setPayload(false);
     street=street?null:streetCamera(world.tiles,x,z,yaw);
     phase=street?'street':'fly';
     document.body.dataset.phase=phase;
     el('street-tools').hidden=!street;
-    document.querySelector('.identity small').textContent=street?'HYDERABAD  /  STREET LEVEL':'HYDERABAD  /  FREE FLIGHT';
+    document.querySelector('.identity small').textContent=street?'HYDERABAD  /  STREET LEVEL':flightLabel();
     el('street-mode').textContent=street?'Return to drone':'Street level';
     if(street){
       // Keep the building in sight when switching from flight to the pavement.
@@ -192,6 +206,14 @@ async function start(){
     const id=++selection;
     stopInput();loadingPad=true;
     home=index;destination=null;
+    if(index<farmSite)cityHome=index;
+    const farm=index===farmSite,night=index===rescueSite;
+    document.body.dataset.scenario=farm?'farm':night?'rescue':'city';
+    document.querySelector('.identity small').textContent=flightLabel();
+    // Flight navigation offers only destinations reachable from this map.
+    for(const option of el('places').options){
+      option.hidden=option.value!=='reset'&&(farm!==(option.index===farmSite)||option.index===rescueSite&&!night);
+    }
     el('route').textContent='';
     el('places').selectedIndex=index;
     const p=locations[index];
@@ -199,6 +221,15 @@ async function start(){
     el('loading').querySelector('p').textContent='Preparing '+el('places').selectedOptions[0].text+'…';
     await world.prepare(p[0],p[1]);
     if(id!==selection)return;
+    sky.userData.setNight(night);
+    if(night&&!incident){
+      incident=new T.Group();
+      const [cx,cz]=p;
+      incident.position.set(cx,0,cz);
+      exercise=createRescueScene(T,incident,(u,v)=>world.ground(cx+u,cz+v));
+      scene.add(incident);
+    }
+    if(incident)incident.visible=night;
     [x,z]=p; yaw=p[3]*rad;pitch=p[4]*rad;
     pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
@@ -208,6 +239,7 @@ async function start(){
   let pending;
   const checklist=createPreflight({
     remote,lowPower,fleet,allowSkip:true,locations:Array.from(el('places').options,o=>o.text),
+    defaultLocation(id){return id==='agri'?farmSite:id==='rescue'?rescueSite:cityHome;},
     onAircraft(id){document.body.dataset.aircraft=id;},
     onLocation(index){
       pending=preview(index);
@@ -229,6 +261,8 @@ async function start(){
       phase='fly';y=pad+height;pitch=index===18 ? -.06 : index>=15 ? .19 : index===14 ? .20 : index===6 ? -.30 : index===13 ? .065 : index===11 ? .17 : locations[index][5] ? .19 : -.035;
       if(id==='fpv')pitch=-.07;
       if(id==='rescue'||id==='agri')pitch=-.38;
+      if(index===farmSite)pitch=-.10;
+      if(index===rescueSite)pitch=-.045;
       Object.assign(flight,{x,y,z,yaw});
       document.body.dataset.phase=phase;
       view.focus();
@@ -354,6 +388,7 @@ async function start(){
     aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].footprint,droneId==='mavic'?null:flight);
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
+    if(incident?.visible)exercise.update(dt);
     renderer.render(scene,camera);
     if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);
     if(now-hudTime>90){

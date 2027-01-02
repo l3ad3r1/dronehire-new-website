@@ -160,6 +160,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches, lowPow
     mask.beginPath();mask.arc(x,z,18,0,Math.PI*2);mask.fill();
   }
   // Keep the open forecourts clear of procedurally scattered granite and trees.
+  // Keep trees and rocks clear of the emergency response exercise.
+  if(east===5000 && south===2500)mask.fillRect(624,-970,72,74);
   if(east===10000 && south===2500)mask.fillRect(-1110,467,127,92);
   if(east===10000 && south===7500){
     mask.fillRect(-5,-335,65,86);

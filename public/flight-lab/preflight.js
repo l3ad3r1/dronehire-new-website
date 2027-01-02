@@ -41,7 +41,7 @@ function preflightTurnDelta(from,to){
   return Math.atan2(Math.sin(to-from),Math.cos(to-from));
 }
 
-function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,onAircraft,lowPower=false,allowSkip=false,battery=()=>100}){
+function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,onAircraft,defaultLocation,lowPower=false,allowSkip=false,battery=()=>100}){
   const T=THREE, dialog=document.createElement('dialog');
   dialog.className='pf-dialog';
   dialog.setAttribute('aria-label','Mavic 3 Pro preflight');
@@ -134,7 +134,15 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
       const label=document.createElement('label'),radio=document.createElement('input');
       radio.type='radio';radio.name='pf-aircraft';radio.value=id;radio.checked=id==='mavic';
       radio.setAttribute('aria-label',profile.name+' · Normal mode '+profile.kmh+' km/h');
-      radio.onchange=()=>{selectAircraft(id);reset();};
+      radio.onchange=()=>{
+        selectAircraft(id);
+        const index=defaultLocation?.(id);
+        if(index!=null&&index!==site.selectedIndex){
+          site.selectedIndex=index;
+          onLocation(index);
+        }
+        reset();
+      };
       const speed=document.createElement('span');
       speed.textContent='N '+profile.kmh+' km/h';
       label.append(radio,names[id],speed);

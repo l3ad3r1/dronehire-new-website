@@ -161,3 +161,7 @@ body[data-phase="fly"] #water-tank:not([hidden]){
 #water-tank.low #water-value{color:#ffad7e}
 #refill{grid-column:1/-1;justify-content:center;font:inherit;background:#392316;border-color:var(--dh-orange);border-radius:2px}
 #fleet-tools #payload:disabled{opacity:.55;cursor:default}
+
+body[data-scenario="farm"] #traffic-preview > :is(label,select,#traffic-status),
+body[data-scenario="farm"] #street-mode,
+body[data-scenario="farm"] #street-view{display:none}

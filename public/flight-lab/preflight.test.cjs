@@ -210,3 +210,21 @@ test('DJI FPV checks fixed mounts, fits tri-blade props and resets without foldi
   assert.match(copy.innerHTML,/Unfold the arms/);
   assert.ok(mounts.mavic.every(a=>a.extension===0));
 });
+
+test('aircraft change previews its default site once and allows manual override',()=>{
+  const {create,options,radios,elements,buttons,launches}=preflightFixture();
+  const changes=[];
+  const fleet={mavic:{name:'Camera'},agri:{name:'Agras'},rescue:{name:'M30T'}};
+  const pf=create({...options,fleet,allowSkip:true,locations:['City','Field','Rescue'],
+    defaultLocation:id=>({mavic:0,agri:1,rescue:2})[id],onLocation:i=>changes.push(i)});
+  pf.open(0);
+  radios[1].onchange();
+  assert.equal(elements.select.selectedIndex,1);
+  radios[2].onchange();
+  assert.equal(elements.select.selectedIndex,2);
+  elements.select.selectedIndex=0;
+  elements.select.onchange();
+  buttons[0].onclick();
+  assert.deepEqual(changes,[1,2,0]);
+  assert.deepEqual(launches,[[0,2,'rescue']]);
+});
