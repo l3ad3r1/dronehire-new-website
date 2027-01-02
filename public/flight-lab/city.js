@@ -339,7 +339,7 @@ async function start(){
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();
-    aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].footprint);
+    aircraftShadow(phase==='fly',x,y,z,yaw,fleet[droneId].footprint,droneId==='mavic'?null:flight);
     updateSkyline(street?.x??x,street?.z??z,world.tiles);
     world.update(dt,street?.x??x,street?.z??z,renderer,camera);
     renderer.render(scene,camera);

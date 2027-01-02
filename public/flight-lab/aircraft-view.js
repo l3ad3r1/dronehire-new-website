@@ -111,6 +111,18 @@ function aircraftShadowPoint(world,x,y,z){
   }
 }
 
+// Project a rotor-plane axis along the same sunlight as the shadow centre.
+// Project each axis separately to retain shear during steep banks.
+function projectShadowAxis(axis,slopeX,slopeZ){
+  const denominator=1+.54*slopeX+.26*slopeZ;
+  if(denominator<.25)return false;
+  const drop=(axis.y-slopeX*axis.x-slopeZ*axis.z)/denominator;
+  axis.x+=.54*drop;
+  axis.y-=drop;
+  axis.z+=.26*drop;
+  return true;
+}
+
 function createAircraftShadow(T,scene,world){
   // A metre-wide mask leaves space for the penumbra around the four rotors.
   const mask=document.createElement('canvas');
@@ -140,7 +152,8 @@ function createAircraftShadow(T,scene,world){
   mesh.name='Aircraft ground shadow';
   mesh.visible=false;
   scene.add(mesh);
-  return (flying,x,y,z,yaw,footprint)=>{
+  const rotation=new T.Euler(),right=new T.Vector3(),aft=new T.Vector3();
+  return (flying,x,y,z,yaw,footprint,flight)=>{
     const p=flying&&aircraftShadowPoint(world,x,y,z);
     mesh.visible=!!p;
     if(!p)return;
@@ -151,8 +164,20 @@ function createAircraftShadow(T,scene,world){
     const u=p.x-tile.cx,v=p.z-tile.cz;
     const slopeX=tile.world.ground(u+.5,v)-tile.world.ground(u-.5,v);
     const slopeZ=tile.world.ground(u,v+.5)-tile.world.ground(u,v-.5);
-    mesh.rotation.set(Math.atan(slopeZ),0,-Math.atan(slopeX));
-    mesh.rotateY(-yaw);
+    mesh.matrixAutoUpdate=!flight;
+    if(flight){
+      rotation.set(flight.pitch,-yaw,flight.roll,'YXZ');
+      right.set(mesh.scale.x,0,0).applyEuler(rotation);
+      aft.set(0,0,mesh.scale.z).applyEuler(rotation);
+      if(!projectShadowAxis(right,slopeX,slopeZ)||!projectShadowAxis(aft,slopeX,slopeZ)){
+        mesh.visible=false;return;
+      }
+      mesh.matrix.makeBasis(right,mesh.up,aft).setPosition(mesh.position);
+      mesh.matrixWorldNeedsUpdate=true;
+    }else{
+      mesh.rotation.set(Math.atan(slopeZ),0,-Math.atan(slopeX));
+      mesh.rotateY(-yaw);
+    }
     material.map=maps[p.height<4?0:p.height<9?1:p.height<15?2:3];
     material.opacity=.62*(1-T.MathUtils.smoothstep(p.height,6,24));
   };
