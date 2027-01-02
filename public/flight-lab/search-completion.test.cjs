@@ -31,3 +31,21 @@ test('all three survivors can be confirmed from clear airborne viewpoints',()=>{
   });
   assert.equal(drill.step(blocked,.1),'All survivors located');
 });
+
+test('search report records interrupted holds and blocked light time',()=>{
+  let obstruction=0;
+  const scene={targets:[{x:0,y:0,z:-10}],resetFound(){},setFound(){}};
+  const drill=createSearchDrill(scene,()=>obstruction);
+  const view={x:0,y:5,z:0,yaw:0,pitch:Math.atan2(-5,10),engaged:true};
+  drill.step(view,.5);
+  drill.step({...view,engaged:false},.2);
+  obstruction=10;
+  drill.step(view,.75);
+  obstruction=0;
+  drill.step(view,1.5);
+  assert.deepEqual(drill.report(),{
+    stats:[['Interrupted holds',1],['Blocked light time','0.8 s']],
+    tip:'Climb or move sideways when the beam is blocked.'
+  });
+  assert.equal(drill.count,1);
+});

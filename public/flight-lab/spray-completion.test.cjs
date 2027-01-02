@@ -44,3 +44,30 @@ test('Agras can fly all three marked lanes with real terrain contact',()=>{
   assert.equal(drill.step({...flight,engaged:false,speed:0}),'Field complete');
   assert.ok(water>0,'a full field fits within the simulated tank');
 });
+
+test('Spray report tracks simulated flow and time outside marked lanes',()=>{
+  const drill=createSprayDrill();
+  const sample={x:0,y:3,z:-5.5,engaged:true,speed:2};
+  drill.step(sample,10);
+  drill.step({...sample,x:2},3);
+  drill.step({...sample,z:-51},2);
+  drill.step({...sample,engaged:false},20);
+  assert.deepEqual(drill.report().stats,[
+    ['Simulated water used','1.5 L'],['Off-lane spray','5.0 s']
+  ]);
+  assert.match(drill.report().tip,/Switch spray off/);
+});
+
+test('Spray report stops accumulating after field completion',()=>{
+  const drill=createSprayDrill();
+  for(let lane=0;lane<3;lane++)for(let metre=0;metre<45;metre++){
+    drill.step({x:lane*5,y:3,z:-5.5-metre,engaged:true,speed:2},.2);
+  }
+  const report=drill.report();
+  assert.deepEqual(report.stats,[
+    ['Simulated water used','2.7 L'],['Off-lane spray','0.0 s']
+  ]);
+  drill.step({x:30,y:3,z:0,engaged:true,speed:2},10);
+  assert.deepEqual(drill.report(),report);
+  assert.match(report.tip,/aligned/);
+});
