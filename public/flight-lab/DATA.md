@@ -108,3 +108,7 @@ In free flight press Z to enter FPV on either camera-equipped inspection model. 
 In Mavic and Matrice FPV, use the tilt slider to frame a shot. Press H for the horizon or B to look straight down. Switching focal lengths eases the zoom unless reduced motion is enabled.
 
 During the propeller check, drag around the selected hub to turn the blades through 180 degrees or use **Turn blades**. Inspect the model before confirming. Drag outside the dashed circle to orbit the view.
+
+### Utility practice
+
+Press F or use the payload button. The Agras starts with 20 L of simulated water. The 6 L/min training preset drains only during spraying. When empty, return to the launch pad and relaunch to refill. The Matrice light follows camera pitch and heading. Its illumination is simulated without shadow casting.

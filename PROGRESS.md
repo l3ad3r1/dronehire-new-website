@@ -2,7 +2,7 @@
 
 ## Utility payloads
 
-- Connected a 20 L simulated water tank with automatic shutoff and refill at launch. Added a reusable Matrice searchlight with soft edges. Next check spray motion and the hosted local page with both payloads.
+- Connected a 20 L simulated water tank with automatic shutoff and refill at launch. Added a reusable Matrice searchlight with soft edges. Verified spray, pause, empty cutoff with a reduced test tank, refill and visible deck illumination in Chromium. All 159 tests passed and four aircraft launched in touch emulation. Local only. Next deploy when requested.
 
 ## Rotor motion
 

@@ -271,7 +271,9 @@ function createFleetDrone(T,id){
       const geometry=(layer?droplets:spray).geometry;
       const points=geometry.attributes.position, alpha=geometry.attributes.lifeAlpha;
       for(let i=0;i<points.count;i++){
-        const seed=i*1.618034+layer*.37;
+        // Use a separate sequence for emission time so particles of the
+        // same age fan out around the nozzle instead of forming a spiral.
+        const seed=i*Math.SQRT2+layer*.37;
         const phase=(sprayTime*(layer?1.6:1.35)+seed)%1;
         const age=phase/(layer?1.6:1.35);
         const angle=i*2.39996+layer;
