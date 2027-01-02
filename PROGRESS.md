@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Aircraft launch sites
+
+- Agras T25 selects a simulated outskirts farm. Matrice 30T selects a fictional night rescue drill on the Hyderabad map. Manual site choices remain available. Completed local verification with 165 tests and Chromium launches from Madhapur through farm, night, farm and back to Madhapur, including a manual override. No deployment in progress. Next deploy when requested.
+
 ## Utility payloads
 
 - Connected a 20 L simulated water tank with automatic shutoff and refill at launch. Added a reusable Matrice searchlight with soft edges. Verified spray, pause, empty cutoff with a reduced test tank, refill and visible deck illumination in Chromium. All 159 tests passed and four aircraft launched in touch emulation. Local only. Next deploy when requested.
