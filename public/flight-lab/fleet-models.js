@@ -75,7 +75,7 @@ function createFleetDrone(T,id){
     add(parent,round,0x131d27,x,y,z-3,d*.45,d*.45,2,0,0,0,glass);
     add(parent,round,0x97b8cd,x-d*.09,y+d*.11,z-4,d*.07,d*.045,.4);
   }
-  let spray, lamps, sprayTime=0;
+  let spray, droplets, lamps, spotlight, sprayTime=0;
   const nozzles=[];
   if(race){
     // Narrow arched nose, smoked canopy and a lower battery that protrudes aft.
@@ -150,18 +150,38 @@ function createFleetDrone(T,id){
     for(const z of [-31,31])strut(model,carbon,[-41,-39,z],[41,-39,z],4);
     body(steel,0,-37,0,32,14,67);
     strut(model,0xb1b5b3,[0,-38,-25],[0,-38,25],21);
-    // Both centrifugal atomizers share a single particle draw.
-    const geometry=new T.BufferGeometry();
-    const positions=new T.BufferAttribute(new Float32Array(320*3),3);
-    positions.setUsage(T.DynamicDrawUsage);
-    geometry.setAttribute('position',positions);
-    spray=new T.Points(geometry,new T.PointsMaterial({
-      size:2.3,sizeAttenuation:false,color:0xb4eeff,transparent:true,opacity:.68,depthWrite:false
-    }));
-    spray.name='Water spray';
-    spray.visible=false;
-    spray.frustumCulled=false;
-    model.add(spray);
+    // Two soft particle layers share a radial texture. Per-particle alpha fades
+    // the mist in at the atomizer and out as droplets disperse.
+    const pixels=new Uint8Array(32*32*4);
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+      const i=(y*32+x)*4, r=Math.hypot((x+.5)/16-1,(y+.5)/16-1);
+      pixels[i]=pixels[i+1]=pixels[i+2]=255;
+      pixels[i+3]=Math.round(255*Math.pow(Math.max(0,1-r*r),3));
+    }
+    const texture=new T.DataTexture(pixels,32,32,T.RGBAFormat);
+    texture.magFilter=texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
+    function particleLayer(count,size,opacity,name){
+      const geometry=new T.BufferGeometry();
+      for(const [key,dimension] of [['position',3],['lifeAlpha',1]]){
+        const attribute=new T.BufferAttribute(new Float32Array(count*dimension),dimension);
+        attribute.setUsage(T.DynamicDrawUsage);geometry.setAttribute(key,attribute);
+      }
+      const material=new T.PointsMaterial({
+        size,sizeAttenuation:true,map:texture,color:0xd5ebf1,transparent:true,opacity,depthWrite:false
+      });
+      material.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute float lifeAlpha; varying float vLifeAlpha;\n'+shader.vertexShader
+          .replace('#include <begin_vertex>','#include <begin_vertex>\n vLifeAlpha = lifeAlpha;');
+        shader.fragmentShader='varying float vLifeAlpha;\n'+shader.fragmentShader
+          .replace('#include <alphatest_fragment>','diffuseColor.a *= vLifeAlpha;\n #include <alphatest_fragment>');
+      };
+      const points=new T.Points(geometry,material);
+      points.name=name;points.frustumCulled=false;
+      return points;
+    }
+    spray=particleLayer(640,.085,.24,'Water spray');
+    droplets=particleLayer(240,.014,.55,'Water droplets');
+    spray.add(droplets);spray.visible=false;model.add(spray);
   }else{
     lamps=new T.MeshBasicMaterial({vertexColors:true});
     lamps.color.setScalar(.045);
@@ -225,9 +245,11 @@ function createFleetDrone(T,id){
     for(let i=0;i<9;i++)add(head,box,carbon,-17+i*4,-20,0,2,3,15);
     // Compact auxiliary searchlight on the dorsal mounting rail.
     body(carbon,0,48,-42,23,10,24);
-    body(0x42464a,0,59,-45,19,14,19);
-    add(model,tube,steel,0,59,-54,13,4,13,Math.PI/2);
-    add(model,tube,0xffeac2,0,59,-56,10,2,10,Math.PI/2,0,0,lamps);
+    spotlight=group(model,0,59,-45);
+    spotlight.name='Spotlight pitch pivot';
+    add(spotlight,box,0x42464a,0,0,0,19,14,19);
+    add(spotlight,tube,steel,0,0,-9,13,4,13,Math.PI/2);
+    add(spotlight,tube,0xffeac2,0,0,-11,10,2,10,Math.PI/2,0,0,lamps);
   }
   let powered=true, spinning=true, rotorSpeed=0;
   function payload(on){
@@ -238,18 +260,32 @@ function createFleetDrone(T,id){
       if(!enabled)sprayTime=0;
     }
   }
-  function sprayWater(dt){
-    sprayTime+=dt*2.3;
-    const points=spray.geometry.attributes.position;
-    for(let i=0;i<points.count;i++){
-      const phase=(sprayTime+i*.618034)%1;
-      const age=phase>sprayTime?0:phase;
-      const x=nozzles[i%nozzles.length];
-      const spread=age*(12+i%47);
-      points.setXYZ(i,x+Math.cos(i*2.3)*spread,-49-age*(120+180*age),
-        138+Math.sin(i*2.3)*spread+age*age*42);
+  function sprayWater(dt,flight){
+    sprayTime+=Math.max(0,dt);
+    const yaw=flight?.yaw||0, sn=Math.sin(yaw), cs=Math.cos(yaw);
+    const vx=flight?.vx||0, vz=flight?.vz||0;
+    const right=vx*cs+vz*sn, aft=-vx*sn+vz*cs;
+    const pitch=flight?.pitch||0, roll=flight?.roll||0;
+    const gx=-Math.sin(roll), gy=-Math.cos(pitch)*Math.cos(roll), gz=Math.sin(pitch);
+    for(let layer=0;layer<2;layer++){
+      const geometry=(layer?droplets:spray).geometry;
+      const points=geometry.attributes.position, alpha=geometry.attributes.lifeAlpha;
+      for(let i=0;i<points.count;i++){
+        const seed=i*1.618034+layer*.37;
+        const phase=(sprayTime*(layer?1.6:1.35)+seed)%1;
+        const age=phase/(layer?1.6:1.35);
+        const angle=i*2.39996+layer;
+        const spread=(.22+.78*((i*37%101)/100))*age*430;
+        // Air resistance leaves a wake behind a moving aircraft.
+        const lag=1000*(age-.18*(1-Math.exp(-age/.18)));
+        const fall=age*(1050+age*1150)*(.8+(i%19)/48);
+        const x=nozzles[i%nozzles.length];
+        points.setXYZ(i,x+Math.cos(angle)*spread+gx*fall-right*lag,
+          -49+gy*fall,138+Math.sin(angle)*spread+gz*fall-aft*lag);
+        alpha.setX(i,age>sprayTime?0:Math.min(1,age*35)*Math.pow(1-phase,1.35));
+      }
+      points.needsUpdate=true;alpha.needsUpdate=true;
     }
-    points.needsUpdate=true;
   }
   function motors(on){
     spinning=!!on&&powered&&arms.every(a=>a.extension===1&&a.blades===1);
@@ -389,7 +425,8 @@ function createFleetDrone(T,id){
   }
   for(const shape of [box,tube,round])shape.dispose();
   return {model,arms,power,motors,payload,update(dt,pitch=0,flight){
-    if(spray?.visible)sprayWater(dt);
+    if(spray?.visible)sprayWater(dt,flight);
+    if(spotlight)spotlight.rotation.x=T.MathUtils.clamp(pitch,-Math.PI/2,.55);
     head.rotation.x=race?.28:T.MathUtils.clamp(pitch,-Math.PI/2,.55);
     // Exponential response gives the motors a smooth start and coast down.
     const thrust=Number.isFinite(flight?.thrust)?flight.thrust: .9*9.81;

@@ -141,3 +141,36 @@ test('positive pitch and roll speed up the lifting side of the airframe',()=>{
     assert.ok(roll[1]>roll[0]&&roll[3]>roll[2],id);
   }
 });
+
+test('Agras mist fades and trails motion in the aircraft frame',()=>{
+  const drone=make(T,'agri');
+  const mist=drone.model.getObjectByName('Water spray');
+  const drops=drone.model.getObjectByName('Water droplets');
+  assert.ok(mist.material.map && drops.material.map);
+  assert.ok(mist.geometry.attributes.lifeAlpha);
+  const shader={vertexShader:'void main() { #include <begin_vertex> }',
+    fragmentShader:'void main() { #include <alphatest_fragment> }'};
+  mist.material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader,/vLifeAlpha = lifeAlpha/);
+  assert.match(shader.fragmentShader,/diffuseColor.a \*= vLifeAlpha/);
+  drone.payload(true);
+  drone.update(.3);
+  const stationary=mist.geometry.attributes.position.array.slice();
+  drone.payload(false);drone.payload(true);
+  drone.update(.3,0,{vx:0,vz:-5,yaw:0,pitch:0,roll:0});
+  const moving=mist.geometry.attributes.position.array;
+  assert.ok(moving[2]>stationary[2]);
+  assert.ok(mist.geometry.attributes.lifeAlpha.array.some(a=>a>0&&a<1));
+  drone.payload(false);
+  assert.equal(mist.visible,false);
+});
+
+test('Matrice spotlight pivots with camera pitch',()=>{
+  const drone=make(T,'rescue');
+  const pivot=drone.model.getObjectByName('Spotlight pitch pivot');
+  assert.ok(pivot);
+  drone.update(.1,-.7);
+  assert.equal(pivot.rotation.x,-.7);
+  drone.update(.1,-5);
+  assert.equal(pivot.rotation.x,-Math.PI/2);
+});
