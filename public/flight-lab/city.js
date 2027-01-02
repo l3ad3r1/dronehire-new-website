@@ -113,11 +113,8 @@ async function start(){
     payload.setAttribute('aria-pressed',String(engaged));
     payload.textContent=tool?tool+(engaged?' ON':' OFF'):'';
     payload.title='Toggle '+(tool||'payload')+' (F)';
-    if(engaged&&droneId==='rescue'&&!beam){
-      beam=new T.SpotLight(0xfff4d4,5,110,.22,.64,1.4);
-      scene.add(beam,beam.target);
-    }
-    if(beam)beam.visible=engaged&&droneId==='rescue';
+    if(engaged&&droneId==='rescue'&&!beam)beam=createSearchlight(T,scene);
+    beam?.setEnabled(engaged&&droneId==='rescue');
   }
   payload.onclick=()=>{
     if(phase!=='fly'||payload.hidden)return;
@@ -350,10 +347,7 @@ async function start(){
     const look=racing?clamp(pitch+.22*flight.pitch,-1.54,1.4):pitch;
     if(street)camera.rotation.set(street.pitch,-street.yaw,0,'YXZ');
     else camera.rotation.set(look,-yaw+aircraft.angle,racing?flight.roll*.68:firstPerson?0:-.024*flight.yawRate,'YXZ');
-    if(beam?.visible){
-      beam.position.set(x,y,z);
-      beam.target.position.set(x+Math.sin(yaw)*Math.cos(pitch),y+Math.sin(pitch),z-Math.cos(yaw)*Math.cos(pitch));
-    }
+    if(engaged&&droneId==='rescue')beam.update(x,y,z,yaw,pitch);
     sky.position.copy(camera.position);
     sky.userData.update(dt,camera.position.y);
     camera.updateMatrixWorld();

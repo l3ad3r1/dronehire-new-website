@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Utility payloads
+
+- Connected a 20 L simulated water tank with automatic shutoff and refill at launch. Added a reusable Matrice searchlight with soft edges. Next check spray motion and the hosted local page with both payloads.
+
 ## Rotor motion
 
 - Connected the flight dynamics to the external camera models. Added progressive motor speed, blade-tip trails and projected banked shadows for the three redesigned models. All 155 simulator tests passed. Chromium verified forward flight, climbing and braking in Chase and Front for all three, plus a fixed banked Agras view at 2.3 m. Local only. Next deploy when requested.
