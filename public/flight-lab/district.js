@@ -214,7 +214,8 @@ function createDistrict(T, scene, data, relief, surface, shops, launches, lowPow
   terrain.computeVertexNormals();
   const tex=new T.CanvasTexture(canvas);
   tex.anisotropy=4;tex.encoding=T.sRGBEncoding;
-  const soil=new T.MeshLambertMaterial({map:tex});
+  // Evaluate the narrow searchlight per pixel even on widely spaced terrain vertices.
+  const soil=new T.MeshPhongMaterial({map:tex,specular:0x000000});
   // Separate the shoulder from the asphalt before applying close-range detail.
   const paving=document.createElement('canvas');
   paving.width=paving.height=canvas.width;

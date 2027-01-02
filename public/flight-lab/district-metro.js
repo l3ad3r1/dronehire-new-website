@@ -34,10 +34,10 @@ function createMetro(T, scene, lines, ground, roads) {
 
   // Bake coloured faces into a few meshes per tile.
   const materials = {
-    concrete: new T.MeshLambertMaterial({color:0xada99f}),
-    steel: new T.MeshLambertMaterial({color:0x63696b}),
-    sleepers: new T.MeshLambertMaterial({color:0x79726b}),
-    bed: new T.MeshLambertMaterial({color:0x777570})
+    concrete: new T.MeshPhongMaterial({specular:0x000000,color:0xada99f}),
+    steel: new T.MeshPhongMaterial({specular:0x000000,color:0x63696b}),
+    sleepers: new T.MeshPhongMaterial({specular:0x000000,color:0x79726b}),
+    bed: new T.MeshPhongMaterial({specular:0x000000,color:0x777570})
   };
   const batches=new Map();
   function face(kind,tile,a,b,c,d) {

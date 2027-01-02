@@ -11,7 +11,7 @@
     function setEnabled(on){
       enabled=!!on;
       // Keep the light in the scene so switching it does not recompile shaders.
-      light.intensity=enabled?5:0;
+      light.intensity=enabled?.85:0;
     }
     function update(x,y,z,yaw,pitch){
       if(!enabled)return;
