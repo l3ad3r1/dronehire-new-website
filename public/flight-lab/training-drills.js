@@ -19,7 +19,22 @@ function createSprayDrill(){
     if(covered===135)return 'Field complete';
     return rows[lane].includes(0)?'Spraying lane '+(lane+1):'Lane '+(lane+1)+' complete';
   }
-  return {rows,step,get count(){return covered;},total:135};
+  function nextTarget(x,z){
+    let best=Infinity,target=null;
+    rows.forEach((row,lane)=>{
+      for(let j=0;j<row.length;j++){
+        if(row[j])continue;
+        const dx=lane*5-x,dz=-5.5-j-z;
+        const d=dx*dx+dz*dz;
+        if(d<best){
+          best=d;
+          target={x:lane*5,y:.6,z:-5.5-j,label:'Lane '+(lane+1)};
+        }
+      }
+    });
+    return target;
+  }
+  return {rows,step,nextTarget,get count(){return covered;},total:135};
 }
 
 function createSearchDrill(scene,clearance){
@@ -57,7 +72,16 @@ function createSearchDrill(scene,clearance){
     active=-1;held=0;
     return found.size===scene.targets.length?'All survivors located':'Survivor located';
   }
-  return {step,get count(){return found.size;},total:scene.targets.length,get held(){return held;}};
+  function nextTarget(x,z){
+    let best=Infinity,target=null;
+    scene.targets.forEach((person,i)=>{
+      if(found.has(i))return;
+      const d=Math.hypot(person.x-x,person.z-z);
+      if(d<best){best=d;target={...person,label:'Search'};}
+    });
+    return target;
+  }
+  return {step,nextTarget,get count(){return found.size;},total:scene.targets.length,get held(){return held;}};
 }
 
 if(typeof module!=='undefined')module.exports={createSprayDrill,createSearchDrill};

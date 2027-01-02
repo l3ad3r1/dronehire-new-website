@@ -13,6 +13,7 @@ test('coverage rejects misses, duplicate passes, excessive speed and altitude',(
   assert.equal(drill.count,1);
   for(const x of [0,5,10])for(let z=-49.9;z<-5;z+=1)drill.step({...pass,x,z});
   assert.equal(drill.count,135);
+  assert.equal(drill.nextTarget(0,0),null);
   assert.equal(drill.step(pass),'Field complete');
 });
 
@@ -33,9 +34,20 @@ test('search requires uninterrupted light on an unobstructed survivor',()=>{
   drill.step(aim,.51);
   drill.step(aim,2);
   assert.deepEqual(found,[0]);
+  assert.equal(drill.nextTarget(0,-20).x,20);
   drill.step({...aim,yaw:Math.PI/2},1.6);
   assert.deepEqual(found,[0,1]);
+  assert.equal(drill.nextTarget(0,0),null);
   assert.equal(drill.step(aim,.1),'All survivors located');
   createSearchDrill(scene,()=>0);
   assert.deepEqual(found,[]);
+});
+
+test('guidance points to a missed metre and skips completed lanes',()=>{
+  const drill=createSprayDrill();
+  const pass={x:0,y:2,speed:4,engaged:true};
+  for(let z=-5;z>-50;z--)if(z!==-15)drill.step({...pass,z});
+  assert.equal(drill.nextTarget(0,-16).z,-15.5);
+  drill.step({...pass,z:-15});
+  assert.equal(drill.nextTarget(0,-16).x,5);
 });
