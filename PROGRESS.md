@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Guided completion and replay
+
+- Added optional guidance, a simulation timer, spray cutoff at full coverage and replay via preflight. All 172 tests passed including 135 m of spray with flight physics and all three survivor confirmations. Chromium completed the rescue drill and reopened preflight. Verified the farm guide in chase view. Local only. Next check the complete farm route on a touch device before release.
+
 ## Interactive field and rescue drills
 
 - Added three marked Agras lanes with unique metre coverage and a Matrice searchlight exercise with three survivors, line-of-sight checks and green confirmations. All 169 tests passed. Chromium verified partial spray coverage, a confirmed FPV sighting and clearing the HUD on Mavic launch. No deployment in progress. Next run full manual completion passes before release.
