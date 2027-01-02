@@ -11,7 +11,7 @@ test('Moinabad field builds a deterministic bounded instanced scene',()=>{
   assert.equal(field.root.parent,scene);
   assert.equal(field.clearance(0,0),0);
   assert.ok(field.clearance(45,13)>=4);
-  assert.ok(field.clearance(-18,12)>=2.9);
+  assert.ok(field.clearance(-11,-19)>=2.9);
   assert.ok(field.clearance(0,1020)>0);
   let instances=0,draws=0;
   field.root.traverse(m=>{

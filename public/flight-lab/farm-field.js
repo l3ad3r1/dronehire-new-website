@@ -1,11 +1,5 @@
 /* Moinabad training fields. Coordinates are metres in a 2.5 km tile. */
-const farmFieldTemplates=new WeakMap();
 function createFarmField(T,scene){
-  const cached=farmFieldTemplates.get(T);
-  if(cached){
-    const root=cached.root.clone(true);scene.add(root);
-    return {root,clearance:cached.clearance,radar:cached.radar};
-  }
   const root=new T.Group();root.name='Moinabad farmland';scene.add(root);
   let seed=19427;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -81,7 +75,7 @@ function createFarmField(T,scene){
   ridge.setIndex(ri);ridge.computeVertexNormals();
   const ridgeMat=new T.MeshLambertMaterial({side:T.DoubleSide});
   for(let i=-195;i<=195;i++){
-    instance('ridges',ridge,ridgeMat,i*1.25,.035,-124.5,1,1,240,random()<.5?0x577f31:0x668c35);
+    instance('ridges',ridge,ridgeMat,i*1.25,.035,-124.5,1,1,240,random()<.5?0x526e28:0x668c35);
   }
   // Individual leaves in the launch field are folded around a raised midrib.
   const leafGeo=new T.BufferGeometry(), verts=[],index=[];
@@ -97,6 +91,7 @@ function createFarmField(T,scene){
   leafGeo.setIndex(index);leafGeo.computeVertexNormals();
   const leafMat=new T.MeshLambertMaterial({side:T.DoubleSide});
   for(let row=-28;row<=28;row++)for(let z=-4.6;z>-56;z-=.82){
+    if(Math.abs(row*1.25+11)<1.8&&z>-22)continue;
     const scale=.75+random()*.48;
     instance('leaves',leafGeo,leafMat,row*1.25,.10,z+random()*.13,scale,scale,scale,
       random()<.5?0x65a33d:0x77ae46,0,random()*6.28);
@@ -122,6 +117,11 @@ function createFarmField(T,scene){
     if(random()<.72)tree(x,z,4+random()*4);
     if(random()<.38)tree(x+9,z,4+random()*3);
   }
+  // Shelter belt along the irrigation channel at the far edge of the rows.
+  for(let i=-12;i<=12;i++){
+    if(i===0||i===1||i===-5)continue;
+    tree(i*13+random()*5,-247,7+random()*8);
+  }
   // Pump house and tractor beside the near field.
   cube(45,.10,13,9,.20,7,0x82765d);
   cube(45,1.55,13,7,2.9,5,0xc2a878);
@@ -134,12 +134,12 @@ function createFarmField(T,scene){
   cube(39,.85,13,1.5,.55,.6,0x6f8171);
   cube(41,.35,13,4,.22,.22,0x69766a);
   obstacles.push({x:45,z:13,r:5,h:4});
-  const tx=-18,tz=12;
+  const tx=-11,tz=-19;
   cube(tx,1.1,tz,1.45,.45,3.2,0x425747);
-  cube(tx,1.55,tz-.8,1.3,.75,1.6,0x427c39);
+  cube(tx,1.55,tz-.8,1.3,.75,1.6,0xb94425);
   cube(tx,1.55,tz+.65,1.2,.18,1.25,0x343b30);
   cube(tx,1.95,tz+.8,.65,.55,.55,0x41392e);
-  cube(tx,2.8,tz+.6,1.85,.16,1.7,0x497841);
+  cube(tx,2.8,tz+.6,1.85,.16,1.7,0xb34a28);
   for(const sx of [-1,1]){
     cube(tx+sx*.72,2.1,tz+1.25,.07,1.3,.07,0x364037);
     for(const [z,r] of [[tz+.85,.78],[tz-1.1,.47]]){
@@ -161,7 +161,7 @@ function createFarmField(T,scene){
   for(const [kind,b] of batches){
     const mesh=new T.InstancedMesh(b.geo,b.mat,b.items.length);
     mesh.name=kind;
-    b.items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(c));});
+    b.items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(c).convertSRGBToLinear());});
     mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
   }
   // Spatial lookup keeps collision queries independent of the number of trees.
@@ -183,6 +183,5 @@ function createFarmField(T,scene){
   if(map){
     map.fillStyle='#695a45';map.fillRect(40,9,10,8);map.fillRect(tx-1.2,tz-2,2.4,4);
   }
-  farmFieldTemplates.set(T,{root,clearance,radar});
   return {clearance,root,radar};
 }
