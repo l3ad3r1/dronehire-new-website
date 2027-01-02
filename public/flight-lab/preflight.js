@@ -335,7 +335,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     });
     if(chosen>=0&&spinning>0){
       const delta=Math.min(spinning,dt*6);
-      arms[chosen].hub.rotation.y+=delta;spinning-=delta;
+      arms[chosen].hub.rotation.y+=delta*(arms[chosen].axis??1);spinning-=delta;
     }
     drone.update(dt,-.1);
     focus.set(0,.04+height,0);
@@ -357,7 +357,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
         v.copy(centre);v.x+=x;v.y+=y;v.z+=z;v.project(camera);
         return [(v.x+1)*w/2,(1-v.y)*h/2];
       };
-      const r=110*worldScale.x,[cx,cy]=screen(0,0,0),[x1,y1]=screen(r,0,0),[x2,y2]=screen(0,0,r);
+      const r=(arms[chosen].radius??110)*worldScale.x,[cx,cy]=screen(0,0,0),[x1,y1]=screen(r,0,0),[x2,y2]=screen(0,0,r);
       const xx=x1-cx,xy=y1-cy,zx=x2-cx,zy=y2-cy;
       rotorBasis={cx,cy,xx,xy,zx,zy};
       grip.style.transform='matrix('+[xx/100,xy/100,zx/100,zy/100,cx-xx-zx,cy-xy-zy].join(',')+')';
@@ -404,7 +404,7 @@ function createPreflight({remote,locations,onLocation,onLaunch,onCancel,fleet,on
     if(a===null){rotorDrag.angle=null;return;}
     if(rotorDrag.angle!==null){
       const delta=preflightTurnDelta(rotorDrag.angle,a);
-      arms[chosen].hub.rotation.y-=delta;recordTurn?.(delta);
+      arms[chosen].hub.rotation.y-=delta*(arms[chosen].axis??1);recordTurn?.(delta);
     }
     rotorDrag.angle=a;
   };

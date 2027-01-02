@@ -49,8 +49,10 @@ function createFleetDrone(T,id){
         }
       }
     });
-    const end=points.length/3-count;
-    for(let j=1;j<count-1;j++)indices.push(0,j+1,j,end,end+j,end+j+1);
+    // Separate cap normals keep the end faces flat without creasing the sides.
+    const start=points.length/3,end=start+count;
+    points.push(...points.slice(0,count*3),...points.slice(-count*3));
+    for(let j=1;j<count-1;j++)indices.push(start,start+j+1,start+j,end,end+j,end+j+1);
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     g.setIndex(indices);g.computeVertexNormals();
@@ -77,9 +79,9 @@ function createFleetDrone(T,id){
   const nozzles=[];
   if(race){
     // Narrow arched nose, smoked canopy and a lower battery that protrudes aft.
-    const graphite=0x45474b;
-    loft(model,graphite,[[-87,6,28,32],[-83,6,35,39],[-61,6,41,44],[-24,5,45,46],[23,4,43,43],[64,2,37,32],[85,-2,31,25],[89,-2,26,20]]);
-    loft(model,0x26282d,[[-78,33,19,8],[-61,34,31,18],[-28,34,38,23],[0,32,39,23],[38,27,36,18],[72,20,25,9],[77,18,16,5]],glass);
+    const graphite=0x37393d;
+    loft(model,graphite,[[-87,6,28,32],[-83,6,35,39],[-61,3,41,38],[-24,1,45,38],[23,2,43,37],[64,2,37,32],[85,-2,31,25],[89,-2,26,20]]);
+    loft(model,0x26282d,[[-78,33,23,8],[-61,32,36,17],[-28,31,43,22],[0,30,44,23],[38,25,40,18],[72,20,30,10],[77,18,16,5]],glass);
     loft(model,0x303134,[[-34,-36,28,10],[-25,-36,33,18],[68,-36,33,22],[90,-35,31,21],[96,-35,27,17]]);
     body(rubber,0,-34,96,43,24,3);
     body(0x48494c,0,-32,98,37,17,2);
@@ -101,11 +103,11 @@ function createFleetDrone(T,id){
     // Light guides embedded along the sides of the upper cover.
     for(const side of [-1,1])strut(model,0x85898d,[side*35,31,-53],[side*36,26,42],2);
   }else if(farm){
-    const ivory=0xd8d9d5;
+    const ivory=0xbec4c5;
     // Broad electronics tray over a stepped, translucent-looking central reservoir.
     loft(model,carbon,[[-66,10,26,10],[-57,10,40,13],[55,10,40,13],[64,10,30,11]]);
     loft(model,ivory,[[-76,19,25,12],[-73,20,33,15],[-54,21,39,17],[-19,24,37,17],[3,24,32,14]]);
-    loft(model,0xe6e6dc,[[-19,10,23,32],[-10,12,31,41],[4,12,32,45],[51,14,31,44],[62,16,27,38],[65,16,22,32]]);
+    loft(model,0xd1d3cc,[[-19,10,23,32],[-10,12,31,41],[4,12,32,45],[51,14,31,44],[62,16,27,38],[65,16,22,32]]);
     cylinder(model,0x56575a,-8,60,40,25,7);
     cylinder(model,0x404348,-8,64,40,27,4);
     for(let i=0;i<14;i++){
@@ -205,10 +207,10 @@ function createFleetDrone(T,id){
       add(head,tube,steel,x,y,-13,3,2,3,Math.PI/2);
     for(let i=0;i<9;i++)add(head,box,carbon,-17+i*4,-20,0,2,3,15);
     // Compact auxiliary searchlight on the dorsal mounting rail.
-    body(carbon,0,43,-42,23,8,24);
-    body(0x42464a,0,49,-45,19,10,19);
-    add(model,tube,steel,0,49,-54,13,4,13,Math.PI/2);
-    add(model,tube,0xffeac2,0,49,-56,10,2,10,Math.PI/2,0,0,lamps);
+    body(carbon,0,48,-42,23,10,24);
+    body(0x42464a,0,59,-45,19,14,19);
+    add(model,tube,steel,0,59,-54,13,4,13,Math.PI/2);
+    add(model,tube,0xffeac2,0,59,-56,10,2,10,Math.PI/2,0,0,lamps);
   }
   let powered=true, spinning=true;
   function payload(on){
@@ -308,7 +310,7 @@ function createFleetDrone(T,id){
     const leaves=[];
     for(let i=0;i<(race?3:2);i++){
       const leaf=group(hub,0,i-1,0);leaves.push(leaf);
-      // Twist and sweep increase toward the outer edge of each paddle.
+      // Taper the blade at the root and tip, with opposite pitch on paired rotors.
       const blade=group(leaf,0,0,0);
       blade.rotation.y=Math.PI/2;
       const r=radius;
@@ -318,7 +320,7 @@ function createFleetDrone(T,id){
       blade.rotation.x=.035;
       blade.rotation.z=.18*s*end;
     }
-    const arm={name:(end<0?'Front':'Rear')+(s<0?' left':' right'),hinge,hub,extension:1,sign:s*end,
+    const arm={name:(end<0?'Front':'Rear')+(s<0?' left':' right'),hinge,hub,radius,axis:inverted?-1:1,extension:1,sign:s*end,
       setExtension(t){
         if(race)return;
         this.extension=T.MathUtils.clamp(t,0,1);
@@ -350,6 +352,6 @@ function createFleetDrone(T,id){
   return {model,arms,power,motors,payload,update(dt,pitch=0){
     if(spray?.visible)sprayWater(dt);
     head.rotation.x=race?.28:T.MathUtils.clamp(pitch,-Math.PI/2,.55);
-    if(spinning)for(const arm of arms)arm.hub.rotation.y+=arm.sign*dt*(race?68:farm?32:42);
+    if(spinning)for(const arm of arms)arm.hub.rotation.y+=arm.axis*arm.sign*dt*(race?68:farm?32:42);
   }};
 }

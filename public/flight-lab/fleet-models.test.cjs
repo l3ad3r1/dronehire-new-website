@@ -66,3 +66,21 @@ test('water spray moves only when engaged and shuts off with motors',()=>{
   drone.payload(true);
   assert.equal(spray.visible,false);
 });
+
+test('Matrice rear propellers sit beneath their booms and spin opposite adjacent rotors in world space',()=>{
+  const drone=make(T,'rescue');
+  const axes=drone.arms.map(arm=>arm.axis);
+  assert.deepEqual(Array.from(axes),[1,1,-1,-1]);
+  const start=drone.arms.map(arm=>arm.hub.rotation.y);
+  drone.update(.01);
+  drone.model.updateMatrixWorld(true);
+  const turns=drone.arms.map((arm,i)=>{
+    const up=new T.Vector3(0,1,0).transformDirection(arm.hub.matrixWorld);
+    assert.equal(Math.sign(up.y),arm.axis);
+    const hubY=arm.hub.getWorldPosition(new T.Vector3()).y;
+    const boomY=arm.hinge.getWorldPosition(new T.Vector3()).y;
+    assert.equal(Math.sign(hubY-boomY),arm.axis);
+    return Math.sign((arm.hub.rotation.y-start[i])*up.y);
+  });
+  assert.deepEqual(Array.from(turns),[1,-1,-1,1]);
+});
