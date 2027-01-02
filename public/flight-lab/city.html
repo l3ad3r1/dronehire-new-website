@@ -11,6 +11,7 @@
 <body>
 <main id="flight-scene">
 <canvas id="view" aria-label="Mavic 3 Pro flight over Hyderabad" tabindex="0"></canvas>
+<div id="drill-marker" hidden aria-hidden="true"></div>
 <header>
   <div class="identity"><span class="logo">DRONE<span>HIRE</span></span><small>HYDERABAD &nbsp; / &nbsp; FREE FLIGHT</small></div>
   <div id="bearing" class="panel">NW 315°</div>
@@ -71,6 +72,12 @@
     <div><strong id="drill-name"></strong><span id="drill-score"></span></div>
     <canvas id="drill-map" width="400" height="60" aria-hidden="true"></canvas>
     <div id="drill-hint"></div>
+    <div id="drill-tools">
+      <button id="drill-assist" aria-pressed="false">Guide</button>
+      <span id="drill-direction"></span>
+      <time id="drill-time"></time>
+      <button id="drill-repeat" hidden>Fly again</button>
+    </div>
   </section>
 </div>
 <div id="street-tools" class="panel" hidden>

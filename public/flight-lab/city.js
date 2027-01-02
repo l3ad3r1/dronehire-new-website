@@ -118,7 +118,34 @@ async function start(){
     refill.hidden=litres>0;
     payload.disabled=droneId==='agri'&&litres===0;
   }
-  let drill,hint,refilling=false;
+  let drill,hint,refilling=false,elapsed=0,guided=false;
+  const assist=el('drill-assist'),marker=el('drill-marker'),direction=el('drill-direction');
+  const point=new T.Vector3();
+  assist.onclick=()=>{
+    guided=!guided;
+    assist.setAttribute('aria-pressed',String(guided));
+    view.focus({preventScroll:true});
+  };
+  el('drill-repeat').onclick=()=>prepare();
+  function guideDrill(){
+    const [cx,cz]=locations[home];
+    const next=guided&&drill.nextTarget(x-cx,z-cz);
+    marker.hidden=true;
+    if(!next){direction.textContent='';return;}
+    const dx=next.x+cx-x,dz=next.z+cz-z,range=Math.hypot(dx,dz);
+    const heading=(Math.round(Math.atan2(dx,-dz)/rad)+360)%360;
+    const tilt=Math.round(Math.atan2(next.y-y,range)/rad);
+    direction.textContent=drill.rows
+      ?next.label+(range>1?' · '+heading+'°':'')+'\n'+range.toFixed(1)+' m'
+      :'HDG '+heading+'°\nTilt '+tilt+'°';
+    // Float the lane cue above the crop in chase view, clear of the aircraft.
+    const cueHeight=drill.rows&&!aircraft.firstPerson?Math.max(next.y,y-.08*range):next.y;
+    point.set(next.x+cx,cueHeight,next.z+cz).project(camera);
+    if(point.z< -1||point.z>1||Math.abs(point.x)>.96||Math.abs(point.y)>.92)return;
+    marker.style.left=(50+50*point.x)+'%';
+    marker.style.top=(50-50*point.y)+'%';
+    marker.hidden=false;
+  }
   const panel=el('drill'),chart=el('drill-map').getContext('2d');
   refill.onclick=()=>{refilling=true;prepare();};
   function startDrill(){
@@ -127,13 +154,23 @@ async function start(){
     }else if(home===rescueSite&&droneId==='rescue'){
       drill=createSearchDrill(exercise,(u,v)=>world.clearance(incident.position.x+u,incident.position.z+v));
     }else drill=null;
+    if(!refilling||!drill?.rows)elapsed=0;
     refilling=false;
+    guided=false;
+    assist.setAttribute('aria-pressed','false');
+    marker.hidden=true;
+    direction.textContent='';
     panel.hidden=!drill;
     if(drill)el('drill-name').textContent=drill.rows?'Spray coverage':'Survivors';
   }
   function displayDrill(){
     const {rows,count,total}=drill;
-    panel.classList.toggle('complete',count===total);
+    const finished=count===total;
+    panel.classList.toggle('complete',finished);
+    el('drill-time').textContent=Math.floor(elapsed/60)+'m '+String(Math.floor(elapsed%60)).padStart(2,'0')+'s';
+    assist.hidden=finished;
+    el('drill-repeat').hidden=!finished;
+    guideDrill();
     el('drill-score').textContent=count+' / '+total+(rows?' m':'');
     el('drill-hint').textContent=!rows&&engaged&&!aircraft.firstPerson&&count<total&&!drill.held
       ?'Use FPV to aim · P':hint;
@@ -399,9 +436,14 @@ async function start(){
         forward,right:side,up,yaw:turn,aircraft:droneId,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
       },dt,contact);
       ({x,y,z,yaw}=flight);
-      if(drill){
+      if(drill&&drill.count<drill.total){
+        elapsed+=dt;
         const [cx,cz]=locations[home];
         hint=drill.step({x:x-cx,y,z:z-cz,yaw,pitch,engaged,speed:Math.hypot(flight.vx,flight.vz)},dt);
+        if(drill.count===drill.total&&drill.rows){
+          setPayload(false);
+          showWater();
+        }
       }
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.

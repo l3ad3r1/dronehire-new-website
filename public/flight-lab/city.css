@@ -175,3 +175,13 @@ body:not([data-phase="fly"]) #drill,#drill[hidden]{display:none}
 #drill.complete #drill-hint{color:#83e8bd}
 body[data-scenario="rescue"] #drill-map{height:6px;margin:7px 0}
 body[data-scenario="rescue"] #traffic-preview > :is(label,select,#traffic-status){display:none}
+
+#drill-tools{display:flex;align-items:center;gap:7px;margin-top:5px}
+#drill-tools button{font:inherit;border-radius:2px;height:30px;padding:0 8px}
+#drill-tools button[hidden],#drill-direction:empty{display:none}
+#drill-tools button[aria-pressed="true"]{border-color:#75e3ee;color:#98edf4}
+#drill-time{margin-left:auto;font-variant-numeric:tabular-nums}
+#drill-direction{color:#98edf4;white-space:pre-line;font-variant-numeric:tabular-nums}
+#drill-marker{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:26px;height:26px;
+  pointer-events:none;border:2px solid #98edf4;box-shadow:0 0 3px #000,inset 0 0 3px #000}
+body:not([data-phase="fly"]) #drill-marker{display:none}
