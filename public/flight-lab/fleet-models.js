@@ -8,7 +8,6 @@ function createFleetDrone(T,id){
   model.scale.setScalar(.001);
   model.name=race?'DJI FPV':farm?'DJI Agras T25':'DJI Matrice 30T';
   const carbon=0x20242a, rubber=0x101418, steel=0x85939a, white=0xf3f2e9;
-  const accent=race?0xe54e38:farm?0xdddcd2:0x878e95;
   const shell=new T.MeshPhongMaterial({vertexColors:true,shininess:32});
   const glass=new T.MeshPhongMaterial({vertexColors:true,shininess:115,specular:0xb9dded});
   const lights=new T.MeshBasicMaterial({vertexColors:true});
@@ -243,50 +242,62 @@ function createFleetDrone(T,id){
     if(!powered)motors(false);
   }
   for(const end of [-1,1])for(const s of [-1,1]){
-    const hinge=group(model,s*(race?38:42),race?0:end<0?11:-7,end*47);
-    const dx=s*(race?88:farm?98:112), dz=end*(race?78:91);
+    const front=end<0, inverted=!race&&!farm&&!front;
+    const hinge=group(model,s*(race?35:36),race?(front?-20:1):farm?(front?12:0):(front?-21:17),end*47);
+    const dx=s*(race?97:farm?104:118), dz=end*(race?49:91);
     const length=Math.hypot(dx,dz), yaw=Math.atan2(dx,dz);
-    cylinder(hinge,race?carbon:accent,0,0,0,22,18);
-    cylinder(hinge,steel,0,10,0,12,3);
-    add(hinge,box,rubber,0,12,0,8,1,2);
-    if(farm){
-      add(hinge,tube,carbon,dx/2,0,dz/2,14,length,14,Math.PI/2,yaw);
-      add(hinge,box,steel,dx*.24,0,dz*.24,18,17,17,0,yaw);
-      if(end===1){
-        nozzles.push(hinge.position.x+dx);
-        add(hinge,tube,0x52626c,dx/2,-10,dz/2,4,length,4,Math.PI/2,yaw);
-        cylinder(hinge,carbon,dx,-21,dz,13,30);
-        cylinder(hinge,steel,dx,-34,dz,24,8);
-        cylinder(hinge,rubber,dx,-39,dz,34,4);
-        cylinder(hinge,0xe99825,dx,-41,dz,28,2);
+    if(race){
+      const span=group(hinge,0,0,0);
+      span.rotation.y=yaw;
+      loft(span,0x393b3f,[[-8,0,12,9],[10,0,16,11],[length*.62,0,11,8],[length-3,0,13,9],[length+6,0,10,7]]);
+      if(front){
+        strut(hinge,0x34363b,[dx,0,dz],[dx,-39,dz+6],17,7);
+        strut(hinge,rubber,[dx,-38,dz+6],[dx,-42,dz+6],8,6);
+        add(hinge,box,0xe5ecf6,dx,-21,dz-3,3,27,2,-.24,0,0,lights);
       }
     }else{
-      add(hinge,box,race?0x41494f:accent,dx/2,0,dz/2,22,16,length,0,yaw);
-      add(hinge,box,race?accent:carbon,dx*.76,0,dz*.76,23,17,9,0,yaw);
-      add(hinge,box,carbon,dx*.46,8,dz*.46,10,2,length*.48,0,yaw);
-      for(const t of [.23,.68])cylinder(hinge,steel,dx*t,10,dz*t,6,3);
-      if(race&&end<0){
-        add(hinge,box,carbon,dx,-32,dz+4,11,54,15,-.16);
-        add(hinge,box,rubber,dx,-59,dz+8,13,6,19);
-        add(hinge,box,accent,dx,-42,dz-2,9,10,3,-.16,0,0,lights);
+      // Carbon tubes run between collars and individually hinged motor carriers.
+      const diameter=farm?11:12;
+      strut(hinge,0x303338,[0,0,0],[dx,0,dz],diameter);
+      cylinder(hinge,carbon,0,0,0,23,22);
+      cylinder(hinge,steel,0,12,0,13,2);
+      add(hinge,box,rubber,0,13,0,8,1,2);
+      for(const [a,b,d,col] of [[0,.2,20,carbon],[.18,.21,21,farm?0xf9c23d:0x63676b],[.83,1,17,carbon]]){
+        strut(hinge,col,[dx*a,0,dz*a],[dx*b,0,dz*b],d);
+      }
+      if(farm&&!front){
+        nozzles.push(hinge.position.x+dx);
+        strut(hinge,0x52626c,[0,-9,0],[dx,-9,dz],3);
+        cylinder(hinge,carbon,dx,-24,dz,9,37);
+        cylinder(hinge,steel,dx,-38,dz,13,7);
+        cylinder(hinge,rubber,dx,-43,dz,21,5);
+        cylinder(hinge,0x898d8f,dx,-46,dz,18,2);
+        strut(hinge,0x4b939c,[dx-6*s,-13,dz],[dx-6*s,-36,dz],3);
+      }else if(!farm&&front){
+        strut(hinge,carbon,[dx,0,dz],[dx,-38,dz],18,12);
+        cylinder(hinge,rubber,dx,-39,dz,13,4);
       }
     }
-    cylinder(hinge,carbon,dx,0,dz,32,18);
-    cylinder(hinge,0xd48042,dx,11,dz,26,6);
-    cylinder(hinge,rubber,dx,18,dz,29,9);
-    cylinder(hinge,steel,dx,24,dz,18,4);
-    // Motor cooling slots and fasteners stay attached to the folding joint.
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      add(hinge,box,carbon,dx+Math.sin(a)*14,16,dz+Math.cos(a)*14,3,7,3,0,a);
+    // Rear M30T props sit below the raised rear booms and antenna pods.
+    const motor=group(hinge,dx,0,dz);
+    if(inverted){
+      motor.rotation.x=Math.PI;
+      strut(hinge,0x404246,[dx,6,dz],[dx,29,dz],24,21);
+      cylinder(hinge,carbon,dx,29,dz,21,2);
     }
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2+Math.PI/4;
-      cylinder(hinge,steel,dx+Math.sin(a)*10,23,dz+Math.cos(a)*10,4,3);
+    const bell=race?30:farm?21:24;
+    add(motor,round,0x303236,0,0,0,bell+1,18,bell+1);
+    cylinder(motor,rubber,0,6,0,bell,6);
+    cylinder(motor,race?0xc3c5c7:0x46494d,0,12,0,bell,9);
+    cylinder(motor,carbon,0,17,0,bell-2,3);
+    cylinder(motor,steel,0,19,0,10,2);
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5,r=bell*.34;
+      add(motor,box,rubber,Math.sin(a)*r,18.5,Math.cos(a)*r,2,1,5,0,a);
     }
-    add(hinge,tube,end<0?0xff3730:0x23ff75,dx,-10,dz,25,5,25,0,0,0,lights);
-    const hub=group(hinge,dx,28,dz), radius=race?99:farm?124:112;
-    const rest=Math.atan2(dz,-dx);
+    add(motor,box,front?0xff463f:0x53df8e,0,5,end*(inverted?-1:1)*bell*.49,8,2,1,0,0,0,lights);
+    const hub=group(motor,0,22,0), radius=race?91:farm?124:107;
+    const rest=Math.atan2(inverted?-dz:dz,-dx);
     hub.name='Propeller';hub.rotation.y=rest;
     cylinder(hub,rubber,0,0,0,12,10);
     add(hub,disc,carbon,0,0,0,radius,radius,1,-Math.PI/2,0,0,haze);
@@ -297,8 +308,15 @@ function createFleetDrone(T,id){
     const leaves=[];
     for(let i=0;i<(race?3:2);i++){
       const leaf=group(hub,0,i-1,0);leaves.push(leaf);
-      add(leaf,box,carbon,radius*.48,0,0,radius*.91,2,14,.13,0,0,prop);
-      add(leaf,box,accent,radius*.95,0,0,9,2,12,.13,0,0,prop);
+      // Twist and sweep increase toward the outer edge of each paddle.
+      const blade=group(leaf,0,0,0);
+      blade.rotation.y=Math.PI/2;
+      const r=radius;
+      loft(blade,0x34363a,[[3,0,3,1],[r*.16,0,4,1.6],[r*.46,1,8,1.6],
+        [r*.67,1,9,1.4],[r*.9,0,6,1],[r*.96,-.5,5,.9]],prop);
+      loft(blade,race?0xe76051:0xbfb9a4,[[r*.955,-.5,5,.9],[r*.99,-1,4,.8],[r,-1,2,.6]],prop);
+      blade.rotation.x=.035;
+      blade.rotation.z=.18*s*end;
     }
     const arm={name:(end<0?'Front':'Rear')+(s<0?' left':' right'),hinge,hub,extension:1,sign:s*end,
       setExtension(t){
@@ -313,7 +331,7 @@ function createFleetDrone(T,id){
         if(race){
           // Rigid arms take a whole quick-release propeller, not folding leaves.
           hub.visible=this.blades>0;
-          hub.position.y=this.blades===0?28:28+22*(1-this.blades);
+          hub.position.y=this.blades===0?22:22+22*(1-this.blades);
           leaves.forEach((leaf,i)=>leaf.rotation.y=i*2*Math.PI/3);
         }else{
           const spread=T.MathUtils.lerp(.18,Math.PI,this.blades);
