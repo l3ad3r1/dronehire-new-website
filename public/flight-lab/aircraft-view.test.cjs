@@ -83,3 +83,20 @@ test('reduced motion applies lens changes immediately',()=>{
   camera.cycleLens();assert.equal(camera.zoom,70/24);
   camera.cycleLens();assert.equal(camera.zoom,166/24);
 });
+
+test('chase and front views pass current flight dynamics to the rotor animation',()=>{
+  const elements={fpv:{setAttribute(){}},lens:{},view:{focus(){}}};
+  const document={getElementById:id=>elements[id],querySelector:()=>({})};
+  const updates=[];
+  const createFleetDrone=()=>({model:new T.Group(),power(){},motors(){},update(...args){updates.push(args);}});
+  const create=runInNewContext(readFileSync(require.resolve('./aircraft-view.js'),'utf8')+'\ncreateAircraftView',{document,createFleetDrone});
+  const renderer={domElement:{clientWidth:1080,clientHeight:700},clearDepth(){},render(){}};
+  const camera=create(T,renderer,document);
+  camera.select('agri','T25');
+  const flight={pitch:.1,roll:0,vy:1,thrust:12};
+  camera.draw(.02,1,0,.3,flight);
+  camera.cycle();
+  camera.draw(.01,2,0,.3,flight);
+  assert.deepEqual(updates.map(args=>args[0]),[.02,.01]);
+  for(const args of updates)assert.equal(args[2],flight);
+});

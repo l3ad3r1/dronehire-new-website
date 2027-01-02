@@ -71,7 +71,7 @@ function createAircraftView(T, renderer, button) {
     model.rotation.set(flight.pitch+.006*Math.sin(time*2.7),.012*Math.sin(time*1.15),
       flight.roll+.005*Math.cos(time*2),'YXZ');
     model.position.y=.006*Math.sin(time*3.2)+.002*flight.vy;
-    update(dt,pitch-flight.pitch);
+    update(dt,pitch-flight.pitch,flight);
     sun.position.set(-.54,1,-.26).applyAxisAngle(scene.up,yaw);
     const {clientWidth:innerWidth,clientHeight:innerHeight}=renderer.domElement; const front=mode===1, aspect=innerWidth/innerHeight;
     // Frame the aircraft within the flight viewport.
