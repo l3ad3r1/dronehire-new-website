@@ -67,6 +67,11 @@
     <span id="water-value">20.0 L</span>
     <button id="refill" hidden>Return to pad to refill</button>
   </div>
+  <section id="drill" hidden aria-label="Training progress">
+    <div><strong id="drill-name"></strong><span id="drill-score"></span></div>
+    <canvas id="drill-map" width="400" height="60" aria-hidden="true"></canvas>
+    <div id="drill-hint"></div>
+  </section>
 </div>
 <div id="street-tools" class="panel" hidden>
   <button id="street-back" aria-label="Move back 10 metres">←</button>
@@ -126,6 +131,7 @@
 <script src="skyline-data.js"></script>
 <script src="skyline.js"></script>
 <script src="searchlight.js"></script>
+<script src="training-drills.js"></script>
 <script src="city.js"></script>
 </body>
 </html>

@@ -118,7 +118,48 @@ async function start(){
     refill.hidden=litres>0;
     payload.disabled=droneId==='agri'&&litres===0;
   }
-  refill.onclick=prepare;
+  let drill,hint,refilling=false;
+  const panel=el('drill'),chart=el('drill-map').getContext('2d');
+  refill.onclick=()=>{refilling=true;prepare();};
+  function startDrill(){
+    if(home===farmSite&&droneId==='agri'){
+      if(!refilling||!drill?.rows)drill=createSprayDrill();
+    }else if(home===rescueSite&&droneId==='rescue'){
+      drill=createSearchDrill(exercise,(u,v)=>world.clearance(incident.position.x+u,incident.position.z+v));
+    }else drill=null;
+    refilling=false;
+    panel.hidden=!drill;
+    if(drill)el('drill-name').textContent=drill.rows?'Spray coverage':'Survivors';
+  }
+  function displayDrill(){
+    const {rows,count,total}=drill;
+    panel.classList.toggle('complete',count===total);
+    el('drill-score').textContent=count+' / '+total+(rows?' m':'');
+    el('drill-hint').textContent=!rows&&engaged&&!aircraft.firstPerson&&count<total&&!drill.held
+      ?'Use FPV to aim · P':hint;
+    chart.clearRect(0,0,400,60);
+    if(rows){
+      chart.font='bold 18px monospace';
+      rows.forEach((row,i)=>{
+        chart.fillStyle='#fff';chart.fillText(i+1,0,i*20+16);
+        for(let j=0;j<row.length;j++){
+          chart.fillStyle=row[j]?'#64dfa7':'#58605f';
+          chart.fillRect(26+8*j,i*20+3,7,14);
+        }
+      });
+      const lane=Math.round((x-farmCenter[0])/5),cell=Math.floor(farmCenter[1]-z-5);
+      if(lane>=0&&lane<3&&cell>=0&&cell<45){
+        chart.fillStyle='#fff';chart.fillRect(26+8*cell,lane*20,7,20);
+      }
+    }else{
+      for(let i=0;i<total;i++){
+        const w=400/total;
+        chart.fillStyle='#58605f';chart.fillRect(i*w,0,w-5,60);
+        chart.fillStyle='#64dfa7';
+        chart.fillRect(i*w,0,(w-5)*(i<count?1:i===count?drill.held/1.5:0),60);
+      }
+    }
+  }
   function setPayload(on){
     const tool=fleet[droneId].tool;
     engaged=!!tool&&on&&!payload.disabled;
@@ -230,6 +271,7 @@ async function start(){
       scene.add(incident);
     }
     if(incident)incident.visible=night;
+    if(night)exercise.resetFound();
     [x,z]=p; yaw=p[3]*rad;pitch=p[4]*rad;
     pad=world.clearance(x,z);
     target=Math.max(p[2],pad+4);
@@ -250,6 +292,7 @@ async function start(){
       try{await pending;}catch(error){showError(error);return;}
       if(index!==home)return;
       droneId=id;
+      startDrill();
       const name=fleet[id].name;
       aircraft.select(id,name);
       tank.hidden=id!=='agri';
@@ -356,6 +399,10 @@ async function start(){
         forward,right:side,up,yaw:turn,aircraft:droneId,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
       },dt,contact);
       ({x,y,z,yaw}=flight);
+      if(drill){
+        const [cx,cz]=locations[home];
+        hint=drill.step({x:x-cx,y,z:z-cz,yaw,pitch,engaged,speed:Math.hypot(flight.vx,flight.vz)},dt);
+      }
     }
     // During the checks show a scenic preview while the aircraft stays at its pad.
     if(street)camera.position.set(street.x,street.y,street.z);
@@ -393,6 +440,7 @@ async function start(){
     if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);
     if(now-hudTime>90){
       hudTime=now;
+      if(drill&&phase==='fly')displayDrill();
       if(droneId==='agri'&&engaged)showWater();
       const deg=((Math.round((street?.yaw??yaw)/rad)%360)+360)%360;
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';

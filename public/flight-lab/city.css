@@ -165,3 +165,13 @@ body[data-phase="fly"] #water-tank:not([hidden]){
 body[data-scenario="farm"] #traffic-preview > :is(label,select,#traffic-status),
 body[data-scenario="farm"] #street-mode,
 body[data-scenario="farm"] #street-view{display:none}
+
+#drill{grid-column:1/-1;border-top:1px solid #ffffff30;padding-top:6px}
+body:not([data-phase="fly"]) #drill,#drill[hidden]{display:none}
+#drill>div:first-child{display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.05em}
+#drill-score{color:#83e8bd;font-variant-numeric:tabular-nums}
+#drill-map{display:block;width:100%;height:30px;margin:4px 0}
+#drill-hint{font-weight:400;color:#ffbc97;max-width:23ch;min-height:1.3em}
+#drill.complete #drill-hint{color:#83e8bd}
+body[data-scenario="rescue"] #drill-map{height:6px;margin:7px 0}
+body[data-scenario="rescue"] #traffic-preview > :is(label,select,#traffic-status){display:none}
