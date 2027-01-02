@@ -62,7 +62,7 @@ function createFleetDrone(T,id){
     const v=new T.Vector3(...b).sub(new T.Vector3(...a));
     const mid=new T.Vector3(...a).addScaledVector(v,.5);
     const shape=new T.CylinderGeometry(tip/2,diameter/2,v.length(),16);
-    shape.applyQuaternion(new T.Quaternion().setFromUnitVectors(model.up,v.normalize()));
+    shape.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(model.up,v.normalize())));
     add(parent,shape,color,mid.x,mid.y,mid.z,1,1,1);
     shape.dispose();
   }
