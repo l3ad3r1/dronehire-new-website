@@ -95,10 +95,19 @@ async function start(){
   const radar=makeRadar(world);
   const aircraft=createAircraftView(T,renderer,el("camera"));
   const payload=el('payload');
-  let engaged=false,beam;
+  const tank=el('water-tank'),level=el('water-level'),refill=el('refill');
+  let engaged=false,beam,litres=level.max;
+  function showWater(){
+    level.value=litres;
+    tank.classList.toggle('low',litres<=level.max*.2);
+    el('water-value').textContent=litres>0&&litres<.1?'<0.1 L':litres.toFixed(1)+' L';
+    refill.hidden=litres>0;
+    payload.disabled=droneId==='agri'&&litres===0;
+  }
+  refill.onclick=prepare;
   function setPayload(on){
     const tool=fleet[droneId].tool;
-    engaged=!!tool&&on;
+    engaged=!!tool&&on&&!payload.disabled;
     aircraft.payload(engaged);
     payload.hidden=!tool;
     payload.setAttribute('aria-pressed',String(engaged));
@@ -113,6 +122,7 @@ async function start(){
   payload.onclick=()=>{
     if(phase!=='fly'||payload.hidden)return;
     setPayload(!engaged);
+    if(droneId==='agri')showWater();
     view.focus({preventScroll:true});
   };
   let x,y,z,yaw,pitch,drag=null;
@@ -213,6 +223,9 @@ async function start(){
       droneId=id;
       const name=fleet[id].name;
       aircraft.select(id,name);
+      tank.hidden=id!=='agri';
+      litres=level.max;
+      showWater();
       setPayload(false);
       el('change-drone').textContent=name;
       view.setAttribute('aria-label',name+' flight over Hyderabad');
@@ -303,6 +316,11 @@ async function start(){
     const up=clamp(held('ArrowUp','Space')-held('ArrowDown','KeyC')+left[1],-1,1);
     let warning='';
     if(phase==='fly'){
+      if(engaged&&droneId==='agri'){
+        // Training flow preset of six litres per simulated minute.
+        litres=Math.max(0,litres-dt*.1);
+        if(!litres){setPayload(false);showWater();}
+      }
       warning=CityDynamics.advanceDynamics(flight,{
         forward,right:side,up,yaw:turn,aircraft:droneId,mode:remote.mode,boost:held('ShiftLeft','ShiftRight')
       },dt,contact);
@@ -346,6 +364,7 @@ async function start(){
     if(phase==='fly')aircraft.draw(dt,now/1000,yaw,pitch,flight);
     if(now-hudTime>90){
       hudTime=now;
+      if(droneId==='agri'&&engaged)showWater();
       const deg=((Math.round((street?.yaw??yaw)/rad)%360)+360)%360;
       el('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(deg).padStart(3,'0')+'°';
       el('height').textContent=Math.round(y-world.ground(x,z));

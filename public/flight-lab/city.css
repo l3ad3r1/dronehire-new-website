@@ -150,3 +150,14 @@ body[data-phase="fly"] #fleet-tools:has(#lens:not([hidden])):has(#payload:not([h
   #tilt{writing-mode:horizontal-tb;direction:ltr;width:88px;height:30px}
   #tilt-value{min-width:34px;text-align:center}
 }
+
+body[data-phase="fly"] #water-tank:not([hidden]){
+  display:grid;grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center;
+  gap:7px;padding:5px 0 2px;text-transform:uppercase;font-variant-numeric:tabular-nums
+}
+#water-tank[hidden],#refill[hidden],body:not([data-phase="fly"]) #water-tank{display:none}
+#water-level{width:100%;height:8px;accent-color:#7ad3ec}
+#water-tank.low #water-level{accent-color:var(--dh-orange)}
+#water-tank.low #water-value{color:#ffad7e}
+#refill{grid-column:1/-1;justify-content:center;font:inherit;background:#392316;border-color:var(--dh-orange);border-radius:2px}
+#fleet-tools #payload:disabled{opacity:.55;cursor:default}

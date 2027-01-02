@@ -59,6 +59,12 @@
     <button id="lens" aria-keyshortcuts="Z" hidden></button>
     <button id="payload" aria-pressed="false" aria-keyshortcuts="F" hidden></button>
   </div>
+  <div id="water-tank" hidden>
+    <span>Water</span>
+    <progress id="water-level" max="20" value="20" aria-label="Water remaining in litres"></progress>
+    <span id="water-value">20.0 L</span>
+    <button id="refill" hidden>Return to pad to refill</button>
+  </div>
 </div>
 <div id="street-tools" class="panel" hidden>
   <button id="street-back" aria-label="Move back 10 metres">←</button>
