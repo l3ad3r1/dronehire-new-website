@@ -41,3 +41,29 @@ test('low power mode skips the second cloud sample',()=>{
   assert.equal(sky.material.uniforms.clouds.value.wrapS,T.RepeatWrapping);
   assert.equal(sky.material.uniforms.clouds.value.image.data.length,256*256*4);
 });
+
+test('night mode changes fog and illumination and restores daylight without rebuilding',()=>{
+  for(const lowPower of [false,true]){
+    const scene=new T.Scene(),sky=createSky(T,scene,lowPower);
+    const sun=scene.children.find(o=>o.isDirectionalLight);
+    const hemi=scene.children.find(o=>o.isHemisphereLight);
+    const direction=sun.position.clone(),count=scene.children.length;
+    const fog=scene.fog,uniforms=sky.material.uniforms;
+    sky.userData.setNight(true);
+    assert.equal(uniforms.night.value,1);
+    assert.equal(fog.color.getHex(),0x18243a);
+    assert.ok(fog.density>.00076);
+    assert.ok(sun.intensity<1.04&&hemi.intensity<.70);
+    assert.ok(uniforms.moonDirection.value.z<-.9);
+    assert.ok(uniforms.moonDirection.value.y>0&&uniforms.moonDirection.value.y<.3);
+    sky.userData.setNight(true);
+    assert.equal(scene.children.length,count);
+    sky.userData.setNight(false);
+    assert.equal(uniforms.night.value,0);
+    assert.equal(fog.color.getHex(),0xcfd6d5);
+    assert.equal(fog.density,.00076);
+    assert.equal(sun.intensity,1.04);
+    assert.equal(hemi.intensity,.70);
+    assert.deepEqual(sun.position.toArray(),direction.toArray());
+  }
+});
