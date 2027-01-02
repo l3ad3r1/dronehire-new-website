@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Post-flight review
+
+- Completed collapsible feedback and separate local best times for solo and guided flights. All 177 tests passed. Chromium confirmed the guided night rescue, replay and a full 135 m solo farm run with emulated touch joystick input. Local only. Next verify the small-screen review on physical mobile hardware before release.
+
 ## Guided completion and replay
 
 - Added optional guidance, a simulation timer, spray cutoff at full coverage and replay via preflight. All 172 tests passed including 135 m of spray with flight physics and all three survivor confirmations. Chromium completed the rescue drill and reopened preflight. Verified the farm guide in chase view. Local only. Next check the complete farm route on a touch device before release.
