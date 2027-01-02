@@ -80,8 +80,12 @@ function createFleetDrone(T,id){
   if(race){
     // Narrow arched nose, smoked canopy and a lower battery that protrudes aft.
     const graphite=0x37393d;
-    loft(model,graphite,[[-87,6,28,32],[-83,6,35,39],[-61,3,41,38],[-24,1,45,38],[23,2,43,37],[64,2,37,32],[85,-2,31,25],[89,-2,26,20]]);
-    loft(model,0x26282d,[[-78,33,23,8],[-61,32,36,17],[-28,31,43,22],[0,30,44,23],[38,25,40,18],[72,20,30,10],[77,18,16,5]],glass);
+    loft(model,graphite,[[-87,6,28,32],[-83,6,35,39],[-61,3,41,38],[-24,1,45,38],[23,2,43,37],[64,1,36,29],[85,-2,29,23],[89,-2,26,20]]);
+    const canopy=new T.MeshPhongMaterial({vertexColors:true,shininess:65,specular:0x383f47});
+    loft(model,0x26282d,[[-78,33,23,8],[-61,32,36,17],[-28,31,43,22],[0,30,44,23],[38,25,40,18],[72,20,30,10],[77,18,16,5]],canopy);
+    body(rubber,0,1,89,37,17,2);
+    for(let x=-15;x<=15;x+=5)body(0x4c4c51,x,1,90,2,15,2,-.09);
+    for(const side of [-1,1])body(steel,side*21,-7,89,2,2,2);
     loft(model,0x303134,[[-34,-36,28,10],[-25,-36,33,18],[68,-36,33,22],[90,-35,31,21],[96,-35,27,17]]);
     body(rubber,0,-34,96,43,24,3);
     body(0x48494c,0,-32,98,37,17,2);
@@ -107,7 +111,13 @@ function createFleetDrone(T,id){
     // Broad electronics tray over a stepped, translucent-looking central reservoir.
     loft(model,carbon,[[-66,10,26,10],[-57,10,40,13],[55,10,40,13],[64,10,30,11]]);
     loft(model,ivory,[[-76,19,25,12],[-73,20,33,15],[-54,21,39,17],[-19,24,37,17],[3,24,32,14]]);
-    loft(model,0xd1d3cc,[[-19,10,23,32],[-10,12,31,41],[4,12,32,45],[51,14,31,44],[62,16,27,38],[65,16,22,32]]);
+    loft(model,0xbfc3bb,[[-19,10,23,32],[-10,12,31,41],[4,12,32,45],[51,14,31,44],[62,16,27,38],[65,16,22,32]]);
+    // Tank saddle, drain connection and the aft hose down to the pump.
+    body(0x737b7c,0,-9,65,28,14,3);
+    strut(model,carbon,[0,-7,66],[0,-7,73],10);
+    strut(model,0x414c50,[0,-7,73],[0,-35,66],6);
+    strut(model,rubber,[0,-35,66],[0,-38,21],6);
+    for(const y of [0,8,16,24,32])body(0xa4a9a6,0,y,65,14,1.2,1);
     cylinder(model,0x56575a,-8,60,40,25,7);
     cylinder(model,0x404348,-8,64,40,27,4);
     for(let i=0;i<14;i++){
@@ -160,6 +170,13 @@ function createFleetDrone(T,id){
       [51,0,40,38],[88,3,35,30],[99,5,29,23]]);
     loft(model,0x53565a,[[-100,40,32,10],[-93,41,39,13],[-76,40,42,13],
       [-53,34,40,15],[-35,30,37,15]]);
+    // Recess the rear sensors and cooling slots into the battery shoulder.
+    body(0x24272a,0,14,99,49,13,3);
+    const aft=group(model,0,14,101);
+    aft.rotation.y=Math.PI;
+    for(const x of [-17,17])optic(aft,x,0,0,10);
+    for(let y=-11;y<=3;y+=3)body(0x26282c,0,y,99,32,1.6,2);
+    for(const x of [-21,21])body(steel,x,-5,99,2,2,2);
     // Brow sensor bezels face forward, with small neutral glass reflections.
     for(const x of [-29,29])optic(model,x,41,-98,10,0x242832);
     optic(model,-8,42,-100,15,0x272732);

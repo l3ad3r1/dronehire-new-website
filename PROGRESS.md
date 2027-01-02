@@ -2,7 +2,7 @@
 
 ## Airframe redesign
 
-- Compared real product views of the DJI FPV, T25 and M30T and reshaped the fuselages, camera housings and landing gear. Aligned booms, motors, tapered blades and inspection drag with each airframe. Desktop launch and camera checks passed. Next run the complete simulator suite and touch preview. Mavic unchanged.
+- Compared real product views of the DJI FPV, T25 and M30T and reshaped the fuselages, camera housings and landing gear. Aligned booms, motors, tapered blades and inspection drag with each airframe. Desktop and touch-emulated launches passed. Refined canopy glare and rear fittings after comparing both angles. Final front and rear renders checked and all 150 simulator tests passed. Local only. Next deploy when requested. Mavic unchanged.
 
 ## Production release caa8f36
 
