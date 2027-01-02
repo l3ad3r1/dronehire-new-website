@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Airframe redesign
+
+- Compared real product views of the DJI FPV, T25 and M30T and reshaped the fuselages, camera housings and landing gear. Next align booms, motors and blade profiles, then verify preflight and flight views. Mavic unchanged.
+
 ## Production release caa8f36
 
 - Vercel production deployment EL1DZGhodXMmdJCtQwp48tpdofk4 succeeded for dronehire/dronehire. All 149 tests passed. Verified https://dronehire.vercel.app/training in Chromium with all four aircraft listed, Mavic launch, 70 mm FPV lens and downward camera tilt. Release complete.

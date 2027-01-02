@@ -8,7 +8,7 @@ function createFleetDrone(T,id){
   model.scale.setScalar(.001);
   model.name=race?'DJI FPV':farm?'DJI Agras T25':'DJI Matrice 30T';
   const carbon=0x20242a, rubber=0x101418, steel=0x85939a, white=0xf3f2e9;
-  const accent=race?0x92da36:farm?0xdddcd2:0x878e95;
+  const accent=race?0xe54e38:farm?0xdddcd2:0x878e95;
   const shell=new T.MeshPhongMaterial({vertexColors:true,shininess:32});
   const glass=new T.MeshPhongMaterial({vertexColors:true,shininess:115,specular:0xb9dded});
   const lights=new T.MeshBasicMaterial({vertexColors:true});
@@ -36,106 +36,180 @@ function createFleetDrone(T,id){
   }
   const body=(...a)=>add(model,box,...a);
   const cylinder=(part,col,x,y,z,w,h)=>add(part,tube,col,x,y,z,w,h,w);
-  const head=group(model,0,race?-4:farm?0:-32,race?-82:farm?-62:-74);
-  const lens=(x,z,w,col,mat)=>add(head,tube,col,x,0,z,w,5,w,Math.PI/2,0,0,mat);
-  add(head,round,carbon,0,0,0,race?49:farm?35:62,36,39);
-  lens(0,-16,30,steel);lens(0,-20,26,rubber);lens(0,-23,19,0x1e5879,glass);
-  add(head,round,0x173950,0,0,-25,16,16,5,0,0,0,glass);
-  add(head,round,0x90daff,-3,4,-26,6,3,1);
+  // Closely spaced end sections roll the shoulders of moulded shells into flat faces.
+  function loft(parent,color,sections,mat=shell){
+    const points=[],indices=[],count=24;
+    const curve=n=>Math.sign(n)*Math.pow(Math.abs(n),.57);
+    sections.forEach(([z,y,w,h],i)=>{
+      for(let j=0;j<count;j++){
+        const a=j*2*Math.PI/count;
+        points.push(w*curve(Math.cos(a)),y+h*curve(Math.sin(a)),z);
+        if(i){
+          const u=(i-1)*count+j,v=(i-1)*count+(j+1)%count;
+          indices.push(u,v,u+count,v,v+count,u+count);
+        }
+      }
+    });
+    const end=points.length/3-count;
+    for(let j=1;j<count-1;j++)indices.push(0,j+1,j,end,end+j,end+j+1);
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    g.setIndex(indices);g.computeVertexNormals();
+    add(parent,g,color,0,0,0,1,1,1,0,0,0,mat);
+    g.dispose();
+  }
+  function strut(parent,color,a,b,diameter,tip=diameter){
+    const v=new T.Vector3(...b).sub(new T.Vector3(...a));
+    const mid=new T.Vector3(...a).addScaledVector(v,.5);
+    const shape=new T.CylinderGeometry(tip/2,diameter/2,v.length(),16);
+    shape.applyQuaternion(new T.Quaternion().setFromUnitVectors(model.up,v.normalize()));
+    add(parent,shape,color,mid.x,mid.y,mid.z,1,1,1);
+    shape.dispose();
+  }
+  const head=group(model,0,race?10:farm?-8:-28,race?-79:farm?-67:-72);
+  function optic(parent,x,y,z,d,tint=0x231d2d){
+    for(const [k,depth,color] of [[1,0,rubber],[.87,1,0x52565b],[.77,1.6,0x101216],[.58,2,tint]]){
+      add(parent,tube,color,x,y,z-depth,d*k,2,d*k,Math.PI/2,0,0,k<.7?glass:shell);
+    }
+    add(parent,round,0x131d27,x,y,z-3,d*.45,d*.45,2,0,0,0,glass);
+    add(parent,round,0x97b8cd,x-d*.09,y+d*.11,z-4,d*.07,d*.045,.4);
+  }
   let spray, lamps, sprayTime=0;
   const nozzles=[];
   if(race){
-    // Smoked canopy, lower battery cassette and forward binocular vision sensors.
-    add(model,round,0x424950,0,2,0,115,87,197);
-    add(model,round,rubber,0,19,-11,109,76,170);
-    add(model,round,0x28333b,0,23,-10,105,73,166,0,0,0,glass);
-    body(0x454b50,0,-25,35,69,54,127);
-    body(rubber,0,-28,96,63,41,13);
-    body(steel,0,-27,104,34,14,3);
-    for(const x of [-10,-3,3,10])body(accent,x,-27,106,4,4,2,0,0,0,lights);
+    // Narrow arched nose, smoked canopy and a lower battery that protrudes aft.
+    const graphite=0x45474b;
+    loft(model,graphite,[[-87,6,28,32],[-83,6,35,39],[-61,6,41,44],[-24,5,45,46],[23,4,43,43],[64,2,37,32],[85,-2,31,25],[89,-2,26,20]]);
+    loft(model,0x26282d,[[-78,33,19,8],[-61,34,31,18],[-28,34,38,23],[0,32,39,23],[38,27,36,18],[72,20,25,9],[77,18,16,5]],glass);
+    loft(model,0x303134,[[-34,-36,28,10],[-25,-36,33,18],[68,-36,33,22],[90,-35,31,21],[96,-35,27,17]]);
+    body(rubber,0,-34,96,43,24,3);
+    body(0x48494c,0,-32,98,37,17,2);
+    for(const x of [-10,-3,3,10])body(0x72ec99,x,-32,99.5,4,2,1,0,0,0,lights);
     for(const side of [-1,1]){
-      body(carbon,side*29,-55,69,10,14,24);
-      add(model,round,carbon,side*30,20,-76,31,32,33);
-      add(model,tube,0x122333,side*30,20,-91,17,5,17,Math.PI/2,0,0,glass);
-      // Seat the forward status strip in the canopy lip above the sensors.
-      body(carbon,side*22,30,-70,15,8,19,-.36,side*.18);
-      body(accent,side*22,33,-72,11,3,15,-.36,side*.18,0,lights);
-      for(let i=0;i<6;i++)body(rubber,side*50,0,-18+i*7,9,18,3,.3);
-      for(let i=0;i<6;i++)body(steel,side*52,8,-18+i*7,5,2,3,.3);
-      body(carbon,side*38,-32,32,8,19,48);
-      for(const z of [16,49])body(steel,side*42,-29,z,3,5,5);
+      body(rubber,side*24,-57,67,10,10,26);
+      strut(model,graphite,[side*27,10,-76],[side*35,10,-76],24);
+      cylinder(model,carbon,side*35,-24,-60,16,24);
+      optic(model,side*35,-24,-68,11);
+      for(let i=0;i<6;i++)body(0x17191c,side*42,2,-13+i*7,5,19,3,.35);
+      for(const y of [-13,29])optic(model,side*26,y,-86,4);
     }
-    body(carbon,0,26,-81,39,10,12);
-    body(accent,0,26,-87,33,3,2,0,0,0,lights);
-  }else{
+    body(rubber,0,34,-83,29,10,10,-.25);
+    for(let i=-3;i<=3;i++)body(0x606266,i*3.4,34,-88,1,8,1,-.25);
+    body(rubber,0,8,-86,43,38,5);
+    loft(head,0x212329,[[-17,0,14,12],[-15,0,18,15],[10,0,18,15],[15,0,12,10]]);
+    for(const side of [-1,1])strut(head,steel,[side*16,0,0],[side*23,0,0],20,17);
+    optic(head,0,0,-18,24);
+    // Light guides embedded along the sides of the upper cover.
+    for(const side of [-1,1])strut(model,0x85898d,[side*35,31,-53],[side*36,26,42],2);
+  }else if(farm){
+    const ivory=0xd8d9d5;
+    // Broad electronics tray over a stepped, translucent-looking central reservoir.
+    loft(model,carbon,[[-66,10,26,10],[-57,10,40,13],[55,10,40,13],[64,10,30,11]]);
+    loft(model,ivory,[[-76,19,25,12],[-73,20,33,15],[-54,21,39,17],[-19,24,37,17],[3,24,32,14]]);
+    loft(model,0xe6e6dc,[[-19,10,23,32],[-10,12,31,41],[4,12,32,45],[51,14,31,44],[62,16,27,38],[65,16,22,32]]);
+    cylinder(model,0x56575a,-8,60,40,25,7);
+    cylinder(model,0x404348,-8,64,40,27,4);
+    for(let i=0;i<14;i++){
+      const a=i*Math.PI/7;
+      body(0x727478,-8+13*Math.sin(a),64,40+13*Math.cos(a),2,4,2,0,a);
+    }
+    body(steel,0,42,-26,39,8,33);
+    cylinder(model,rubber,0,49,-29,28,10);
+    cylinder(model,white,0,55,-29,27,3);
+    body(0x4a4f52,0,-5,-58,40,23,27);
+    add(head,round,carbon,0,0,0,28,23,19);
+    optic(head,0,0,-9,15);
     for(const side of [-1,1]){
-      body(carbon,side*47,-58,0,9,8,155);
+      body(carbon,side*21,20,-76,18,9,3);
+      optic(model,side*24,20,-78,7);
+      optic(model,side*16,20,-78,6);
+      // Splayed landing struts and cross-braced pump support.
       for(const end of [-1,1]){
-        body(carbon,side*40,-22,end*49,7,71,8,0,0,side*.22);
-        body(rubber,side*47,-58,end*61,11,8,13);
+        strut(model,carbon,[side*29,10,end*38],[side*46,-59,end*44],5.6);
+        strut(model,rubber,[side*29,10,end*38],[side*32,-3,end*39],8);
+        strut(model,rubber,[side*46,-59,end*44-6],[side*46,-59,end*44+6],7);
       }
+      strut(model,carbon,[side*46,-59,-66],[side*46,-59,66],5);
+      strut(model,carbon,[side*41,-39,-43],[side*41,-39,43],4);
+      for(const z of [-6,13,33,52])body(0xc6c8c2,side*31,10,z,3,54,3);
+      cylinder(model,carbon,side*23,-28,38,14,19);
+      strut(model,0x526875,[side*23,-33,38],[side*32,-26,57],4);
+      strut(model,carbon,[side*32,-26,57],[side*36,1,47],4);
     }
-    body(carbon,0,6,0,89,24,142);
-    if(farm){
-      // Moulded chemical hopper, stepped sump, filler neck and dorsal radar.
-      body(white,0,20,14,78,63,92);
-      add(model,round,white,0,47,14,78,28,91);
-      add(model,round,white,0,-9,14,78,61,91);
-      cylinder(model,carbon,0,60,35,34,8);
-      cylinder(model,0xedae32,0,65,35,30,4);
-      body(0x51575d,0,27,-51,66,28,39);
-      cylinder(model,carbon,0,44,-50,38,11);
-      cylinder(model,white,0,51,-50,37,4);
-      for(const side of [-1,1]){
-        body(steel,side*40,15,14,4,45,72);
-        for(const z of [-15,43])body(carbon,side*41,20,z,5,44,5);
-        body(0x3b484e,side*21,-22,50,19,27,22);
-        // Recessed tank ribs and the supply line down to the pump.
-        for(const z of [-5,9,23,37])body(0xc3c5bd,side*43,17,z,3,31,3);
-        body(rubber,side*33,-15,43,6,30,6,0,0,side*.32);
-        body(steel,side*29,-27,46,8,6,9);
-        for(let i=0;i<4;i++)body(carbon,side*31,-24+i*5,52,3,2,13);
+    for(const z of [-31,31])strut(model,carbon,[-41,-39,z],[41,-39,z],4);
+    body(steel,0,-37,0,32,14,67);
+    strut(model,0xb1b5b3,[0,-38,-25],[0,-38,25],21);
+    // Both centrifugal atomizers share a single particle draw.
+    const geometry=new T.BufferGeometry();
+    const positions=new T.BufferAttribute(new Float32Array(320*3),3);
+    positions.setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position',positions);
+    spray=new T.Points(geometry,new T.PointsMaterial({
+      size:2.3,sizeAttenuation:false,color:0xb4eeff,transparent:true,opacity:.68,depthWrite:false
+    }));
+    spray.name='Water spray';
+    spray.visible=false;
+    spray.frustumCulled=false;
+    model.add(spray);
+  }else{
+    lamps=new T.MeshBasicMaterial({vertexColors:true});
+    lamps.color.setScalar(.045);
+    // Deep central chassis with a raised brow above the open gimbal bay.
+    loft(model,0x414448,[[-72,12,31,18],[-55,4,40,34],[-12,0,42,40],
+      [51,0,40,38],[88,3,35,30],[99,5,29,23]]);
+    loft(model,0x53565a,[[-100,40,32,10],[-93,41,39,13],[-76,40,42,13],
+      [-53,34,40,15],[-35,30,37,15]]);
+    // Brow sensor bezels face forward, with small neutral glass reflections.
+    for(const x of [-29,29])optic(model,x,41,-98,10,0x242832);
+    optic(model,-8,42,-100,15,0x272732);
+    body(carbon,10,42,-100,8,20,4);
+    for(const y of [37,47])add(model,tube,rubber,10,y,-103,5,2,5,Math.PI/2);
+    // Two removable TB30 packs sit flush on the rear deck.
+    for(const s of [-1,1]){
+      const pack=group(model,s*19,0,0);
+      loft(pack,0x292c30,[[-5,37,16,8],[1,41,18,11],[70,40,18,11],[85,36,15,8]]);
+      loft(pack,0x494d51,[[0,42,15,8],[6,44,16,10],[67,43,16,10],[79,39,14,8]]);
+      for(let j=0;j<6;j++){
+        body(0x575b5e,s*19,52-j*.12,12+j*9,26,2,3);
+        body(0x303337,s*36,38,12+j*9,3,10,3);
       }
-      // Both centrifugal atomizers share a single particle draw.
-      const geometry=new T.BufferGeometry();
-      const positions=new T.BufferAttribute(new Float32Array(320*3),3);
-      positions.setUsage(T.DynamicDrawUsage);
-      geometry.setAttribute('position',positions);
-      spray=new T.Points(geometry,new T.PointsMaterial({
-        size:2.3,sizeAttenuation:false,color:0xb4eeff,transparent:true,opacity:.68,depthWrite:false
-      }));
-      spray.name='Water spray';
-      spray.visible=false;
-      spray.frustumCulled=false;
-      model.add(spray);
-    }else{
-      lamps=new T.MeshBasicMaterial({vertexColors:true});
-      lamps.color.setScalar(.045);
-      // Dual removable batteries, nose sensors and a separate roof-mounted spotlight.
-      body(accent,0,14,0,86,37,160);
-      add(model,round,accent,0,16,-51,97,53,88);
-      body(carbon,0,19,-85,66,20,12);
-      for(const side of [-1,1]){
-        const x=side*20;
-        body(0x454b50,x,18,42,38,39,102);
-        body(carbon,x,37,42,32,4,91);
-        body(steel,x,39,72,22,4,10);
-        for(let i=0;i<5;i++)body(0x697278,x,39,12+i*9,29,3,4);
-        add(model,tube,rubber,x,19,-92,14,6,14,Math.PI/2);
-        add(model,tube,0x324863,x,19,-96,10,2,10,Math.PI/2,0,0,glass);
-        body(carbon,side*23,-8,-69,8,35,13);
+      body(carbon,s*19,51,73,25,5,10);
+      body(steel,s*19,53,74,15,2,5);
+      // Side panel seams, hinge bosses and battery latch recesses.
+      body(0x303338,s*40,2,20,4,40,99);
+      body(0x484b4f,s*42,4,20,3,33,89);
+      for(const z of [-43,47]){
+        body(carbon,s*42,-8,z,5,15,19);
+        add(model,tube,steel,s*45,-8,z,6,3,6,0,0,Math.PI/2);
       }
-      add(head,box,carbon,0,0,0,65,37,32);
-      for(const x of [-21,21]){
-        lens(x,-18,17,steel);lens(x,-21,14,x<0?0x21192d:0x142b34,glass);
-        add(head,round,0x89a9c0,x-2,2,-24,4,3,1);
-      }
-      body(carbon,0,46,-36,48,21,35);
-      for(const x of [-11,11]){
-        add(model,tube,steel,x,46,-54,18,6,18,Math.PI/2);
-        add(model,tube,0xfff8c8,x,46,-58,14,3,14,Math.PI/2,0,0,lamps);
-      }
+      for(let j=0;j<5;j++)body(carbon,s*43,-7,2+j*7,2,10,3);
+      // Short protected belly feet and gimbal cage rails.
+      body(0x34373b,s*33,-30,-64,8,39,16,0,0,s*.12);
+      body(carbon,s*30,-51,-64,9,13,19);
+      body(rubber,s*30,-59,-64,10,5,21);
+      body(carbon,s*28,-43,66,9,23,14);
+      body(rubber,s*28,-55,66,11,5,17);
     }
+    body(carbon,0,-54,-64,59,5,9);
+    // Gimbal suspension, rectangular payload and recessed 2 x 2 optics.
+    add(model,tube,carbon,0,-6,-71,22,19,22);
+    add(model,tube,steel,0,-12,-71,17,4,17);
+    add(head,box,0x303338,0,0,0,46,39,20);
+    add(head,box,0x55595d,0,0,-10,43,36,4);
+    add(head,box,carbon,0,0,-12,39,32,3);
+    add(head,box,0x3b3d41,-10,9,-14,17,12,3);
+    add(head,box,0x25242d,-10,9,-16,14,9,2,0,0,0,glass);
+    optic(head,10,9,-14,8,0x30303a);
+    optic(head,-9,-8,-14,13,0x302035);
+    optic(head,10,-8,-14,10,0x272c31);
+    for(const x of [-20,20])for(const y of [-16,16])
+      add(head,tube,steel,x,y,-13,3,2,3,Math.PI/2);
+    for(let i=0;i<9;i++)add(head,box,carbon,-17+i*4,-20,0,2,3,15);
+    // Compact auxiliary searchlight on the dorsal mounting rail.
+    body(carbon,0,43,-42,23,8,24);
+    body(0x42464a,0,49,-45,19,10,19);
+    add(model,tube,steel,0,49,-54,13,4,13,Math.PI/2);
+    add(model,tube,0xffeac2,0,49,-56,10,2,10,Math.PI/2,0,0,lamps);
   }
   let powered=true, spinning=true;
   function payload(on){
