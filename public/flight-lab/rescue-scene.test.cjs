@@ -28,3 +28,17 @@ test('scene follows ground heights and animates beacons and waving arms',()=>{
   assert.notEqual(beacons[0].material.emissiveIntensity,brightness);
   assert.ok(Number.isFinite(scene.clearance(0,-32)));
 });
+
+test('search targets use local chest heights and confirmations can be reset',()=>{
+  const group=new T.Group(), scene=createRescueScene(T,group,(x,z)=>20+x*.1);
+  assert.deepEqual(scene.targets.map(({x,z})=>[x,z]),[[-8,-20],[8,-21],[0,-43]]);
+  for(const target of scene.targets)assert.equal(target.y,20+target.x*.1+1.12);
+  const signals=group.children.filter(o=>o.isGroup).map(person=>person.children.at(-1));
+  assert.ok(signals.every(signal=>!signal.visible));
+  assert.equal(scene.setFound(1),true);
+  assert.deepEqual(signals.map(signal=>signal.visible),[false,true,false]);
+  assert.equal(scene.setFound(-1),false);
+  assert.equal(scene.setFound('length'),false);
+  scene.resetFound();
+  assert.ok(signals.every(signal=>!signal.visible));
+});
