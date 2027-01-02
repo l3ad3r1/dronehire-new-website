@@ -102,6 +102,27 @@ function createFarmField(T,scene){
     instance('leaves',leafGeo,leafMat,x,.01,z,sc,sc,sc,0x829448,0,random()*6.28);
     if(i%3===0)instance('stones',stone,matte,x,.025,z,.07+random()*.1,.045,.09,0x9d805d);
   }
+  // Survey flags sit outside each spray swath, with numbers facing the launch.
+  const digits=[[1,2],[0,1,6,4,3],[0,1,2,3,6]];
+  const segments=[
+    [0,.19,.23,.045], [.12,.10,.045,.17], [.12,-.10,.045,.17],
+    [0,-.19,.23,.045], [-.12,-.10,.045,.17], [-.12,.10,.045,.17],
+    [0,0,.23,.045]
+  ];
+  for(let lane=0;lane<3;lane++)for(const [z,end] of [[-5,false],[-50,true]]){
+    const x=lane*5+2.05, panel=end?0x35716d:0xd18327;
+    pole(x,.84,z,.045,1.68,.045,0x535b50);
+    cube(x,1.50,z,.82,.68,.10,0x343b32);
+    cube(x,1.50,z+.058,.74,.59,.025,panel);
+    // A small coloured pennant above the board catches the eye at distance.
+    cube(x,1.92,z,.055,.29,.055,0x535b50);
+    cube(x+.20,2.00,z,.42,.19,.025,panel);
+    for(const s of digits[lane]){
+      const [dx,dy,w,h]=segments[s];
+      cube(x+dx,1.50+dy,z+.078,w,h,.018,0xfff1c9);
+    }
+    obstacles.push({x,z,r:.42,h:2.1});
+  }
   function tree(x,z,h){
     const r=h*.32;
     pole(x,h*.32,z,.17*h/5,h*.64,.17*h/5,0x66513a);

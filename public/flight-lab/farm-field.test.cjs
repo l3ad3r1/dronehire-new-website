@@ -34,3 +34,21 @@ test('launch verge opens into individual crop rows',()=>{
   assert.ok(ridges.count>=390);
   assert.ok(root.getObjectByName('plots').count>90);
 });
+
+test('numbered lane boards mark both ends while leaving spray paths clear',()=>{
+  const field=create(T,new T.Scene()), boxes=field.root.getObjectByName('boxes');
+  const matrix=new T.Matrix4(), position=new T.Vector3(), scale=new T.Vector3(), rotation=new T.Quaternion();
+  const boards=[];
+  for(let i=0;i<boxes.count;i++){
+    boxes.getMatrixAt(i,matrix);matrix.decompose(position,rotation,scale);
+    if(Math.abs(scale.x-.82)<.001&&Math.abs(scale.y-.68)<.001)boards.push([position.x,position.z]);
+  }
+  assert.equal(boards.length,6);
+  for(const x of [0,5,10]){
+    for(const z of [-5,-50]){
+      assert.ok(boards.some(([bx,bz])=>Math.abs(bx-x-2.05)<.001&&bz===z));
+      assert.ok(field.clearance(x+2.05,z)>=2.1);
+    }
+    for(let z=-5;z>=-50;z--)assert.equal(field.clearance(x,z),0);
+  }
+});
