@@ -1,5 +1,9 @@
 # DroneHirePlatform — Progress
 
+## Interactive field and rescue drills
+
+- Added three marked Agras lanes with unique metre coverage and a Matrice searchlight exercise with three survivors, line-of-sight checks and green confirmations. All 169 tests passed. Chromium verified partial spray coverage, a confirmed FPV sighting and clearing the HUD on Mavic launch. No deployment in progress. Next run full manual completion passes before release.
+
 ## Aircraft launch sites
 
 - Agras T25 selects a simulated outskirts farm. Matrice 30T selects a fictional night rescue drill on the Hyderabad map. Manual site choices remain available. Completed local verification with 165 tests and Chromium launches from Madhapur through farm, night, farm and back to Madhapur, including a manual override. No deployment in progress. Next deploy when requested.
