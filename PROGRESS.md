@@ -2,7 +2,7 @@
 
 ## Rotor motion
 
-- Connected the flight dynamics to the external camera models. Added progressive motor speed, blade-tip trails and projected banked shadows for the three redesigned models. Chase and Front checks passed. Next verify final integration and full tests.
+- Connected the flight dynamics to the external camera models. Added progressive motor speed, blade-tip trails and projected banked shadows for the three redesigned models. All 155 simulator tests passed. Chromium verified forward flight, climbing and braking in Chase and Front for all three, plus a fixed banked Agras view at 2.3 m. Local only. Next deploy when requested.
 
 ## Airframe redesign
 
